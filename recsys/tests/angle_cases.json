@@ -1170,5 +1170,56 @@
    "question": "What is the best pizza in Barcelona?",
    "when": "week"
   }
+ },
+ {
+  "id": "arc_rings_question",
+  "input": {
+   "screen": "arc",
+   "question": "Do AI explanations increase user trust?",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "arc_rings_cost",
+  "input": {
+   "screen": "arc",
+   "question": "Does self-tracking increase physical activity?",
+   "days": [
+    "tue",
+    "wed"
+   ],
+   "view": "rings"
+  }
+ },
+ {
+  "id": "arc_rings_written_q",
+  "input": {
+   "screen": "arc",
+   "question": "Do external displays on self-driving cars improve pedestrian safety?",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "arc_rings_word",
+  "input": {
+   "screen": "arc",
+   "question": "loneliness",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "arc_rings_small",
+  "input": {
+   "screen": "arc",
+   "question": "Does VR fidelity raise presence?",
+   "days": [
+    "tue"
+   ],
+   "size": 5,
+   "view": "rings"
+  }
  }
 ]

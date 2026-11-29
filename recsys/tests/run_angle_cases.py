@@ -328,6 +328,71 @@ def main():
         return errs, " | ".join(seen)
     case("tribe: what was typed counts", tribe_of_typed)
 
+    def rings():
+        # 11/29: "view": "rings" groups the stops by distance from the question; every stop says
+        # why, and what it quotes is the abstract's own words
+        errs, seen = [], []
+        for t in ("Do AI explanations increase user trust?", "Does self-tracking increase physical activity?",
+                  "loneliness", "Do conversational agents reduce loneliness?"):
+            a = eng.handle({"screen": "arc", "question": t, "when": "week", "view": "rings"})
+            keys = [g["key"] for g in a.get("rings", [])]
+            if keys != ["answers", "angles", "wildcards"]:
+                errs.append(f"{t}: rings {keys}")
+                continue
+            byid = {nd["id"]: nd for nd in a["nodes"]}
+            n = {g["key"]: len(g["ids"]) for g in a["rings"]}
+            seen.append(f"{t[:24]}: {n['answers']}/{n['angles']}/{n['wildcards']}")
+            if n["answers"] > A.RING_ANSWERS or n["wildcards"] > A.RING_WILD:
+                errs.append(f"{t}: {n}")
+            for g in a["rings"]:
+                if not g["ids"] and g["key"] == "answers" and not g["empty"]:
+                    errs.append(f"{t}: an empty Answers ring says nothing")
+                for i in g["ids"]:
+                    nd = byid[i]
+                    r = nd["reason"]
+                    if nd["ring"] != g["key"]:
+                        errs.append(f"{t}: {i} in {g['key']} but ring {nd['ring']}")
+                    if not r["headline"] or not r["because"]:
+                        errs.append(f"{t}: {i} has no reason")
+                    if nd["ring"] == "answers" and not r["match"]:
+                        errs.append(f"{t}: Answer {i} does not say what of it meets the question")
+                    qt = r["quote"]
+                    if qt:
+                        ab = eng.items[eng.pos[i]]["abstract"]
+                        if ab[qt["start"]:qt["end"]] != qt["text"]:
+                            errs.append(f"{t}: {i} quote is not the abstract's words")
+                        if any(x < 0 or y > len(qt["text"]) for x, y in qt["highlight"]):
+                            errs.append(f"{t}: {i} highlight outside the quote")
+            # the team's playlist screen: four mixes on the three rings, every stop in exactly the
+            # mix of its tag, pool talks not on the Arc, each with a short why and a quote
+            mixes = a.get("mixes") or []
+            if [m["tag"] for m in mixes] != ["agree", "depends", "angle", "wild"]:
+                errs.append(f"{t}: mixes {[m['tag'] for m in mixes]}")
+                continue
+            pool = {nd["id"]: nd for nd in a["pool_nodes"]}
+            ring_of = {"agree": "answers", "depends": "answers", "angle": "angles", "wild": "wildcards"}
+            if sorted(i for m in mixes for i in m["ids"]) != sorted(byid):
+                errs.append(f"{t}: mixes do not hold every stop once")
+            for m in mixes:
+                if not m["name"] or (not m["ids"] and m["tag"] in ("agree", "depends") and not m["empty"]):
+                    errs.append(f"{t}: mix {m['tag']} has no name or empty line")
+                for i in m["ids"] + m["pool"]:
+                    nd = byid.get(i) or pool.get(i)
+                    if nd is None or (i in m["pool"] and i in byid):
+                        errs.append(f"{t}: {i} in mix {m['tag']} is missing or both on the Arc and in the pool")
+                        continue
+                    if nd["mix"]["tag"] != m["tag"] or nd["ring"] != ring_of[m["tag"]]:
+                        errs.append(f"{t}: {i} in mix {m['tag']} but tagged {nd['mix']['tag']} / {nd['ring']}")
+                    if not nd["mix"]["why"] or not nd["mix"]["q"] or len(nd["mix"]["why"].split()) > 20:
+                        errs.append(f"{t}: {i} why/q missing or too long: {nd['mix']['why']}")
+        d = eng.handle({"screen": "arc", "question": "Do AI explanations increase user trust?", "when": "week"})
+        if "mixes" in d:
+            errs.append("default view has mixes")
+        if "rings" in d or not all("ring" in nd for nd in d["nodes"]):
+            errs.append("default view: no rings list, but every stop has its ring")
+        return errs, " | ".join(seen)
+    case("rings: Answers, Angles, Wildcards, each with a reason from the abstract", rings)
+
     def acronyms():
         out = eng.handle({"screen": "angles", "question": Q})
         labels = [c["label"] for a in out["angles"] for c in a["chips"]]

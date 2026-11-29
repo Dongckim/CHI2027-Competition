@@ -349,6 +349,16 @@ Python·JavaScript 일치 271/271, Arc 80/80, 검색 42/42, 실시간 feed 2/2, 
 
 Python·JavaScript 일치 271/271, Arc 80/80, 검색 42/42, 실시간 feed 2/2, 앵글 44/45.
 
+## 고리(Rings): Answers · Angles · Wildcards (11/29)
+
+관계(Support · Reframe · Challenge) 대신 질문에서의 거리로 Arc를 보여 주는 보기를 더했다(넷플릭스의 "Top picks → Because you watched → Something different"). 판정은 그대로 두고 그 위에 고리를 얹었다. Answers는 Support와 Challenge(태그 agrees · try it · disagrees · no effect · with limits), Angles는 다른 요인·결과·사람의 Reframe, Wildcards는 같은 주제지만 질문에 대한 결과가 없는 발표와, 질문의 말을 공유하는 다른 종족의 발표 1~2개다(태그 same subject · new lens). 정답 라벨이 무관이라고 한 정류장의 비율이 Answers 3%(38개 중 1), Angles 12%(289개 중 34), Wildcards 29%(107개 중 31)로 안쪽에서 바깥으로 늘어서, 거리 순서가 데이터와 맞는다.
+
+모든 정류장은 확인할 수 있는 것만으로 근거를 준다: 한 줄 판정(headline), 발표가 찾은 것(because, 결과 card의 한 문장), 질문과 맞물린 부분(match: "The question asks about X and Y; it tested A and B", Angles는 같은 점 · 다른 점), 그리고 초록 원문 문장과 밑줄(quote). Wildcards는 질문의 요인·결과 단어 중 초록에도 있는 말과, 다른 종족에서 어떤 종류의 연구로 다루는지를 쓴다("It shares “pedestrians” and “safety” with your question, but comes at it from XR & immersive, as a study.").
+
+기본 보기는 그대로이고 `"view": "rings"`일 때만 고리 기준(Answers 최대 3, Wildcards 최대 2, 나머지 Angles)으로 고르고 `rings` 묶음을 돌려준다. 고리 필드는 어느 보기에서나 모든 정류장에 붙는다. 새 파일은 없고, JavaScript Arc 시간은 중앙값 0.26초에서 0.28초, p90 0.38초에서 0.50초다. API는 docs/rings.md.
+
+Python·JavaScript 일치 276/276(고리 보기 5개 추가), Arc 80/80, 검색 42/42, 실시간 feed 2/2, 앵글 45/46.
+
 ## 다시 만들기
 
 ```bash
@@ -369,3 +379,7 @@ python tests/run_angle_cases.py                        # 43개 사례
 python tests/run_feed_cases.py                         # 실시간 피드: 발표가 빠지고 끼고 순서가 바뀌어도 (Python, JS)
 python tests/web_reference.py && node tests/run_web_parity.mjs   # JavaScript가 Python과 같은지 (271개)
 ```
+
+## 11/29 Playlist mixes for the team prototype
+
+The team's prototype (Spotify skeleton) draws four mixes: Agrees, It depends, New angle and Wildcard. Ring view now returns them. They are the three rings, with Answers split into what agrees (agrees, try it) and what sets a limit (disagrees, no effect, with limits). Each mix has a name made from the question, its stops, and up to 4 pool talks to add. Each row has a short `why` and a verbatim quote `q`. See `docs/rings.md`, section "Playlist screen". Python and JavaScript match on all 276 parity cases. Ring view costs about 0.02 s more at the median.

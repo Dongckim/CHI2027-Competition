@@ -179,6 +179,50 @@ WHY_LEAD = {"support": {"evidence": "Goes the way your question expects.", "try"
                         "measure": "Your factor, seen through another outcome.",
                         "people": "Same question, other people or setting.",
                         "related": "Same subject, no result for your exact question."}}
+# Rings (11/29): the same verdicts, shown by how far a talk is from the question, inner to outer
+# ("Top picks -> Because you watched -> Something different"). Each talk on a ring says why, in
+# words the person can check against the abstract: a one-line verdict, what of its work meets
+# the question, and the sentence it comes from.
+RINGS = [("answers", "Answers", "studies your question"),
+         ("angles", "Angles", "same topic, different lens"),
+         ("wildcards", "Wildcards", "worth a look anyway")]
+RING_EMPTY = {"answers": "No talk tests your question head on. The closest ones are under Angles.",
+              "angles": None, "wildcards": None}
+RING_TAG = {("support", "evidence"): "agrees", ("support", "try"): "try_it",
+            ("challenge", "opposite"): "disagrees", ("challenge", "null"): "no_effect",
+            ("challenge", "only_when"): "with_limits", ("challenge", "cost"): "with_limits",
+            ("reframe", "factor"): "other_factor", ("reframe", "measure"): "other_outcome",
+            ("reframe", "people"): "other_people", ("reframe", "related"): "same_subject"}
+TAG_LABEL = {"agrees": "agrees", "try_it": "try it", "disagrees": "disagrees", "no_effect": "no effect",
+             "with_limits": "with limits", "other_factor": "other factor", "other_outcome": "other outcome",
+             "other_people": "other people", "same_subject": "same subject", "new_lens": "new lens",
+             "your_pick": "your pick"}
+RING_HEADLINE = {("support", "evidence"): "Agrees with your question",
+                 ("support", "try"): "Something you can try for your question",
+                 ("challenge", "opposite"): "Found the opposite of your question",
+                 ("challenge", "null"): "Found no clear effect",
+                 ("challenge", "only_when"): "Holds only in some conditions",
+                 ("challenge", "cost"): "Helps, but at a cost",
+                 ("reframe", "factor"): "Same outcome, another factor",
+                 ("reframe", "measure"): "Same factor, another outcome",
+                 ("reframe", "people"): "Same question, other people",
+                 ("reframe", "related"): "Same subject, not your exact question",
+                 "new_lens": "A different way into your subject", "your_pick": "You put it here"}
+CONTRIB_NOUN = {"empirical": "a study", "system": "a system", "method": "a method", "review": "a review",
+                "design": "a design study", "position": "an argument", "event": "a workshop or panel"}
+# the team's playlist screen (11/29 prototype): four mixes on the three rings, Answers split into
+# what agrees and what depends; each talk with a tag, one short why and one quote
+MIXES = [("agree", "answers", "Agrees", "Agrees with your question"),
+         ("depends", "answers", "It depends", "It depends: conditions and limits"),
+         ("angle", "angles", "New angle", "Same topic, new angle"),
+         ("wild", "wildcards", "Wildcard", "Worth a look anyway")]
+MIX_EMPTY = {"agree": "No talk tests your question and agrees.",
+             "depends": "No talk found a limit or the opposite.", "angle": None, "wild": None}
+MIX_WORDS = 4         # a phrase longer than this stays out of the short why
+MIX_POOL = 4          # talks a mix keeps beyond its stops, to add
+RING_ANSWERS = 3      # an Arc in rings: at most this many Answers (two on an Arc under 6 stops)
+RING_WILD = 2         # ... and this many Wildcards (one under 6), the rest Angles
+WILD_K = 4            # Wildcard candidates looked for beyond the talks read
 MINE_K = 8            # "Did you submit a paper?": authors listed for a typed name
 MINE_Q = 3            # ... and questions offered from one of their papers
 
@@ -766,7 +810,210 @@ class Angles:
             v = self._judge_questions(i, q) or v
         if v is not None and v["angle"] == "reframe":
             v = dict(v, contrast=self._contrast(i, q, v))
+        return self._evidence(i, q, v)
+
+    def _evidence(self, i, q, v):
+        """What a ring's reason needs from the question, kept on the verdict: for an Answer the
+        question's X and Y beside the card's factor and outcome it was judged on; for a talk on
+        the same subject the words it shares with the question, where they stand in its abstract."""
+        if v is None:
+            return None
+        if v["subtype"] == "related" or v.get("wild"):
+            # the question's own subject words (its X and Y), not its verb ("reduce", "raise")
+            return dict(v, shared=self._shared(i, f"{q['x']} {q['y'] or ''}"), asked=[show(q["x"]), show(q["y"] or "")])
+        if v["angle"] in ("support", "challenge"):
+            if v.get("asks") is not None:
+                m = {"answers": show(self.phrases[v["asks"]][:1].upper() + self.phrases[v["asks"]][1:])}
+            elif v.get("card") is not None:
+                c = self.info[i]["cards"][v["card"]]
+                m = {"yours": [show(q["x"]), show(q["y"] or "")],
+                     "theirs": [show(self.phrases[c["f"]]), show(self.phrases[c["o"]])]}
+            else:
+                m = None
+            return dict(v, match=m)
         return v
+
+    def _shared(self, i, text):
+        """The question's words that the talk's abstract uses too, each at its first place there
+        ([[word, start, end], ...], at most three, in the question's order)."""
+        ab = self.items[i]["abstract"] or ""
+        toks = [(m.group(0), m.start(), m.end()) for m in _W.finditer(ab.lower())]
+        out, seen = [], set()
+        for w in content(text.lower())[0]:
+            if w in PLAIN or w in VAGUE:
+                continue
+            for t, a, b in toks:
+                if _same(w, lemma(t)) and t not in seen:
+                    seen.add(t)
+                    out.append([ab[a:b], a, b])
+                    break
+            if len(out) == 3:
+                break
+        # words that stand together in the abstract are one phrase ("older adults", not two)
+        out.sort(key=lambda w: w[1])
+        merged = []
+        for w in out:
+            if merged and 0 <= w[1] - merged[-1][2] <= 1 and ab[merged[-1][2]:w[1]] in ("", " ", "-"):
+                merged[-1] = [ab[merged[-1][1]:w[2]], merged[-1][1], w[2]]
+            else:
+                merged.append(w)
+        return merged
+
+    def _sentence_at(self, i, spans):
+        """The abstract sentence around the first span, with the spans in it underlined."""
+        ab = self.items[i]["abstract"] or ""
+        pos = spans[0][1]
+        a = max(ab.rfind(". ", 0, pos), ab.rfind("? ", 0, pos), ab.rfind("! ", 0, pos))
+        a = 0 if a < 0 else a + 2
+        while a < pos and ab[a] in " \n\t\r":
+            a += 1
+        ends = [x for x in (ab.find(". ", pos), ab.find("? ", pos), ab.find("! ", pos)) if x >= 0]
+        b = min(ends) + 1 if ends else len(ab)
+        return {"text": ab[a:b], "start": a, "end": b,
+                "highlight": [[x - a, y - a] for _, x, y in spans if a <= x and y <= b]}
+
+    def _mixes(self, q, judged, chosen, nodes):
+        """The team's playlist screen: the four mixes (MIXES), each with its stops on the Arc and up
+        to MIX_POOL more of the same mix to add (their cards in pool_nodes), and a title made from
+        the question ("AI explanations raising user trust", "The limits of AI explanations")."""
+        x = show(q["x"])
+        y = show(q["y"] or "") or x
+        verb = {"+": "raise", "-": "lower"}.get(q["dir"], "shape")
+        title = {"agree": f"How {x} can {verb} {y}" if q["y"] else f"{x[:1].upper()}{x[1:]} at work",
+                 "depends": f"The limits of {x}", "angle": f"{y[:1].upper()}{y[1:]}, seen differently",
+                 "wild": "Off your map"}
+        on = {nd["id"]: nd for nd in nodes}
+        rest = sorted(((i, v) for i, v in judged if i not in chosen),
+                      key=lambda iv: -iv[1]["conf"])
+        out, pool_nodes = [], []
+        for k, (tag, ring, label, sub) in enumerate(MIXES):
+            ids = [nd["id"] for nd in nodes if nd["mix"]["tag"] == tag]
+            more = [(i, v) for i, v in rest if self._mix_tag(v) == tag][:MIX_POOL]
+            for i, v in more:
+                pool_nodes.append(self._node(i, v))
+            out.append({"id": f"m{k + 1}", "tag": tag, "ring": ring, "label": label, "name": title[tag], "sub": sub,
+                        "ids": ids, "pool": [self.items[i]["id"] for i, _ in more],
+                        "empty": MIX_EMPTY[tag] if not ids else None})
+        return {"mixes": out, "pool_nodes": [nd for nd in pool_nodes if nd["id"] not in on]}
+
+    @staticmethod
+    def _ring_groups(nodes):
+        """The Arc's stops by ring, inner to outer, each with what an empty ring says."""
+        return [{"key": k, "name": n, "short": short, "ids": [nd["id"] for nd in nodes if nd["ring"] == k],
+                 "empty": RING_EMPTY[k] if not any(nd["ring"] == k for nd in nodes) else None}
+                for k, n, short in RINGS]
+
+    @staticmethod
+    def _ring_key(v):
+        if v.get("wild"):
+            return "wildcards"
+        if v["angle"] in ("support", "challenge"):
+            return "answers"
+        if v.get("by_user") or v["subtype"] in ("factor", "measure", "people"):
+            return "angles"
+        return "wildcards"
+
+    def _ring(self, i, v):
+        """A talk's ring, its tag, and why it is there (RINGS)."""
+        key = self._ring_key(v)
+        a, sub = v["angle"], v["subtype"]
+        tag = "new_lens" if v.get("wild") else "your_pick" if v.get("by_user") else RING_TAG[(a, sub)]
+        headline = RING_HEADLINE.get(tag) if tag in ("new_lens", "your_pick") else RING_HEADLINE[(a, sub)]
+        info = self.info.get(i) or {}
+        k = v.get("card")
+        card = info["cards"][k] if k is not None and info else None
+        finding = (info.get("sum") or {}).get(k, "") if card else ""
+        quote = self._sentence(i, card) if card else None
+        if card is None and v.get("measure") is not None:
+            quote = self._sentence(i, info["measures"][v["measure"]], spans=("cs",))
+        because, match = finding, ""
+        m = v.get("match")
+        if key == "answers" and m:
+            if m.get("answers"):
+                match = f"Its result answers yes to \u201c{m['answers']}\u201d."
+            # "the question": the Arc's own, which for a typed word is the sharper one it was built on
+            elif sub == "cost":
+                match = f"The question asks about {m['yours'][0]} and {m['yours'][1]}; it tested " \
+                        f"{m['theirs'][0]} and found a cost in {m['theirs'][1]}."
+            else:
+                match = f"The question asks about {m['yours'][0]} and {m['yours'][1]}; it tested " \
+                        f"{m['theirs'][0]} and {m['theirs'][1]}."
+        elif key == "angles" and v.get("contrast"):
+            match = v["contrast"]["line"]
+        elif key == "wildcards":
+            sh = v.get("shared") or []
+            qw = [f"\u201c{w}\u201d" for w, _, _ in sh]
+            words = ", ".join(qw[:-1]) + " and " + qw[-1] if len(qw) > 1 else (qw[0] if qw else "")
+            asked = " and ".join(x for x in (v.get("asked") or []) if x)
+            if v.get("wild"):
+                noun = CONTRIB_NOUN.get(info.get("contribution") or "", "")
+                tribe = self.tribes[info["tribe"]]["name"] if info.get("tribe") is not None else ""
+                because = (f"It shares {words} with your question" if words else "It is near your question") + \
+                          (f", but comes at it from {tribe}" if tribe else ", but from another side") + \
+                          (f", as {noun}." if noun else ".")
+            else:
+                because = (f"It shares {words} with your question" if words else
+                           "It is near your question in the search") + \
+                          (f", but reports no result on {asked}." if asked else ".")
+            if sh and quote is None:
+                quote = self._sentence_at(i, sh)
+        if not because:
+            because = show(self._why_text(v, {"factor": self.phrases[card["f"]] if card else "",
+                                               "outcome": self.phrases[card["o"]] if card else ""}))
+        name = next(n for kk, n, _ in RINGS if kk == key)
+        mix = self._mix_tag(v)
+        return {"ring": key, "ring_name": name, "tag": tag, "tag_label": TAG_LABEL[tag],
+                "reason": {"headline": headline, "because": show(because), "match": match, "quote": quote},
+                "mix": {"tag": mix, "label": next(lb for t, _, lb, _ in MIXES if t == mix),
+                        "why": self._short_why(v, card, tag), "q": quote["text"].strip() if quote else show(because)}}
+
+    @staticmethod
+    def _mix_tag(v):
+        key = Angles._ring_key(v)
+        if key == "answers":
+            return "agree" if v["angle"] == "support" else "depends"
+        return "angle" if key == "angles" else "wild"
+
+    def _short_why(self, v, card, tag):
+        """One short line for the playlist row: what puts the talk in its mix. A phrase longer than
+        MIX_WORDS words is left out ("points should proportionally reward effort")."""
+        def short(t):
+            t = show(t or "")
+            return t if t and len(t.split()) <= MIX_WORDS else ""
+        f = short(self.phrases[card["f"]]) if card else ""
+        o = short(self.phrases[card["o"]]) if card else ""
+        m = v.get("match") or {}
+        if tag == "agrees":
+            if m.get("answers"):
+                return "Answers your question with its own result."
+            return f"Tests {f} on {o}." if f and o else "Tests your question with its own study."
+        if tag == "try_it":
+            return f"Something to try: {f}." if f else "Something you can try."
+        if tag == "disagrees":
+            return f"Found the opposite for {o}." if o else "Found the other way."
+        if tag == "no_effect":
+            return f"Found no clear effect on {o}." if o else "Found no clear effect."
+        if tag == "with_limits":
+            if v["subtype"] == "cost":
+                return f"Helps, but costs {o}." if o else "Helps, but at a cost."
+            return "Holds only in some conditions."
+        if tag in ("other_factor", "other_outcome", "other_people"):
+            c = v.get("contrast") or {}
+            same, other = c.get("same") or {}, c.get("other") or {}
+            text = short(other.get("text"))
+            if tag == "other_people":
+                return f"Same question, with {text}." if text else "Same question, different people."
+            if same and other:
+                return f"Same {same['role']}, another {other['role']}: {text}." if text else \
+                    f"Same {same['role']}, another {other['role']}."
+            return "Same outcome, another factor." if tag == "other_factor" else "Same factor, another outcome."
+        qw = [f"“{w}”" for w, _, _ in (v.get("shared") or [])[:2]]
+        words = " and ".join(qw)
+        if tag == "new_lens":
+            return f"Shares {words}, from another field." if words else "A different way into your subject."
+        if tag == "your_pick":
+            return "You put it here."
+        return f"Shares {words}, without your exact question." if words else "Near your question, without a result on it."
 
     def _contrast(self, i, q, v):
         """What a Reframe keeps from the question and what it changes, for one line on its card
@@ -1091,7 +1338,7 @@ class Angles:
                 "where": self._where(slot, c["badge"]), "session": c.get("session"),
                 "talk_order": c.get("talk_order"), "doi": c["doi"],
                 "tribe": tribe["name"] if tribe else None,
-                "debut": bool(info.get("first_debut")), "why": self._why(i, v)}
+                "debut": bool(info.get("first_debut")), "why": self._why(i, v), **self._ring(i, v)}
 
     # -- request helpers ------------------------------------------------------------
     def _formats(self, req):
@@ -1237,7 +1484,8 @@ class Angles:
         pool = [i for i in order if i in self.alive_set and self.items[i]["type"] in types][:POOL]
         out = []
         for r, i in enumerate(pool[:JUDGE_N]):
-            v = (self.judge(i, q) or self._near(r, float(score[i]))) if q["kind"] == "relation" else None
+            v = (self.judge(i, q) or self._evidence(i, q, self._near(r, float(score[i])))) \
+                if q["kind"] == "relation" else None
             if v is not None:
                 out.append((i, v))
         return out, pool, score
@@ -1249,7 +1497,8 @@ class Angles:
         sc = self._rank(asked)
         order = [int(i) for i in np.argsort(-sc, kind="stable")]
         pool = [i for i in order if i in self.alive_set and self.items[i]["type"] in types][:JUDGE_N]
-        return [(i, {"angle": "reframe", "subtype": "related", "conf": TOPIC_CONF, "card": None, "caveat": None})
+        return [(i, {"angle": "reframe", "subtype": "related", "conf": TOPIC_CONF, "card": None, "caveat": None,
+                     "shared": self._shared(i, asked), "asked": [show(asked), ""]})
                 for i in pool if i not in have]
 
     @staticmethod
@@ -1702,33 +1951,46 @@ class Angles:
                 return {"i": i, "slot": s, "start": got[0], "end": got[1], "kind": "pick"}
         return None
 
-    def _build(self, q, judged, req, days, keep=(), prefer=()):
+    def _build(self, q, judged, req, days, keep=(), prefer=(), rings=False):
         """Choose the nodes: angle quotas, time fit, then the rest as "read". Talks in the
-        chips the user picked (08) go first within their angle."""
+        chips the user picked (08) go first within their angle. With rings, the quotas are by
+        ring instead: at most RING_ANSWERS Answers and RING_WILD Wildcards, the rest Angles."""
         n = max(3, min(12, int(req.get("size") or SIZE)))
+        groups = [k for k, _, _ in RINGS] if rings else list(ANGLES)
+        group_of = self._ring_key if rings else (lambda v: v["angle"])
         how = self._how(req)
         after = self.arc._now(req["after"]) if req.get("after") else None
         st = req.get("state") or {}
         removed = set(self._ids(st.get("removed"), "state.removed"))
         prefer = set(prefer)
-        by = {a: [] for a in ANGLES}
+        by = {a: [] for a in groups}
         keep_ids = {i for i, _ in keep}
         for r, (i, v) in enumerate(judged):
             if i in removed or i in keep_ids:
                 continue
             rel = 1.0 - r / max(1, len(judged))
             bonus = 1.0 if self.items[i]["id"] in prefer else 0.0
-            by[v["angle"]].append((round(0.6 * v["conf"] + 0.4 * rel + bonus, 4), r, i, v))
-        for a in ANGLES:
+            by[group_of(v)].append((round(0.6 * v["conf"] + 0.4 * rel + bonus, 4), r, i, v))
+        for a in groups:
             by[a].sort(key=lambda t: (-t[0], t[1]))
-        quota = {"challenge": min(len(by["challenge"]), 2 if n >= 6 else 1)}
-        quota["support"] = min(len(by["support"]), max(1, round(n * 0.4)))
-        quota["reframe"] = min(len(by["reframe"]), n - quota["support"] - quota["challenge"])
-        spare = n - sum(quota.values())
-        for a in ("support", "reframe"):
-            add = min(spare, len(by[a]) - quota[a])
-            quota[a] += add
-            spare -= add
+        if rings:
+            quota = {"answers": min(len(by["answers"]), RING_ANSWERS if n >= 6 else RING_ANSWERS - 1),
+                     "wildcards": min(len(by["wildcards"]), RING_WILD if n >= 6 else RING_WILD - 1)}
+            quota["angles"] = min(len(by["angles"]), n - quota["answers"] - quota["wildcards"])
+            spare = n - sum(quota.values())
+            for a in ("angles", "answers", "wildcards"):
+                add = min(spare, len(by[a]) - quota[a])
+                quota[a] += add
+                spare -= add
+        else:
+            quota = {"challenge": min(len(by["challenge"]), 2 if n >= 6 else 1)}
+            quota["support"] = min(len(by["support"]), max(1, round(n * 0.4)))
+            quota["reframe"] = min(len(by["reframe"]), n - quota["support"] - quota["challenge"])
+            spare = n - sum(quota.values())
+            for a in ("support", "reframe"):
+                add = min(spare, len(by[a]) - quota[a])
+                quota[a] += add
+                spare -= add
         placed, reads, chosen = [], [], {}
         for i, v in keep:
             got = self._place(placed, i, days, after, how)
@@ -1737,12 +1999,12 @@ class Angles:
             else:
                 reads.append(i)
             chosen[i] = v
-        taken = {a: sum(1 for i in chosen if chosen[i]["angle"] == a) for a in ANGLES}
-        cursor = {a: 0 for a in ANGLES}
+        taken = {a: sum(1 for i in chosen if group_of(chosen[i]) == a) for a in groups}
+        cursor = {a: 0 for a in groups}
         progress = True
         while progress and len(chosen) < n:
             progress = False
-            for a in ANGLES:
+            for a in groups:
                 if taken[a] >= quota[a] or len(chosen) >= n:
                     continue
                 while cursor[a] < len(by[a]):
@@ -1757,7 +2019,7 @@ class Angles:
                         taken[a] += 1
                         progress = True
                         break
-                    if len(reads) < MAX_READ and (a != "support" or v["conf"] >= 0.7) and \
+                    if len(reads) < MAX_READ and (v["angle"] != "support" or v["conf"] >= 0.7) and \
                             not self._on_days(i, days):
                         reads.append(i)
                         chosen[i] = v
@@ -1867,13 +2129,17 @@ class Angles:
                 overrides[self._ids([x], "state.added")[0]] = str(x["angle"])
         keep = [(i, self._angle(i, q, overrides.get(i)))
                 for i in self._ids(st.get("locked"), "state.locked") + self._ids(st.get("added"), "state.added")]
-        placed, reads, chosen = self._build(q, judged, req, days, keep, prefer)
-        heard = [self.items[i]["id"] for i in self._ids(st.get("heard"), "state.heard")]
-        nodes = self._route(placed, reads, chosen, now, heard)
-        counts = Counter(nd["angle"] for nd in nodes)
         warn = self._warning(typed, types)
         tribe = self._tribe_of(asked, types, guess=warn is not None) if asked else \
             self._tribe(score, pool, typed["text"], guess=warn is not None)
+        # rings (11/29): Answers, Angles, Wildcards; the Wildcards also from other tribes
+        rings = req.get("view") == "rings"
+        if rings and q["kind"] == "relation":
+            judged = judged + self._wildcards(q, pool, {i for i, _ in judged} | mine, WILD_K, tribe)
+        placed, reads, chosen = self._build(q, judged, req, days, keep, prefer, rings=rings)
+        heard = [self.items[i]["id"] for i in self._ids(st.get("heard"), "state.heard")]
+        nodes = self._route(placed, reads, chosen, now, heard)
+        counts = Counter(nd["angle"] for nd in nodes)
         n_all = sum(1 for i in self.alive_set if self.items[i]["type"] in types)
         n_day = sum(1 for i in self.alive_set if self.items[i]["type"] in types and self._on_days(i, days))
         close = min(JUDGE_N, sum(1 for i in pool if self._on_days(i, days)))
@@ -1901,6 +2167,8 @@ class Angles:
                 "empty": {a: (NO_CHALLENGE if a == "challenge" else None) for a in ANGLES
                           if counts.get(a, 0) == 0},
                 "available": self._counts(judged),
+                **({"view": "rings", "rings": self._ring_groups(nodes), **self._mixes(q, judged, chosen, nodes)}
+                   if rings else {}),
                 "data_version": self.version,
                 "latency_ms": round((time.perf_counter() - t0) * 1000, 1)}
 
@@ -2005,7 +2273,7 @@ class Angles:
         if v:
             out.update({"angle": v["angle"], "symbol": SYMBOL[v["angle"]], "subtype": v["subtype"],
                         "subtype_label": SUBTYPE[v["subtype"]], "confidence": v["conf"],
-                        "why": self._why(i, v)["text"]})
+                        "why": self._why(i, v)["text"], **self._ring(i, v)})
         return out
 
     def _wildcards(self, q, pool, nodes, k, mine):
@@ -2018,7 +2286,8 @@ class Angles:
                 continue
             v = self.judge(i, q)
             if v and v["angle"] != "challenge":
-                out.append((i, v))
+                # picked for its other tribe: a Wildcard, whatever its verdict
+                out.append((i, self._evidence(i, q, dict(v, wild=True))))
                 if len(out) == k:
                     break
         return out
@@ -2213,7 +2482,7 @@ class Angles:
         """A talk's angle, or the one the user gave it in 15 Edit, so that the map, the list,
         the detail and a shared link all show the same angle."""
         v = (self.judge(i, q) if q["kind"] == "relation" else None) or \
-            {"angle": "reframe", "subtype": "related", "conf": 0.0, "card": None, "caveat": None}
+            self._evidence(i, q, {"angle": "reframe", "subtype": "related", "conf": 0.0, "card": None, "caveat": None})
         if user in ANGLES and user != v["angle"]:
             v = {"angle": user, "subtype": "related" if user == "reframe" else
                  ("evidence" if user == "support" else "opposite"),
