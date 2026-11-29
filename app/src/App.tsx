@@ -86,5 +86,7 @@ export function App() {
       default: return <Legacy />;
     }
   })();
-  return <ScreenGuard key={route}><Suspense fallback={<div className="min-h-dvh bg-arc-bg" />}>{screen}</Suspense></ScreenGuard>;
+  // 12 ↔ 24b is one screen: the map slides toward an angle and back (prototype, 900 ms). Keyed by the whole address it was
+  // thrown away and built again, replaying its first bloom (user 11/28 「영역 열어볼때 애니메이션이 끊기는 문제」)
+  return <ScreenGuard key={route.replace(/^(arc\/[^/]+)\/[SRT]$/, '$1')}><Suspense fallback={<div className="min-h-dvh bg-arc-bg" />}>{screen}</Suspense></ScreenGuard>;
 }

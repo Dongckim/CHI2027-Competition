@@ -287,10 +287,10 @@ export function ArcView({ arc, states, info, scale = 1, onNode, onBundle, edit, 
             </span>
           </>;
           const box = { left: x, top: y, transform: 'translate(-50%, -50%)' };
-          // user 11/28 「배지에 뜻을 붙여서 "⊣ 1 · pushes back" (이 Arc를 처음 몇 번 볼 때), 익숙해지면 "⊣ 1 ›"」: beside ↑ (talks sit
-          // under it), under the corner counts (beside them would leave the screen); outside the button, so its name stays "All 2 Supports"
+          // user 11/28 「배지에 뜻을 붙여서 "⊣ 1 · pushes back" (이 Arc를 처음 몇 번 볼 때), 익숙해지면 "⊣ 1 ›"」: beside ↑, above the
+          // corner counts (under them the card covered them on an iPhone; beside them they met the talks' names); outside the button, its name stays "All 2 Supports"
           const said = meaning && !edit && !own && !pick && !pending ? <span aria-hidden="true" className="pointer-events-none absolute font-medium whitespace-nowrap text-arc-text/60"
-            style={{ fontSize: real(12), ...(a === 'S' ? { left: x + real(32), top: y, transform: 'translateY(-50%)' } : { left: x, top: y + real(17), transform: 'translateX(-50%)' }) }}>{a === 'S' ? '· ' : ''}{ANGLE_MEANING[a]}</span> : null;
+            style={{ fontSize: real(12), ...(a === 'S' ? { left: x + real(32), top: y, transform: 'translateY(-50%)' } : { left: x, top: y - real(17), transform: 'translate(-50%, -100%)' }) }}>{a === 'S' ? '· ' : ''}{ANGLE_MEANING[a]}</span> : null;
           // every region's count moves the map toward it (prototype 12 "Angle · " → 24b), the chevron only when talks wait there
           return onBundle && !still && !own && !pick && !pending /* 15 too (11/27): a count opens its angle wide, to edit all of it */
             ? <span key={a}><button type="button" onClick={() => onBundle?.(a)} inert={!!hold?.held || undefined} aria-label={`All ${count} ${ANGLE_NAME[a]}`} aria-description={said ? ANGLE_MEANING[a] : undefined}

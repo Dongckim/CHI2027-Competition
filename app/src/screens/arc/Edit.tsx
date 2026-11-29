@@ -117,7 +117,7 @@ export function Edit({ id }: { id: string }) {
       {/* user 11/27 「editing 할때 각 파트 전부 다 노드 볼 수 있도록」: the map shows three a region; every talk of each angle
           is listed under it, to swap or take off from here too */}
       {undo && ( /* at the top: the sheet is open at the bottom while adding */
-        <div role="status" className="fixed inset-x-0 top-[calc(env(safe-area-inset-top,0px)+76px)] z-50 mx-auto flex w-fit items-center gap-1 rounded-full bg-arc-primary py-1 pr-1 pl-4 text-[14px] font-semibold text-arc-on-primary">
+        <div role="status" className="fixed inset-x-0 top-[calc(var(--safe-top)+76px)] z-50 mx-auto flex w-fit items-center gap-1 rounded-full bg-arc-primary py-1 pr-1 pl-4 text-[14px] font-semibold text-arc-on-primary">
           {undo.word}<button type="button" onClick={() => { const u = undo; setUndo(null); setNodes(ns => ns && u.back(ns)); }} className="min-h-touch rounded-full px-3 underline">Undo</button>
         </div>
       )}

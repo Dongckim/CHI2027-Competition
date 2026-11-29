@@ -30,7 +30,7 @@ export function DemoBanner() {
  *  clock: a screen whose content depends on the time (shows the demo banner when the demo day is on). */
 // A Figma-frame art layer (390 × 844 from the frame's top, 54 above the content): no taller than the screen, so on a shorter
 // one (Safari 664 with its toolbars, user 11/22) it ends at the bottom edge instead of making a short screen scroll
-export const FRAME_ART: CSSProperties = { height: 'min(844px, calc(100dvh + 54px - env(safe-area-inset-top, 0px)))', overflow: 'hidden' };
+export const FRAME_ART: CSSProperties = { height: 'min(844px, calc(100dvh + 54px - var(--safe-top)))', overflow: 'hidden' };
 
 /**
  * How far the visual viewport's bottom sits above the layout viewport's while someone types (iOS: the keyboard, its bar and
@@ -72,7 +72,7 @@ export function Screen({ header, children, bottom, label, clock, pinBottom }: { 
   const pinned = !!pinBottom && kb.inset > 0;
   useLayoutEffect(() => { if (!pinned && bar.current) setBarH(bar.current.offsetHeight); }, [pinned]);
   return (
-    <div ref={root} style={pinned ? { paddingBottom: barH } : undefined} className="arc mx-auto flex min-h-[calc(100dvh-env(safe-area-inset-top,0px))] max-w-[480px] flex-col overflow-x-clip bg-arc-bg font-sans text-arc-text">{/* nothing scrolls sideways (QA V7); the screen minus body's top safe-area padding, so a short screen never scrolls (user 11/20) */}
+    <div ref={root} style={pinned ? { paddingBottom: barH } : undefined} className="arc mx-auto flex min-h-[calc(100dvh-var(--safe-top))] max-w-[480px] flex-col overflow-x-clip bg-arc-bg font-sans text-arc-text">{/* nothing scrolls sideways (QA V7); the screen minus body's top safe-area padding, so a short screen never scrolls (user 11/20) */}
       {/* Figma: buttons 44 at y 56 (54 + 2), so a 48 row centred */}
       {header && <header className="flex min-h-[48px] items-center justify-between px-4">{header}</header>}
       {clock && <DemoBanner />}

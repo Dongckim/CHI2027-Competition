@@ -35,14 +35,30 @@ export function Desktop() {
     f.addEventListener('load', load); addEventListener('hashchange', toFrame);
     return () => { f.removeEventListener('load', load); removeEventListener('hashchange', toFrame); try { win?.removeEventListener('hashchange', fromFrame); } catch { /* gone */ } };
   }, []);
+  // the status bar's clock: this computer's time, as a phone would show
+  const [clock, setClock] = useState(() => new Date().toTimeString().slice(0, 5));
+  useEffect(() => { const t = setInterval(() => setClock(new Date().toTimeString().slice(0, 5)), 15000); return () => clearInterval(t); }, []);
   const url = phoneUrl(href);
   const qr = useMemo(() => qrPath(url), [url]);
   return (
     <main className="fixed inset-0 flex items-center justify-center bg-arc-bg font-sans text-arc-text" style={{ gap: GAP }}>
       <div data-phone-frame="" className="shrink-0" style={{ width: W * s, height: H * s }}>
-        <iframe ref={frame} src={location.pathname + location.search + location.hash} title="ARC on a phone" allow="microphone; clipboard-write"
-          className="block rounded-[48px] border-0 shadow-[0_0_0_10px_#000,0_0_0_11px_rgba(255,255,255,0.12),0_30px_80px_rgba(0,0,0,0.6)]"
-          style={{ width: W, height: H, transform: `scale(${s})`, transformOrigin: '0 0' }} />
+        <div className="relative overflow-hidden rounded-[48px] shadow-[0_0_0_10px_#000,0_0_0_11px_rgba(255,255,255,0.12),0_30px_80px_rgba(0,0,0,0.6)]"
+          style={{ width: W, height: H, transform: `scale(${s})`, transformOrigin: '0 0' }}>
+          <iframe ref={frame} src={location.pathname + location.search + location.hash} title="ARC on a phone" allow="microphone; clipboard-write" className="block border-0" style={{ width: W, height: H }} />
+          {/* user 11/28 「아이폰 노치랑 하단 메뉴 영역까지」: the status bar with the Dynamic Island (54 high) and the home indicator
+              (34) drawn over the frame; the app inside leaves exactly that room (:root[data-framed] in tokens.css) */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 flex h-[54px] items-center justify-between px-[34px] pt-[3px] text-[17px] font-semibold text-white">
+            <span className="w-[54px] text-center">{clock}</span>
+            <span className="absolute top-[11px] left-1/2 h-[37px] w-[126px] -translate-x-1/2 rounded-full bg-black" />
+            <svg width="78" height="13" viewBox="0 0 78 13" fill="#fff">
+              <rect x="0" y="8" width="3.2" height="4.5" rx="1" /><rect x="5" y="5.5" width="3.2" height="7" rx="1" /><rect x="10" y="3" width="3.2" height="9.5" rx="1" /><rect x="15" y="0.5" width="3.2" height="12" rx="1" />
+              <path d="M30.5 3.2a9.6 9.6 0 0 1 12.9 0l-1.3 1.4a7.7 7.7 0 0 0-10.3 0zM33 6a5.9 5.9 0 0 1 7.9 0l-1.3 1.4a4 4 0 0 0-5.3 0zM35.5 8.8a2.2 2.2 0 0 1 2.9 0L37 10.3z" />
+              <rect x="51.5" y="0.5" width="23" height="12" rx="3.6" fill="none" stroke="#fff" strokeOpacity=".4" /><rect x="53.5" y="2.5" width="16" height="8" rx="2" /><path d="M76 4.5v4a2 2 0 0 0 0-4z" fillOpacity=".4" />
+            </svg>
+          </div>
+          <span aria-hidden="true" className="pointer-events-none absolute bottom-[8px] left-1/2 h-[5px] w-[134px] -translate-x-1/2 rounded-full bg-white" />
+        </div>
       </div>
       {side && (
         <aside className="flex flex-col gap-5" style={{ width: SIDE }}>
