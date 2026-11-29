@@ -129,7 +129,7 @@ export function Share({ id }: { id: string }) {
         {round(shareIcon, 'More', more)}
       </div>
       <p role="status" className="sr-only">{note}</p>
-      {note && <p aria-hidden="true" className="fixed inset-x-0 top-[max(16px,env(safe-area-inset-top))] z-50 mx-auto w-fit max-w-[90%] [font-feature-settings:'calt'_0] rounded-full bg-arc-primary px-4 py-2 text-[14px] font-semibold break-all text-arc-on-primary">{note}</p>}
+      {note && <p aria-hidden="true" className="fixed inset-x-0 top-[max(16px,var(--safe-top))] z-50 mx-auto w-fit max-w-[90%] [font-feature-settings:'calt'_0] rounded-full bg-arc-primary px-4 py-2 text-[14px] font-semibold break-all text-arc-on-primary">{note}</p>}
     </Screen>
   );
 }

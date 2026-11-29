@@ -192,7 +192,7 @@ export function AddSheet({ query: arcQuery, engineName, filters, target, exclude
           <div className="fixed inset-0 z-40 bg-black/40" onClick={() => { if (Date.now() - opened.current > 450) setPeek(null); }}>{/* the lift that opened it lands here too: not a close */}
             <div role="dialog" aria-modal="true" aria-label={p?.title ?? peek.label} onClick={e => e.stopPropagation()}
               className="arc-peek absolute inset-x-0 mx-auto flex max-w-[448px] flex-col overflow-hidden rounded-[22px] border border-arc-line bg-arc-sheet font-sans text-arc-text shadow-[0_12px_48px_rgba(0,0,0,0.6)]"
-              style={{ bottom: innerHeight - top + 10, top: 'max(12px, env(safe-area-inset-top, 0px))', marginInline: 16 }}>
+              style={{ bottom: innerHeight - top + 10, top: 'max(12px, var(--safe-top))', marginInline: 16 }}>
               <div className="flex items-start gap-2 px-5 pt-4">
                 <p className="min-w-0 flex-1 text-[12px] font-semibold text-arc-text-2">{ANGLE_NAME[peek.angle]} · {i.time}{i.room && ` · ${i.room}`}</p>
                 <button type="button" onClick={() => setPeek(null)} aria-label="Close" className="-mt-2.5 -mr-2.5 flex size-11 shrink-0 items-center justify-center"><span aria-hidden="true" className="flex size-7 items-center justify-center rounded-full bg-white/10 text-[15px] text-arc-text-2">×</span></button>

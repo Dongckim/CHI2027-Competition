@@ -2,7 +2,13 @@ import { venueClock } from '../time.js';
 import { localDay } from '../planner/plan.js';
 
 // Venue-time labels for Explore, talk detail and author rows: "Tue", "Tue 14", "~11:36".
-const fmt = (ms: number, timeZone: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en', { timeZone, ...o }).format(ms);
+// one formatter per option set: making one per call cost ~20 ms each time 24b opened (Safari, 11/28)
+const formatters = new Map<string, Intl.DateTimeFormat>();
+const fmt = (ms: number, timeZone: string, o: Intl.DateTimeFormatOptions) => {
+  const k = timeZone + JSON.stringify(o);
+  let f = formatters.get(k); if (!f) formatters.set(k, f = new Intl.DateTimeFormat('en', { timeZone, ...o }));
+  return f.format(ms);
+};
 export const weekdayOf = (ms: number, tz: string) => fmt(ms, tz, { weekday: 'short' });
 export const dateOf = (ms: number, tz: string) => `${weekdayOf(ms, tz)} ${fmt(ms, tz, { day: 'numeric' })}`;
 export const clockOf = (ms: number, tz: string) => `~${venueClock(ms, tz)}`;

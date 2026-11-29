@@ -29,6 +29,7 @@
   --touch: 44px;
   --header-h: 44px; --day-tab-h: 48px; --row-h: 61px;
   --card-border: 1.5px;
+  --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px); /* Figma draws 34px for iPhone; the device supplies the real value */
 
   /* Final UI (Figma 582:7, 588:446): one dark theme for the Arc screens. Values are what the frames use. */
@@ -86,3 +87,7 @@
     --inverse-text-2: #3d3d3d;
   }
 }
+
+/* Inside the desktop phone frame (Desktop.tsx) a browser has no safe areas: give it an iPhone's, so the status bar and the
+   home indicator drawn over the frame sit where they would on the phone (Figma 390×844: 54 above, 34 below; user 11/28) */
+:root[data-framed] { --safe-top: 54px; --safe-bottom: 34px; }

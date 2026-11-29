@@ -56,10 +56,10 @@ html, body { overscroll-behavior: none; }
 .arc { line-height: normal; }
 .arc img { max-width: none; }
 html { background: var(--arc-bg); color: var(--text); font-family: var(--font-sans); font-size: var(--text-body); -webkit-text-size-adjust: 100%; }
-body { margin: 0; padding-top: env(safe-area-inset-top, 0px); }
+body { margin: 0; padding-top: var(--safe-top); }
 :root[data-legacy], :root[data-legacy] body::before { background: var(--bg); }
 /* With viewport-fit=cover the page runs under the status bar; this strip keeps scrolled text from showing through it. */
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--arc-bg); z-index: 40; pointer-events: none; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--safe-top); background: var(--arc-bg); z-index: 40; pointer-events: none; }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
 /* Tribe glow (11 onward): the screen edge in the Arc's tribe colour, like a soft frame. It never blinks; it breathes slowly,
@@ -75,7 +75,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 }
 /* From the Home Screen there are no bars: the screen itself, its corners the phone's (the top inset is about its radius) */
 @media (display-mode: standalone) {
-  :root[data-tribe] body::after { position: fixed; border-radius: env(safe-area-inset-top, 0px); }
+  :root[data-tribe] body::after { position: fixed; border-radius: var(--safe-top); }
 }
 @keyframes tribe-breathe { 50% { opacity: 0.6; } }
 :root[data-glow="still"] body::after { animation: none; }

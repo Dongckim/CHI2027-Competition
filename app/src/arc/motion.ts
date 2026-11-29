@@ -117,6 +117,7 @@ export function enter(parts: Element[], t0 = 80) {
  * out just before each talk pops in, and its count rises. Then the ring breathes and the next talk's ring pulses.
  * quick: the same at about a third of the time (12b, 12c, back from 24b).
  */
+const boxes = new Map<string, { x: number; y: number }>();
 export function bloom(root: HTMLElement | null, quick = false) {
   if (!root || still()) return;
   const k = quick ? 0.35 : 1, t0 = 80, Q = (s: string) => root.querySelector<HTMLElement>(s), QA = (s: string) => [...root.querySelectorAll<HTMLElement>(s)];
@@ -135,7 +136,9 @@ export function bloom(root: HTMLElement | null, quick = false) {
   // does, and all come back together at the end
   const spread = (r: Element | null, t: number) => {
     if (!r) return;
-    const b = (r as SVGGraphicsElement).getBBox?.();
+    const a = (r as HTMLElement).dataset?.region ?? '';
+    const b = boxes.get(a) ?? (r as SVGGraphicsElement).getBBox?.(); // the regions never move: measured once (getBBox forced layout on every return from 24b)
+    if (b && a) boxes.set(a, { x: b.x, y: b.y });
     if (b) Object.assign((r as SVGElement).style, { transformBox: 'fill-box', transformOrigin: `${BOX.cx - b.x}px ${BOX.cy - b.y}px` });
     play(r, [{ opacity: 0, transform: 'scale(.35)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 1000 * k, delay: t, easing: OUT });
   };
@@ -193,9 +196,11 @@ export function moveToward(root: HTMLElement | null) {
   const [dx, dy] = (root.dataset.shift ?? '0,0').split(',').map(Number); // where the question went: everything comes from there
   QA('[data-node-wrap]:not([data-candidate])').forEach(n => play(n, [{ transform: `translate(${-dx}px, ${-dy}px)` }, { transform: 'translate(0px, 0px)' }], { duration: 900, delay: 60, easing: OUT }));
   // nearest the question first (40 px bands), then clockwise from 12 o'clock, as the prototype
-  const box = root.getBoundingClientRect(), k = box.width / BOX.w, ox = box.left + (BOX.cx + dx) * k, oy = box.top + (BOX.cy + dy) * k;
-  const near = (n: HTMLElement) => { const r = (n.querySelector('.arc-node') ?? n).getBoundingClientRect(), x = r.left + r.width / 2 - ox, y = r.top + r.height / 2 - oy;
-    return [Math.round(Math.hypot(x, y) / (40 * k)), (Math.atan2(y, x) * 180 / Math.PI + 90 + 360) % 360]; };
+  // positions from the map's own coordinates (each wrap's left/top, its seat 32 above its top): measuring them on screen forced
+  // a whole layout in the first frame (11/28, Safari froze ~130 ms)
+  const ox = BOX.cx + dx, oy = BOX.cy + dy;
+  const near = (n: HTMLElement) => { const x = parseFloat(n.style.left) + parseFloat(n.style.width) / 2 - ox, y = parseFloat(n.style.top) + 32 - oy;
+    return [Math.round(Math.hypot(x, y) / 40), (Math.atan2(y, x) * 180 / Math.PI + 90 + 360) % 360]; };
   QA('[data-node-wrap][data-candidate]').map(n => ({ n, d: near(n) })).sort((p, q) => p.d[0] - q.d[0] || p.d[1] - q.d[1]).map(x => x.n).forEach((n, i) => play(n, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 520, delay: 900 + i * 95, easing: GENTLE }));
   const tEnd = 900 + 9 * 95 + 300;
   QA('[data-badge], [data-more]').forEach(b => play(b, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: tEnd, easing: 'ease-out' }));

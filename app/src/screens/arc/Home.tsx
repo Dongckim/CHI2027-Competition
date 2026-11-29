@@ -152,7 +152,7 @@ export function Home() {
         <p className="mt-[23px] text-center text-[26px] leading-8 font-semibold tracking-[-0.02em]">Start with one question.</p>
       </div>
       {undo && (
-        <div role="status" className="fixed inset-x-0 top-[max(16px,env(safe-area-inset-top))] z-50 mx-auto flex w-fit items-center gap-1 rounded-full bg-arc-primary py-1 pr-1 pl-4 text-[14px] font-semibold text-arc-on-primary">
+        <div role="status" className="fixed inset-x-0 top-[max(16px,var(--safe-top))] z-50 mx-auto flex w-fit items-center gap-1 rounded-full bg-arc-primary py-1 pr-1 pl-4 text-[14px] font-semibold text-arc-on-primary">
           Deleted<button type="button" onClick={() => { const a = undo; setUndo(null); saveArc(a); }} className="min-h-touch rounded-full px-3 underline">Undo</button>
         </div>
       )}
@@ -246,7 +246,7 @@ export function Home() {
       </ul></div>
       {!guideFirst && <div className="mt-[30px] mb-6">{chi101}</div>}
       {undo && (
-        <div role="status" className="fixed inset-x-0 top-[max(16px,env(safe-area-inset-top))] z-50 mx-auto flex w-fit items-center gap-1 rounded-full bg-arc-primary py-1 pr-1 pl-4 text-[14px] font-semibold text-arc-on-primary">
+        <div role="status" className="fixed inset-x-0 top-[max(16px,var(--safe-top))] z-50 mx-auto flex w-fit items-center gap-1 rounded-full bg-arc-primary py-1 pr-1 pl-4 text-[14px] font-semibold text-arc-on-primary">
           Deleted<button type="button" onClick={() => { const a = undo; setUndo(null); saveArc(a); }} className="min-h-touch rounded-full px-3 underline">Undo</button>
         </div>
       )}
