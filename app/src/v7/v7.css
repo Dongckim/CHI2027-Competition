@@ -1,0 +1,60 @@
+/* ARC v7 (Figma v7 1115:2272, "ARC v7 · Color" Light + "ARC v7" text styles). Scoped to .v7 so the current UI is untouched
+   until the switch. Only the Light mode came from Figma; Dark is not drawn yet, so none is invented here. */
+/* Google Sans Flex (OFL-1.1, @fontsource-variable/google-sans-flex), self-hosted: latin, weight axis only (≈ 51 KB). The
+   package's wght.css would bring 20+ script files into the build and the offline cache; other scripts use the system font. */
+@font-face {
+  font-family: 'Google Sans Flex Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 1 1000;
+  src: url(../../../node_modules/@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+.v7 {
+  --v7-ink: #14161b;
+  --v7-muted: #5a6070;        /* 6.0:1 on --v7-app */
+  --v7-line: #dde1e8;
+  --v7-app: #f7f8fa;          /* surface/app */
+  --v7-card: #ffffff;         /* surface/card */
+  --v7-accent: #2c47c9;
+  --v7-on-accent: #ffffff;
+  --v7-live: #d0342c;
+  /* angle colours (tag/* = cover/*): each always with its glyph and name, never colour alone */
+  --v7-agree: #1c7454;
+  --v7-depends: #9a5b00;
+  --v7-angle: #4652b8;
+  --v7-wild: #a23472;
+  --v7-theme-1: #283241;
+  --v7-theme-2: #3d4a5c;
+  --v7-theme-3: #566378;
+  --v7-white-18: rgba(255, 255, 255, 0.18);
+  --v7-white-28: rgba(255, 255, 255, 0.28);
+  --v7-white-55: rgba(255, 255, 255, 0.55);
+
+  font-family: "Google Sans Flex Variable", "Inter", system-ui, -apple-system, sans-serif;
+  background: var(--v7-app);
+  color: var(--v7-ink);
+}
+
+/* Text styles. Figma sizes under 12 px (Tab, Tag, Meta 11 · Micro 10 · Avatar 8) are raised to 12 px (CLAUDE.md: text
+   12 px or more); shape and weight stay. Table in docs/stages/B1-v7-plan.md §4. */
+.v7 .t-title-page { font-size: 26px; line-height: 1.2; font-weight: 700; }
+.v7 .t-title-tile { font-size: 17px; line-height: 1.15; font-weight: 700; }
+.v7 .t-title-row { font-size: 16px; line-height: 1.25; font-weight: 600; }
+.v7 .t-body { font-size: 14px; line-height: 1.45; font-weight: 400; }
+.v7 .t-body-small { font-size: 13px; line-height: 1.45; font-weight: 400; }
+.v7 .t-body-input { font-size: 16px; line-height: 1.4; font-weight: 400; }
+.v7 .t-fine { font-size: 12px; line-height: 1.5; font-weight: 400; }
+.v7 .t-label-button { font-size: 15px; line-height: 1.2; font-weight: 700; }
+.v7 .t-label-action { font-size: 14px; line-height: 1.2; font-weight: 700; }
+.v7 .t-label-small { font-size: 13px; line-height: 1.2; font-weight: 700; }
+.v7 .t-label-semibold { font-size: 13px; line-height: 1.2; font-weight: 600; }
+.v7 .t-label-tag { font-size: 12px; line-height: 1.2; font-weight: 700; }      /* Figma 11 */
+.v7 .t-label-meta { font-size: 12px; line-height: 1.3; font-weight: 600; }     /* Figma 11 */
+.v7 .t-label-tab { font-size: 12px; line-height: 1.2; font-weight: 400; }      /* Figma 11 */
+.v7 .t-micro { font-size: 12px; line-height: 1.3; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; } /* Figma 10 */
+.v7 .t-eyebrow { font-size: 12px; line-height: 1.3; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; } /* Figma 11 */
+
+.v7 .v7-icon > svg { display: block; }
+@media (prefers-reduced-motion: no-preference) { .v7 :is(button, a):active { transition: transform 0.12s ease-out; transform: scale(0.97); } }

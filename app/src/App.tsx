@@ -32,6 +32,7 @@ const Pick = named(() => import('./screens/arc/Received'), 'Pick');
 const Yours = named(() => import('./screens/arc/Received'), 'Yours');
 const AfterChi = named(() => import('./screens/arc/AfterChi'), 'AfterChi');
 const Legacy = named(() => import('./legacy/Legacy'), 'Legacy');
+const V7App = named(() => import('./v7/V7App'), 'V7App'); // ARC v7 redesign beside this UI until the switch (docs/stages/B1-v7-plan.md)
 
 const TITLES: Record<string, string> = { start: 'Welcome', ask: 'Ask', paper: 'Your paper', angles: 'Choose your angles', when: 'When and what', building: 'Building your Arc',
   hood: 'Your neighborhood', home: 'My Arcs', arc: 'My Arc', talk: 'Talk', share: 'Share', qr: 'QR code', r: 'Shared Arc', after: 'Your CHI' };
@@ -82,6 +83,7 @@ export function App() {
       case 'share': return step ? <Share id={step} /> : <Home />;
       case 'qr': return step ? <Qr id={step} /> : <Home />;
       case 'after': return <AfterChi />; // 20b
+      case 'v7': return <V7App />;
       case 'r': return sub === 'pick' ? <Pick payload={step ?? ''} /> : sub === 'yours' ? <Yours payload={step ?? ''} /> : sub === 'read' ? <JustRead payload={step ?? ''} /> : <Received payload={step ?? ''} />; // a share link (18, 19)
       default: return <Legacy />;
     }
