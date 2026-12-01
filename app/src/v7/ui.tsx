@@ -1,6 +1,7 @@
 // ARC v7 parts (Figma "ARC v7 · Components" 1119:446). Screens compose these; none of them reads data or the engine.
 // Sizes follow Figma; where Figma is under the 44 px touch rule only the pressable area grows (shape unchanged).
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { back } from './nav';
 import agreeSvg from './icons/glyph-agree.svg?raw';
 import dependsSvg from './icons/glyph-depends.svg?raw';
 import angleSvg from './icons/glyph-angle.svg?raw';
@@ -69,14 +70,14 @@ export function PillButton({ className, ...p }: Btn) {
 
 export function Back({ onClick, label = 'Back' }: { onClick?: () => void; label?: string }) {
   return (
-    <button type="button" onClick={onClick ?? (() => history.back())} className="t-label-semibold -ml-[10px] inline-flex min-h-[44px] items-center px-[10px] text-v7-accent">
+    <button type="button" onClick={onClick ?? (() => back())} className="t-label-semibold -ml-[10px] inline-flex min-h-[44px] items-center px-[10px] text-v7-accent">
       ‹ {label}
     </button>
   );
 }
 
-export function TextLink({ href, children }: { href: string; children: ReactNode }) {
-  return <a href={href} className="t-label-semibold inline-flex min-h-[44px] items-center text-v7-accent">{children} ›</a>;
+export function TextLink({ onClick, children, arrow = true }: { onClick: () => void; children: ReactNode; arrow?: boolean }) {
+  return <button type="button" onClick={onClick} className="t-label-semibold inline-flex min-h-[44px] items-center text-left text-v7-accent">{children}{arrow && ' ›'}</button>;
 }
 
 // Chip (Body/Small) and Segment (Label/Semibold) look alike; Segment is one choice of a few, Chip toggles.
@@ -169,23 +170,25 @@ export function Avatars({ initials, onCover = true }: { initials: string[]; onCo
 }
 
 // Mix tile (172 × 196 at 390 wide): coloured cover, glyph, kind, title, line, avatars and when. Pending = grey placeholder.
-export function MixTile({ kind, title, sub, initials, when, href, themeIndex = 0 }: {
-  kind: Kind; title: string; sub?: string; initials: string[]; when: string; href: string; themeIndex?: number;
+// Opening it names this tile `mix-cover` for the View Transition, so it grows into the mix's cover (15).
+export function MixTile({ kind, title, sub, initials, when, onOpen, themeIndex = 0, className }: {
+  kind: Kind; title: string; sub?: string; initials: string[]; when: string; onOpen: () => void; themeIndex?: number; className?: string;
 }) {
   const cover = kind === 'theme' ? THEME_COVER[themeIndex % 3] : KIND[kind].color;
   return (
-    <a href={href} className="flex min-h-[196px] flex-col justify-between rounded-[16px] p-[12px] text-white" style={{ background: cover }}>
+    <button type="button" onClick={e => { (e.currentTarget as HTMLElement).style.viewTransitionName = 'mix-cover'; onOpen(); }}
+      className={cx('flex min-h-[196px] flex-col justify-between rounded-[16px] p-[12px] text-left text-white', className)} style={{ background: cover }}>
       <span className="flex flex-col gap-[4px]">
         <span className="mb-[4px] inline-flex size-[34px] items-center justify-center rounded-[10px] bg-[var(--v7-white-18)]"><Glyph kind={kind} tone="white" size={20} /></span>
         <span className="t-micro">{KIND[kind].name}</span>
         <span className="t-title-tile">{title}</span>
         {(sub ?? KIND[kind].sub) && <span className="t-fine">{sub ?? KIND[kind].sub}</span>}
       </span>
-      <span className="flex items-center gap-[6px]">
+      <span className="mt-[8px] flex items-center gap-[6px]">
         <Avatars initials={initials} />
         <span className="t-label-meta min-w-0 flex-1">{when}</span>
       </span>
-    </a>
+    </button>
   );
 }
 
@@ -194,16 +197,16 @@ export function PendingTile() {
 }
 
 // Talk row: tag, title (Title/Row), when · room · walk, one line why. Trailing: save, save + more, or a checkbox (21 Pick).
-export function TalkRow({ kind, title, meta, why, href, saved, onSave, onMore, checked, onCheck }: {
-  kind?: Kind; title: string; meta: string; why?: string; href?: string;
+export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, onMore, checked, onCheck, live }: {
+  kind?: Kind; title: string; meta: string; why?: string; onOpen?: () => void; live?: boolean;
   saved?: boolean; onSave?: () => void; onMore?: () => void; checked?: boolean; onCheck?: () => void;
 }) {
   const body = (
     <>
-      {kind && <Tag kind={kind} />}
+      {(kind || live) && <span className="flex items-center gap-[6px]">{live && <LiveBadge />}{kind && <Tag kind={kind} />}</span>}
       <span className="t-title-row text-v7-ink">{title}</span>
       <span className="t-fine text-v7-muted">{meta}</span>
-      {why && <span className="t-fine text-v7-ink">{why}</span>}
+      {why && <span className="t-fine line-clamp-2 text-v7-ink">{why}</span>}
     </>
   );
   if (onCheck) {
@@ -216,7 +219,7 @@ export function TalkRow({ kind, title, meta, why, href, saved, onSave, onMore, c
   }
   return (
     <div className="flex items-start gap-[4px] border-b border-v7-line py-[12px]">
-      <a href={href} className="flex min-w-0 flex-1 flex-col gap-[4px]">{body}</a>
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col gap-[4px] text-left">{body}</button>
       {onSave && <SaveButton saved={!!saved} onToggle={onSave} title={title} />}
       {onMore && <IconButton icon="more" label={`More for ${title}`} onClick={onMore} />}
     </div>
@@ -250,26 +253,16 @@ export function TabBar({ active }: { active: TabId }) {
 }
 
 // Mini player above the tab bar: the next talk in My day, or the one on now (red, Ask).
-export function MiniPlayer({ live, line, title, href, action, actionHref }: { live?: boolean; line: string; title: string; href: string; action: string; actionHref: string }) {
+export function MiniPlayer({ live, line, title, onOpen, action, onAction }: { live?: boolean; line: string; title: string; onOpen: () => void; action: string; onAction: () => void }) {
   return (
     <div className="px-[8px] pb-[8px]">
-      <div className={cx('flex items-center gap-[10px] rounded-[12px] px-[10px] py-[3px]', live ? 'bg-v7-live text-white' : 'bg-v7-ink text-v7-app')}>
-        <a href={href} className="flex min-w-0 flex-1 flex-col gap-px py-[6px] leading-[1.2]">
-          <span className="text-[12px]">{line}</span>
+      <div className={cx('v7-mini flex items-center gap-[10px] rounded-[12px] px-[10px] py-[3px]', live ? 'bg-v7-live text-white' : 'bg-v7-ink text-v7-app')}>
+        <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col gap-px py-[6px] text-left leading-[1.2]">
+          <span className="flex items-center gap-[6px] text-[12px]">{live && <span aria-hidden="true" className="v7-pulse size-[6px] rounded-full bg-white" />}{line}</span>
           <span className="t-label-semibold truncate">{title}</span>
-        </a>
-        <a href={actionHref} className="relative shrink-0 rounded-full border border-current px-[10px] py-[5px] text-[12px] leading-[1.2] before:absolute before:-inset-[8px] before:content-['']">{action}</a>
+        </button>
+        <button type="button" onClick={onAction} className="relative shrink-0 rounded-full border border-current px-[10px] py-[5px] text-[12px] leading-[1.2] before:absolute before:-inset-[8px] before:content-['']">{action}</button>
       </div>
-    </div>
-  );
-}
-
-// A tab screen: scrolling content, then mini player and tab bar fixed at the bottom.
-export function TabScreen({ active, player, children }: { active: TabId; player?: ReactNode; children: ReactNode }) {
-  return (
-    <div className="flex min-h-dvh flex-col">
-      <main className="flex-1 px-[18px] pt-[max(env(safe-area-inset-top,0px),12px)] pb-[24px]">{children}</main>
-      <div className="sticky bottom-0 z-10">{player}<TabBar active={active} /></div>
     </div>
   );
 }

@@ -1,0 +1,209 @@
+// v7 screen frame and shared behaviour: the page (staggered rise on entry), shelves and cards, the bottom sheet and the
+// full-screen overlay, the toast with Undo, count-up numbers, the open question with its mixes, and the next talk in My day.
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { useArcs, saveArc } from '../arc/store';
+import { engineFor, type Arc } from '../engine';
+import { useNow } from '../clock.js';
+import { heardOf } from '../arc/draft.js';
+import { useDevice } from '../state/useDevice';
+import { MiniPlayer, TabBar, TalkRow, type TabId } from './ui';
+import { useV7, setWild, toggleSaved } from './state';
+import { useProgramme, type Programme, type Talk } from './programme';
+import { mixesOf, modeOf, type Mix } from './mixes';
+import { push } from './nav';
+
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
+
+// ── Page ──
+/** A screen. Children marked `rise` come in one after another (prototype .rise, 45 ms apart; still with reduced motion). */
+export function Page({ children, className, label, tabs, bg }: { children: ReactNode; className?: string; label: string; tabs?: TabId; bg?: string }) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => { ref.current?.querySelectorAll<HTMLElement>('.rise').forEach((el, i) => el.style.setProperty('--i', String(Math.min(i, 14)))); });
+  const main = (
+    <main ref={ref} aria-label={label} className={cx('v7-page flex flex-1 flex-col gap-[12px] px-[18px] pt-[max(env(safe-area-inset-top,0px),14px)] pb-[28px]', className)} style={bg ? { background: bg } : undefined}>
+      {children}
+    </main>
+  );
+  if (!tabs) return <div className="flex min-h-dvh flex-col">{main}</div>;
+  return <div className="flex min-h-dvh flex-col">{main}<TabChrome active={tabs} /></div>;
+}
+
+export const Eyebrow = ({ children, className, style }: { children: ReactNode; className?: string; style?: React.CSSProperties }) =>
+  <span className={cx('t-eyebrow text-v7-muted', className)} style={style}>{children}</span>;
+export const Lead = ({ children, className }: { children: ReactNode; className?: string }) => <p className={cx('t-body text-v7-muted', className)}>{children}</p>;
+export const Fine = ({ children, className }: { children: ReactNode; className?: string }) => <p className={cx('t-fine text-v7-muted', className)}>{children}</p>;
+
+export function Shelf({ title, action, id }: { title: string; action?: ReactNode; id?: string }) {
+  return <div className="rise flex items-center justify-between gap-[8px] pt-[12px]"><h2 id={id} className="text-[17px] leading-[1.25] font-extrabold">{title}</h2>{action}</div>;
+}
+export function Card({ children, className, onClick, label }: { children: ReactNode; className?: string; onClick?: () => void; label?: string }) {
+  const cls = cx('rise flex w-full flex-col gap-[6px] rounded-[16px] border border-v7-line bg-v7-card p-[14px] text-left text-v7-ink', className);
+  return onClick ? <button type="button" aria-label={label} onClick={onClick} className={cls}>{children}</button> : <div className={cls}>{children}</div>;
+}
+export const Empty = ({ children }: { children: ReactNode }) => <p className="rise t-body py-[8px] text-v7-muted">{children}</p>;
+
+// ── Overlays ──
+/** Bottom sheet: scrim, grab bar, Escape and the scrim close it; focus moves in and back. */
+export function Sheet({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    ref.current?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    addEventListener('keydown', key);
+    document.body.style.overflow = 'hidden';
+    return () => { removeEventListener('keydown', key); document.body.style.overflow = ''; before?.focus?.(); };
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!open) return null;
+  return createPortal(
+    <div className="v7 fixed inset-0 z-50">
+      <button type="button" aria-label="Close" className="v7-scrim absolute inset-0 bg-[rgba(10,12,18,.42)]" onClick={onClose} />
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label}
+        className="v7-sheet absolute inset-x-0 bottom-0 mx-auto flex max-h-[88dvh] max-w-[480px] flex-col gap-[10px] overflow-auto rounded-t-[22px] bg-v7-card px-[18px] pt-[16px] pb-[max(env(safe-area-inset-bottom,0px),24px)] outline-none">
+        <span aria-hidden="true" className="mx-auto mb-[2px] h-[4px] w-[40px] shrink-0 rounded-full bg-v7-line" />
+        {children}
+      </div>
+    </div>, document.body);
+}
+/** Full-screen white overlay (18 QR): a tap anywhere or Escape closes. */
+export function FullOverlay({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: ReactNode }) {
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [open, onClose]);
+  if (!open) return null;
+  return createPortal(
+    <div className="v7 v7-full fixed inset-0 z-50 flex flex-col items-center justify-center gap-[10px] bg-v7-card px-[24px] text-center" role="dialog" aria-modal="true" aria-label={label} onClick={onClose}>
+      {children}
+      <button type="button" className="t-label-small mt-[8px] min-h-[44px] px-[16px] text-v7-accent" onClick={onClose}>Close</button>
+    </div>, document.body);
+}
+
+// ── Toast ──
+type ToastItem = { id: number; text: string; undo?: () => void };
+let toastNow: ToastItem | null = null, toastId = 0, toastTimer = 0;
+const toastListeners = new Set<() => void>();
+const emitToast = () => toastListeners.forEach(l => l());
+/** A short note at the bottom for 4.2 s; with `undo`, an Undo button that reverses the change. */
+export function toast(text: string, undo?: () => void) {
+  toastNow = { id: ++toastId, text, undo };
+  emitToast();
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { toastNow = null; emitToast(); }, 4200);
+}
+export function Toaster() {
+  const t = useSyncExternalStore(cb => { toastListeners.add(cb); return () => toastListeners.delete(cb); }, () => toastNow);
+  return (
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 z-40 mx-auto max-w-[480px] px-[12px]" style={{ bottom: 'calc(var(--v7-chrome, 0px) + 10px + env(safe-area-inset-bottom, 0px))' }}>
+      {t && (
+        <div key={t.id} role="status" className="v7-toast pointer-events-auto t-body-small flex items-center gap-[10px] rounded-[12px] bg-v7-ink px-[14px] text-v7-app shadow-[0_12px_34px_rgba(20,25,40,.14)]">
+          <span className="min-w-0 flex-1 py-[11px]">{t.text}</span>
+          {t.undo && <button type="button" className="t-label-small min-h-[44px] shrink-0 underline" onClick={() => { t.undo!(); toastNow = null; emitToast(); }}>Undo</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Count-up (prototype data-count): 0 → n over 0.95 s, ease-out; reduced motion shows n at once ──
+export function CountUp({ value, delay = 180 }: { value: number; delay?: number }) {
+  const [n, setN] = useState(() => (matchMedia('(prefers-reduced-motion: reduce)').matches ? value : 0));
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setN(value); return; }
+    let raf = 0; const t0 = performance.now() + delay;
+    const tick = (t: number) => { const p = Math.min(1, Math.max(0, (t - t0) / 950)); setN(Math.round(value * (1 - (1 - p) ** 3))); if (p < 1) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, delay]);
+  return <span aria-label={String(value)}>{n.toLocaleString('en-US')}</span>;
+}
+
+// ── The open question ──
+export type Question = { arc: Arc; mixes: Mix[]; wild: string[]; mode: 'question' | 'topic'; keys: string[]; save: (a: Arc) => Promise<void> };
+/** An Arc by id (or the current one) with its mixes. Wildcards are asked of the Arc's own engine once and kept here. */
+export function useQuestion(id?: string | null): Question | null | undefined {
+  const arcs = useArcs(), v = useV7(), p = useProgramme();
+  const arc = arcs ? arcs.find(a => a.id === (id ?? v.current)) ?? (id ? null : arcs.find(a => a.source === 'mine') ?? null) : undefined;
+  const wild = arc ? v.wild[arc.id] : undefined;
+  useEffect(() => {
+    if (!arc || wild || arc.source !== 'mine') return;
+    let live = true;
+    engineFor(arc.engine).wildcard(arc.query, arc.nodes.map(n => n.key), 3, arc.filters)
+      .then(list => { if (live) setWild(arc.id, list.map(n => n.key)); }, () => { if (live) setWild(arc.id, []); });
+    return () => { live = false; };
+  }, [arc?.id, !!wild]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => {
+    if (arc === undefined) return undefined;
+    if (!arc) return null;
+    const w = wild ?? [];
+    const mixes = mixesOf(arc, w, p);
+    const keys = [...new Set(mixes.flatMap(m => m.keys))];
+    return { arc, mixes, wild: w, mode: modeOf(arc), keys, save: (a: Arc) => saveArc(a) };
+  }, [arc, wild, p]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+// ── My day and the clock ──
+export const isLive = (t: Talk | null, now: number) => !!t && t.start != null && t.end != null && t.start <= now && now < t.end;
+/** My day in time order, the talk on now or next, and the walk to it from the talk before it that day. */
+export function useMyDay(p: Programme | null) {
+  const v = useV7(), now = useNow(), heard = heardOf(useDevice()) as Set<string>;
+  return useMemo(() => {
+    if (!p) return { list: [] as Talk[], next: null as Talk | null, live: false, walkTo: (_t: Talk) => null as number | null, now };
+    const list = v.day.map(k => p.talk(k)).filter((t): t is Talk => !!t && t.start != null).sort((a, b) => a.start! - b.start!);
+    const next = list.find(t => t.end! > now && !heard.has(t.key)) ?? null;
+    const walkTo = (t: Talk) => {
+      const before = list.filter(x => x.day === t.day && x.start! < t.start! && x.key !== t.key).pop();
+      return before ? p.walk(before.roomKey, t.roomKey) : null;
+    };
+    return { list, next, live: isLive(next, now), walkTo, now };
+  }, [p, v.day, now, heard]);
+}
+/** "Room 116 · 3 min walk" when there is a talk before it that day; the room alone otherwise. */
+export const placeLine = (t: Talk, walk: number | null) => [t.when, t.room, walk != null ? `${walk} min walk` : null].filter(Boolean).join(' · ');
+
+// ── Tab chrome: mini player (the next talk in My day) and the tab bar ──
+const ChromeCtx = createContext<{ skip: () => void } | null>(null);
+export const ChromeProvider = ChromeCtx.Provider;
+function TabChrome({ active }: { active: TabId }) {
+  const p = useProgramme(), { next, live, walkTo } = useMyDay(p), ctx = useContext(ChromeCtx);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const set = () => document.documentElement.style.setProperty('--v7-chrome', `${ref.current?.offsetHeight ?? 0}px`);
+    set();
+    return () => document.documentElement.style.setProperty('--v7-chrome', '0px');
+  });
+  return (
+    <div ref={ref} className="v7-chrome sticky bottom-0 z-30">
+      {next && (
+        <MiniPlayer live={live} title={next.title}
+          line={live ? `LIVE NOW · ${next.room}` : `Up next · ${placeLine(next, walkTo(next))}`}
+          onOpen={() => push(`talk/${encodeURIComponent(next.key)}`)}
+          action={live ? 'Ask' : 'Skip ahead ›'}
+          onAction={() => (live ? push(`talk/${encodeURIComponent(next.key)}/ask`) : ctx?.skip())} />
+      )}
+      <TabBar active={active} />
+    </div>
+  );
+}
+
+// ── One talk in a list: tag, title, when · room, the abstract's own sentence, ♡ (with Undo) and an optional ⋯ ──
+export function TalkItem({ k, kind, why, onMore, check }: { k: string; kind?: import('./ui').Kind; why?: string | null; onMore?: () => void; check?: { on: boolean; toggle: () => void } }) {
+  const p = useProgramme(), v = useV7(), now = useNow();
+  const t = p?.talk(k);
+  if (!t) return null;
+  const saved = v.saved.includes(k);
+  const meta = [t.when, t.room].filter(Boolean).join(' · ');
+  return (
+    <div className="rise">
+      {check
+        ? <TalkRow kind={kind} title={t.title} meta={meta} checked={check.on} onCheck={check.toggle} />
+        : <TalkRow kind={kind} title={t.title} meta={meta} why={why ?? undefined} live={isLive(t, now)}
+            onOpen={() => push(`talk/${encodeURIComponent(k)}`)} saved={saved}
+            onSave={() => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved to My CHI', () => toggleSaved(k)); }} onMore={onMore} />}
+    </div>
+  );
+}

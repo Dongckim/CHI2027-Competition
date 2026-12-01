@@ -1,8 +1,12 @@
 // ARC v7 entry (docs/stages/B1-v7-plan.md). Lives under #/v7/… beside the current UI until the switch; one chunk, so the
 // v7's own code stays out of the first download (its utility classes do land in the shared stylesheet: measure). Screens arrive slice by slice; #/v7/ui shows every part for review and checks.
 import './v7.css';
-import { useState } from 'react';
-import { useRoute } from '../router';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { useV7Route, replace } from './nav';
+import { useV7, addToDay, removeFromDay } from './state';
+import { useProgramme } from './programme';
+import { ChromeProvider, Toaster, toast, useMyDay } from './shell';
+import { isDemo, setDemoNow } from '../clock.js';
 import {
   Back, Chip, Field, GhostButton, Glyph, IconButton, KIND, LiveBadge, MiniPlayer, MixTile, Option, PendingTile, PillButton,
   PrimaryButton, SecondaryButton, Segments, Tag, TabBar, TalkRow, TextLink, Toast, type Kind,
@@ -33,7 +37,7 @@ function Gallery() {
           <GhostButton>Ask a question</GhostButton>
           <PillButton>New to CHI? 1 min tour</PillButton>
         </div>
-        <div className="flex items-center gap-[16px]"><Back onClick={() => {}} /><TextLink href="#/v7/ui">All talks</TextLink></div>
+        <div className="flex items-center gap-[16px]"><Back onClick={() => {}} /><TextLink onClick={() => {}}>All talks</TextLink></div>
       </div>
 
       <h2 className={h}>Chip · Segment · Icon button</h2>
@@ -66,33 +70,88 @@ function Gallery() {
       <h2 className={h}>Mix tile</h2>
       <div className="grid grid-cols-2 gap-[10px]">
         {(['agree', 'depends', 'angle', 'wild'] as Kind[]).map(k => (
-          <MixTile key={k} kind={k} title="Explanations that build trust" initials={['LM', 'PI', 'KO']} when="3 talks · Tue, Wed" href="#/v7/ui" />
+          <MixTile key={k} kind={k} title="Explanations that build trust" initials={['LM', 'PI', 'KO']} when="3 talks · Tue, Wed" onOpen={() => {}} />
         ))}
-        {[0, 1, 2].map(i => <MixTile key={i} kind="theme" themeIndex={i} title="Explanations in health care" sub="" initials={['LM']} when="3 talks · Tue" href="#/v7/ui" />)}
+        {[0, 1, 2].map(i => <MixTile key={i} kind="theme" themeIndex={i} title="Explanations in health care" sub="" initials={['LM']} when="3 talks · Tue" onOpen={() => {}} />)}
         <PendingTile />
       </div>
 
       <h2 className={h}>Talk row</h2>
       <TalkRow kind="agree" title="Showing the Reasoning: Step-by-Step Explanations Raise Trust in Clinical AI" meta="Tue 10:40 · Room 116 · 2 min walk"
-        why="Tests your exact question with 240 clinicians." href="#/v7/ui" saved={saved} onSave={() => setSaved(!saved)} onMore={() => {}} />
+        why="Tests your exact question with 240 clinicians." onOpen={() => {}} saved={saved} onSave={() => setSaved(!saved)} onMore={() => {}} />
       <TalkRow kind="depends" title="Too Much Explanation: Over-Reliance on Convincing but Wrong AI" meta="Tue 11:15 · Room 118 · 3 min walk"
         checked={checked} onCheck={() => setChecked(!checked)} />
 
       <h2 className={h}>Mini player · Tab bar</h2>
-      <MiniPlayer line="Up next · Tue 10:40 · Room 116 · 2 min walk" title="Showing the Reasoning: Step-by-Step Explanations Raise Trust in Clinical AI" href="#/v7/ui" action="Skip ahead ›" actionHref="#/v7/ui" />
-      <MiniPlayer live line="LIVE NOW · Room 116" title="Showing the Reasoning: Step-by-Step Explanations Raise Trust in Clinical AI" href="#/v7/ui" action="Ask" actionHref="#/v7/ui" />
+      <MiniPlayer line="Up next · Tue 10:40 · Room 116 · 2 min walk" title="Showing the Reasoning: Step-by-Step Explanations Raise Trust in Clinical AI" onOpen={() => {}} action="Skip ahead ›" onAction={() => {}} />
+      <MiniPlayer live line="LIVE NOW · Room 116" title="Showing the Reasoning: Step-by-Step Explanations Raise Trust in Clinical AI" onOpen={() => {}} action="Ask" onAction={() => {}} />
       <TabBar active="home" />
       <p className="t-fine mt-[16px] text-v7-muted">{Object.values(KIND).length} kinds · colour, glyph and name together</p>
     </main>
   );
 }
 
+const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType<any>>>, name: K) => lazy(() => load().then(m => ({ default: m[name] }))); // eslint-disable-line @typescript-eslint/no-explicit-any
+const S = {
+  Welcome: named(() => import('./screens/start'), 'Welcome'), Tour: named(() => import('./screens/start'), 'Tour'),
+  Ask: named(() => import('./screens/start'), 'Ask'), FindPaper: named(() => import('./screens/start'), 'FindPaper'),
+  Papers: named(() => import('./screens/start'), 'Papers'), ConfirmPaper: named(() => import('./screens/start'), 'ConfirmPaper'),
+  When: named(() => import('./screens/start'), 'When'), Building: named(() => import('./screens/start'), 'Building'), Hood: named(() => import('./screens/start'), 'Hood'),
+  Home: named(() => import('./screens/home'), 'Home'), AllTalks: named(() => import('./screens/home'), 'AllTalks'), MixView: named(() => import('./screens/home'), 'MixView'),
+  TalkView: named(() => import('./screens/talk'), 'TalkView'), AskAuthors: named(() => import('./screens/talk'), 'AskAuthors'),
+  FindEach: named(() => import('./screens/talk'), 'FindEach'), Translate: named(() => import('./screens/talk'), 'Translate'),
+  Presenting: named(() => import('./screens/talk'), 'Presenting'), Search: named(() => import('./screens/talk'), 'Search'), MyChi: named(() => import('./screens/talk'), 'MyChi'),
+  Received: named(() => import('./screens/share'), 'Received'), Pick: named(() => import('./screens/share'), 'Pick'), Yours: named(() => import('./screens/share'), 'Yours'),
+};
+const TITLES: Record<string, string> = { welcome: 'Welcome', tour: 'What is CHI?', ask: 'Ask', find: 'Find your paper', papers: 'Which paper', confirm: 'Your paper',
+  when: 'When are you at CHI', building: 'Making your mixes', hood: 'Your neighbourhood', home: 'Home', search: 'Search', mychi: 'My CHI', q: 'All talks',
+  mix: 'Mix', talk: 'Talk', present: 'Your talk', r: 'Shared question', ui: 'Components' };
+
+function Screen({ route }: { route: string }) {
+  const [head, a, b] = route.split('/').map(x => decodeURIComponent(x ?? ''));
+  switch (head) {
+    case 'ui': return <Gallery />;
+    case 'welcome': return <S.Welcome />;
+    case 'tour': return <S.Tour i={Math.min(2, Math.max(0, Number(a) || 0))} />;
+    case 'ask': return <S.Ask />;
+    case 'find': return <S.FindPaper />;
+    case 'papers': return <S.Papers person={a} />;
+    case 'confirm': return <S.ConfirmPaper paper={a} />;
+    case 'when': return <S.When />;
+    case 'building': return <S.Building />;
+    case 'hood': return <S.Hood id={a} />;
+    case 'search': return <S.Search />;
+    case 'mychi': return <S.MyChi />;
+    case 'q': return <S.AllTalks id={a} />;
+    case 'mix': return <S.MixView id={a} mix={b} />;
+    case 'talk': return b === 'ask' ? <S.AskAuthors k={a} /> : b === 'find' ? <S.FindEach k={a} /> : b === 'translate' ? <S.Translate k={a} /> : <S.TalkView k={a} />;
+    case 'present': return <S.Presenting paper={a} />;
+    case 'r': return b === 'pick' ? <S.Pick payload={a} /> : b === 'yours' ? <S.Yours payload={a} /> : <S.Received payload={a} />;
+    default: return <S.Home />;
+  }
+}
+
 export function V7App() {
-  const route = useRoute(); // v7/<screen>/…
-  const [, screen] = route.split('/');
+  const route = useV7Route();
+  const v = useV7();
+  const p = useProgramme();
+  const { next } = useMyDay(p);
+  const head = route.split('/')[0];
+  // opening the app: the first time 01, afterwards Home
+  useEffect(() => { if (!route) replace(v.welcomed ? 'home' : 'welcome'); }, [route, v.welcomed]);
+  useEffect(() => { document.title = `${TITLES[head] ?? 'ARC'} · ARC`; }, [head]);
+  // Skip ahead (mini player): outside CHI the demo clock moves to the end of the talk; during CHI the talk leaves My day
+  const skip = () => {
+    if (!next) return;
+    if (isDemo()) { setDemoNow(next.end!); toast('Talk over. Showing the next one'); return; }
+    removeFromDay([next.key]); toast('Skipped. It left your day', () => addToDay([next.key]));
+  };
   return (
     <div className="v7 min-h-dvh">
-      {screen === 'ui' ? <Gallery /> : <Gallery />}
+      <ChromeProvider value={{ skip }}>
+        <Suspense fallback={<div className="min-h-dvh" />}>{route && <Screen route={route} />}</Suspense>
+      </ChromeProvider>
+      <Toaster />
     </div>
   );
 }

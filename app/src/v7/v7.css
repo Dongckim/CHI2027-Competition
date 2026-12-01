@@ -1,3 +1,21 @@
+/* v7 has its own Tailwind pass (index.css skips this folder), so its classes ship in the v7 chunk, not the first screen */
+@import "tailwindcss/theme.css" theme(reference);
+@theme inline reference {
+  --color-v7-ink: var(--v7-ink);
+  --color-v7-muted: var(--v7-muted);
+  --color-v7-line: var(--v7-line);
+  --color-v7-app: var(--v7-app);
+  --color-v7-card: var(--v7-card);
+  --color-v7-accent: var(--v7-accent);
+  --color-v7-on-accent: var(--v7-on-accent);
+  --color-v7-live: var(--v7-live);
+  --color-v7-agree: var(--v7-agree);
+  --color-v7-depends: var(--v7-depends);
+  --color-v7-angle: var(--v7-angle);
+  --color-v7-wild: var(--v7-wild);
+}
+@import "tailwindcss/utilities.css" source(none);
+@source "./";
 /* ARC v7 (Figma v7 1115:2272, "ARC v7 · Color" Light + "ARC v7" text styles). Scoped to .v7 so the current UI is untouched
    until the switch. Only the Light mode came from Figma; Dark is not drawn yet, so none is invented here. */
 /* Google Sans Flex (OFL-1.1, @fontsource-variable/google-sans-flex), self-hosted: latin, weight axis only (≈ 51 KB). The
@@ -58,3 +76,59 @@
 
 .v7 .v7-icon > svg { display: block; }
 @media (prefers-reduced-motion: no-preference) { .v7 :is(button, a):active { transition: transform 0.12s ease-out; transform: scale(0.97); } }
+
+/* ── Motion (prototype ARC-v7-prototype.html). Ease: out = cubic-bezier(.22,1,.36,1), iOS = cubic-bezier(.32,.72,0,1).
+   Everything below stops under prefers-reduced-motion (block at the end). ── */
+.v7 { --out: cubic-bezier(.22, 1, .36, 1); --ios: cubic-bezier(.32, .72, 0, 1); }
+@keyframes v7-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes v7-tilein { from { opacity: 0; transform: scale(.95); } to { opacity: 1; transform: none; } }
+@keyframes v7-pend { 50% { opacity: .55; } }
+@keyframes v7-pulse { 50% { opacity: .3; } }
+@keyframes v7-pop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@keyframes v7-spin { to { transform: rotate(360deg); } }
+@keyframes v7-up { from { transform: translateY(100%); } }
+@keyframes v7-fade { from { opacity: 0; } }
+@keyframes v7-toast { from { opacity: 0; transform: translateY(12px); } }
+@keyframes v7-grow { from { transform: scaleY(0); opacity: 0; } }
+@keyframes v7-ringin { from { opacity: 0; transform: scale(.6); } }
+@keyframes v7-breathe { 50% { transform: scale(1.035); } }
+@keyframes v7-shapein { from { opacity: 0; transform: translateY(10px) scale(.4); } }
+@keyframes v7-wordin { from { opacity: 0; transform: translateY(4px); } }
+@keyframes v7-qr { from { opacity: 0; transform: scale(.2); } }
+
+.v7 .v7-page .rise { animation: v7-rise .55s var(--out) both; animation-delay: calc(60ms + var(--i, 0) * 45ms); }
+.v7 .v7-tile-in { animation: v7-tilein .6s var(--out) both; }
+.v7 .v7-pending { animation: v7-pend 1.5s ease-in-out infinite; }
+.v7 .v7-pulse { animation: v7-pulse 1.4s infinite; }
+.v7 .v7-pop { animation: v7-pop .34s var(--out); }
+.v7 .v7-spin { animation: v7-spin .8s linear infinite; }
+.v7-sheet { animation: v7-up .5s cubic-bezier(.32, .72, 0, 1); }
+.v7-scrim { animation: v7-fade .3s linear; }
+.v7-full { animation: v7-fade .34s cubic-bezier(.22, 1, .36, 1); }
+.v7-toast { animation: v7-toast .36s cubic-bezier(.22, 1, .36, 1); }
+.v7 .v7-mini { transition: background-color .55s var(--out), color .55s var(--out); }
+.v7 .v7-grow { transform-origin: 0 0; animation: v7-grow .5s var(--out) both .5s; }
+.v7 .v7-words > span { display: inline-block; animation: v7-wordin .4s var(--out) both; animation-delay: var(--w, 0ms); }
+.v7 .v7-dist > * { transition: flex-grow .9s var(--out); }
+
+/* Screen changes (nav.ts): push slides the new screen in from the right over the old one moving 26 % left; back reverses;
+   a tab or a replaced step fades. A mix tile and its cover share a name, so the tile grows into the cover. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .42s; animation-timing-function: cubic-bezier(.32, .72, 0, 1); }
+@keyframes v7-in-right { from { transform: translateX(100%); } }
+@keyframes v7-out-left { to { transform: translateX(-26%); opacity: .55; } }
+@keyframes v7-in-left { from { transform: translateX(-26%); opacity: .55; } }
+@keyframes v7-out-right { to { transform: translateX(100%); } }
+@keyframes v7-in-fade { from { opacity: 0; transform: translateY(8px); } }
+@keyframes v7-out-fade { to { opacity: 0; } }
+html[data-nav=push]::view-transition-new(root) { animation-name: v7-in-right; }
+html[data-nav=push]::view-transition-old(root) { animation-name: v7-out-left; }
+html[data-nav=pop]::view-transition-new(root) { animation-name: v7-in-left; }
+html[data-nav=pop]::view-transition-old(root) { animation-name: v7-out-right; z-index: 1; }
+html[data-nav=fade]::view-transition-new(root) { animation-name: v7-in-fade; animation-duration: .38s; }
+html[data-nav=fade]::view-transition-old(root) { animation-name: v7-out-fade; animation-duration: .24s; }
+::view-transition-group(mix-cover) { animation-duration: .6s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .v7 *, .v7-sheet, .v7-scrim, .v7-full, .v7-toast { animation: none !important; transition: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
