@@ -19,6 +19,8 @@
     angles.py          the Arc engine: Support / Reframe / Challenge around a question
     narrow.json        sharper questions written offline for typed words and session names
     tribe_words.json   how many talks of each tribe use each word (the tribe of what is typed)
+    tribe_model.json   the tribe of what is typed: a small model trained on 16,000 things attendees type
+                       (scripts/gen_tribe_data.py, scripts/train_tribe.py)
     angles.json        finding cards per talk (offsets into program.json), tribes, labels,
                        debut authors; phrase_vec.npy + phrase_scale.npy: their phrase vectors
     venue.json         conference days, floors + map images, rooms, sponsors, sessions
@@ -69,7 +71,7 @@ USE_LIGHT = os.environ.get("CHI_LIGHT", "1") != "0" and os.path.exists(os.path.j
 # files an earlier package may have left that this one may not write
 STALE = ["model_int8.onnx", "paper_emb.npy", "program_emb.npy", "encoder.json", "static_tokens.npy",
          "static_scales.npy", "static_head.npy", "program_vec.npy", "program_scale.npy", "program_ids.json", "narrow.json",
-         "tribe_words.json",
+         "tribe_words.json", "tribe_model.json",
          "tokenizer_config.json", "summaries.json"]
 NAME = "chi2026-retriever"
 OUT = os.path.join(config.ROOT, "dist", NAME)
@@ -179,7 +181,7 @@ accuracy on real user queries may be lower.
 | `tokenizer.json`, `tokenizer_config.json` | MIT, unchanged from `BAAI/bge-small-en-v1.5` (© BAAI) |
 | `web/vendor/tokenizers.min.mjs` | Apache 2.0, the npm package `@huggingface/tokenizers`, bundled unchanged |
 | `program.json`, `papers.json`, `venue.json`, `program_*.npy`, `program_ids.json` | CC BY-NC-SA 4.0: ACM CHI 2026 programme data, and vectors of its abstracts |
-| `angles.json`, `phrase_*.npy`, `summaries.json`, `expansions.json`, `clusters.json`, `narrow.json`, `tribe_words.json` | CC BY-NC-SA 4.0, as derived from the programme data: finding cards and phrases quoted from the abstracts, and text written offline by `Qwen/Qwen3-14B` and `Qwen/Qwen2.5-7B-Instruct` (Apache 2.0, no claim on their outputs) |
+| `angles.json`, `phrase_*.npy`, `summaries.json`, `expansions.json`, `clusters.json`, `narrow.json`, `tribe_words.json`, `tribe_model.json` | CC BY-NC-SA 4.0, as derived from the programme data: finding cards and phrases quoted from the abstracts, and text written offline by `Qwen/Qwen3-14B` and `Qwen/Qwen2.5-7B-Instruct` (Apache 2.0, no claim on their outputs) |
 """
 
 
@@ -366,7 +368,7 @@ def main():
     # (scripts/gen_findings.py + scripts/build_angles.py)
     if os.path.exists(os.path.join(config.ROOT, "data", "processed", "angles.json")):
         shutil.copy(os.path.join(config.ROOT, "src", "package", "angles.py"), OUT)
-        for f in ("angles.json", "phrase_vec.npy", "phrase_scale.npy", "narrow.json"):
+        for f in ("angles.json", "phrase_vec.npy", "phrase_scale.npy", "narrow.json", "tribe_model.json"):
             if os.path.exists(os.path.join(config.ROOT, "data", "processed", f)):
                 shutil.copy(os.path.join(config.ROOT, "data", "processed", f), OUT)
         write_tribe_words()

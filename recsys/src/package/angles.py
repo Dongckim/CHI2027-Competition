@@ -220,6 +220,10 @@ MIX_EMPTY = {"agree": "No talk tests your question and agrees.",
              "depends": "No talk found a limit or the opposite.", "angle": None, "wild": None}
 MIX_WORDS = 4         # a phrase longer than this stays out of the short why
 MIX_POOL = 4          # talks a mix keeps beyond its stops, to add
+# a card phrase cut off mid-thought ("interaction with", "four conditions: face-to-face") is
+# left out of a sentence the person reads
+_ABBR = re.compile(r"\b(?:e\.g|i\.e|et al|vs|cf|approx|fig|eq)\.$", re.I)
+CUT_END = {"with", "of", "to", "for", "in", "on", "and", "or", "the", "a", "an", "by", "from", "at", "as", "than"}
 RING_ANSWERS = 3      # an Arc in rings: at most this many Answers (two on an Arc under 6 stops)
 RING_WILD = 2         # ... and this many Wildcards (one under 6), the rest Angles
 WILD_K = 4            # Wildcard candidates looked for beyond the talks read
@@ -515,6 +519,8 @@ TRIBE_RULES = [
 ]
 # ASCII word edges, as the phone's JavaScript reads them ("VR에서" is VR)
 _TRIBE_RX = [(n, re.compile(p, re.I | re.A)) for n, p in TRIBE_RULES]
+TRIBE_BLEND = 1.0     # the trained tribe model's probability plus this much of the vote and naive Bayes
+TRIBE_ALSO = 0.5      # the second tribe is named too when its probability is at least this share of the first
 TRIBE_NB = 0.5         # weight of the typed words' own tribe beside the talks' vote
 WARN_WORDS = 3         # a topic this short ("loneliness", "TikTok") is on topic when
 WARN_MATCH = 5         # ... at least this many talks name it (real words 5-17, junk 0-1, 11/26)
@@ -652,6 +658,10 @@ class Angles:
         # how many talks of each tribe use each word (scripts/package_model.py), for _tribe
         tp = os.path.join(root, "tribe_words.json")
         self.tribe_counts = json.load(open(tp, encoding="utf-8")) if os.path.exists(tp) else None
+        # the tribe model trained on what attendees type (scripts/train_tribe.py), for _tribe
+        mp_ = next((p for p in (os.path.join(adir, "tribe_model.json"), os.path.join(root, "tribe_model.json"))
+                    if os.path.exists(p)), None)
+        self.tribe_model = json.load(open(mp_, encoding="utf-8")) if mp_ else None
         self.tribes = d["tribes"]
         # "AI", "health", "XR": the words of each tribe's own name (see _tribe)
         self.tribe_words = [set(_W.findall(t["name"].lower())) for t in self.tribes]
@@ -820,14 +830,14 @@ class Angles:
             return None
         if v["subtype"] == "related" or v.get("wild"):
             # the question's own subject words (its X and Y), not its verb ("reduce", "raise")
-            return dict(v, shared=self._shared(i, f"{q['x']} {q['y'] or ''}"), asked=[show(q["x"]), show(q["y"] or "")])
+            return dict(v, shared=self._shared(i, f"{q['x']} | {q['y'] or ''}"), asked=[show(q["x"]), show(q["y"] or "")])
         if v["angle"] in ("support", "challenge"):
             if v.get("asks") is not None:
                 m = {"answers": show(self.phrases[v["asks"]][:1].upper() + self.phrases[v["asks"]][1:])}
             elif v.get("card") is not None:
                 c = self.info[i]["cards"][v["card"]]
                 m = {"yours": [show(q["x"]), show(q["y"] or "")],
-                     "theirs": [show(self.phrases[c["f"]]), show(self.phrases[c["o"]])]}
+                     "theirs": [self._said(i, c, "f"), self._said(i, c, "o")]}
             else:
                 m = None
             return dict(v, match=m)
@@ -845,30 +855,68 @@ class Angles:
             for t, a, b in toks:
                 if _same(w, lemma(t)) and t not in seen:
                     seen.add(t)
-                    out.append([ab[a:b], a, b])
+                    word = ab[a:b]
+                    # "Thinking" at the start of a sentence is the word "thinking"; "AI", "VR" stay
+                    if word[:1].isupper() and word[1:].islower():
+                        word = word.lower()
+                    out.append([word, a, b])
                     break
             if len(out) == 3:
                 break
-        # words that stand together in the abstract are one phrase ("older adults", not two)
+        # words that stand together in the abstract, as in the question, are one phrase ("older
+        # adults", not two; but not "AI romantic" when the question says "romantic ... AI")
         out.sort(key=lambda w: w[1])
         merged = []
+        # (the question's X and Y come apart at "|": "generative AI | romantic rejection")
+        parts = [" ".join(p_.split()) for p_ in text.lower().split("|")]
         for w in out:
-            if merged and 0 <= w[1] - merged[-1][2] <= 1 and ab[merged[-1][2]:w[1]] in ("", " ", "-"):
-                merged[-1] = [ab[merged[-1][1]:w[2]], merged[-1][1], w[2]]
+            gap = ab[merged[-1][2]:w[1]] if merged else None
+            both = f"{merged[-1][0]}{gap}{w[0]}".lower() if merged else ""
+            if merged and 0 <= w[1] - merged[-1][2] <= 1 and gap in ("", " ", "-") and any(both in p_ for p_ in parts):
+                merged[-1] = [f"{merged[-1][0]}{gap}{w[0]}", merged[-1][1], w[2]]
             else:
                 merged.append(w)
         return merged
+
+    def _said(self, i, card, side):
+        """A card phrase as the abstract writes it ("Misty Forest", "VisGuardian"), for a
+        sentence the person reads; the stored phrase is lower case."""
+        ab = self.items[i]["abstract"] or ""
+        sp = card.get(side + "s")
+        if sp and 0 <= sp[0] < sp[1] <= len(ab):
+            t = " ".join(ab[sp[0]:sp[1]].split())
+            if not t:
+                return show(self.phrases[card[side]])
+            w = t.split()
+            # capital only because a sentence starts there ("Social robots", "Gamification"),
+            # not a name ("Misty Forest", "VisGuardian", "AI")
+            if w[0][:1].isupper() and w[0][1:].islower() and (len(w) == 1 or w[1][:1].islower()) \
+                    and (sp[0] == 0 or ab[:sp[0]].rstrip()[-1:] in ".?!:"):
+                t = t[:1].lower() + t[1:]
+            return t
+        return show(self.phrases[card[side]])
+
+    @staticmethod
+    def _tidy(t):
+        """A phrase fit for a sentence, or "" when it is cut off or carries markup."""
+        t = " ".join((t or "").replace("``", "").replace("''", "").split()).strip(" ,;\"'")
+        if not t or ":" in t or t.split()[-1].lower() in CUT_END:
+            return ""
+        return t
 
     def _sentence_at(self, i, spans):
         """The abstract sentence around the first span, with the spans in it underlined."""
         ab = self.items[i]["abstract"] or ""
         pos = spans[0][1]
-        a = max(ab.rfind(". ", 0, pos), ab.rfind("? ", 0, pos), ab.rfind("! ", 0, pos))
+        # a sentence ends at ". ", "? " or "! ", but not after "i.e.", "e.g.", "et al." or "vs."
+        stops = [m.start() for m in re.finditer(r"[.?!] ", ab)
+                 if ab[m.start()] != "." or not _ABBR.search(ab[max(0, m.start() - 7):m.start() + 1])]
+        a = max([k for k in stops if k <= pos - 2], default=-1)
         a = 0 if a < 0 else a + 2
         while a < pos and ab[a] in " \n\t\r":
             a += 1
-        ends = [x for x in (ab.find(". ", pos), ab.find("? ", pos), ab.find("! ", pos)) if x >= 0]
-        b = min(ends) + 1 if ends else len(ab)
+        ends = [k for k in stops if k >= pos]
+        b = ends[0] + 1 if ends else len(ab)
         return {"text": ab[a:b], "start": a, "end": b,
                 "highlight": [[x - a, y - a] for _, x, y in spans if a <= x and y <= b]}
 
@@ -958,14 +1006,14 @@ class Angles:
             if sh and quote is None:
                 quote = self._sentence_at(i, sh)
         if not because:
-            because = show(self._why_text(v, {"factor": self.phrases[card["f"]] if card else "",
-                                               "outcome": self.phrases[card["o"]] if card else ""}))
+            because = show(self._why_text(v, {"factor": self._tidy(self._said(i, card, "f")) if card else "",
+                                               "outcome": self._tidy(self._said(i, card, "o")) if card else ""}))
         name = next(n for kk, n, _ in RINGS if kk == key)
         mix = self._mix_tag(v)
         return {"ring": key, "ring_name": name, "tag": tag, "tag_label": TAG_LABEL[tag],
                 "reason": {"headline": headline, "because": show(because), "match": match, "quote": quote},
                 "mix": {"tag": mix, "label": next(lb for t, _, lb, _ in MIXES if t == mix),
-                        "why": self._short_why(v, card, tag), "q": quote["text"].strip() if quote else show(because)}}
+                        "why": self._short_why(i, v, card, tag), "q": quote["text"].strip() if quote else show(because)}}
 
     @staticmethod
     def _mix_tag(v):
@@ -974,14 +1022,14 @@ class Angles:
             return "agree" if v["angle"] == "support" else "depends"
         return "angle" if key == "angles" else "wild"
 
-    def _short_why(self, v, card, tag):
+    def _short_why(self, i, v, card, tag):
         """One short line for the playlist row: what puts the talk in its mix. A phrase longer than
         MIX_WORDS words is left out ("points should proportionally reward effort")."""
         def short(t):
-            t = show(t or "")
+            t = self._tidy(t)
             return t if t and len(t.split()) <= MIX_WORDS else ""
-        f = short(self.phrases[card["f"]]) if card else ""
-        o = short(self.phrases[card["o"]]) if card else ""
+        f = short(self._said(i, card, "f")) if card else ""
+        o = short(self._said(i, card, "o")) if card else ""
         m = v.get("match") or {}
         if tag == "agrees":
             if m.get("answers"):
@@ -1049,13 +1097,14 @@ class Angles:
                     m = self._pm(Q, p_, absset) if Q is not None else 0.0
                     if m > bs:
                         best, bs = p_, m
-                return show(self.phrases[best])
+                # the card's own words as the abstract writes them ("Urdu", "FRT")
+                return self._said(i, c, side) if best == c[side] else show(self.phrases[best])
 
             def changed(side, role):
                 p_ = cl[0 if side == "f" else 1] if cl else c[side]
                 l1, l2 = info["up"].get(c[side], ((), ()))
                 b = (list(l1) + list(l2) + [None])[0]
-                text = show(self.phrases[p_])
+                text = self._said(i, c, side) if p_ == c[side] else show(self.phrases[p_])
                 # not when one only repeats the other ("tendon vibration" / "finger tendon vibration")
                 tw = set(_W.findall(self.phrases[p_])) if b is not None else set()
                 bw = set(_W.findall(self.phrases[b])) if b is not None else set()
@@ -1206,8 +1255,12 @@ class Angles:
         # (not when X itself is a fault, "dark patterns", nor when the card's factor is X
         # failing, "subtitle errors", "latency"; and only from the talks closest to the
         # question, so the cost is one the asker would care about)
+        # (and, when the question names its people or setting, "blind people", only from a talk
+        # about them: a battery cost of smart glasses is no answer to their use by blind people)
         if (COST and Y is not None and typ not in NO_FINDINGS and q["dir"] in "+-"
-                and not FAULT & set(X["toks"]) and self.arc._canon(i) in self._close(q)):
+                and not FAULT & set(X["toks"]) and self.arc._canon(i) in self._close(q)
+                and (C is None or self._in_abs(C, absset)
+                     or any(c["p"] >= 0 and self._pm(C, c["p"], absset) >= MATCH for c in info["cards"]))):
             yneg = any(w in NEG_OUTCOME for w in Y["toks"]) != Y["neg"]
             if (q["dir"] == "+") != yneg:
                 # a trade-off: the same X, as tested, also made something better in this talk
@@ -1288,7 +1341,14 @@ class Angles:
             if v.get("asks") is not None else ""
         # a Reframe: what it keeps from the question and what it changes (see _contrast)
         out["contrast"] = v.get("contrast")
-        out["text"] = show(self._why_text(v, out))
+        # the sentence names the card as the abstract writes it, and leaves out a cut-off phrase
+        said = {}
+        if v.get("card") is not None:
+            c = info["cards"][v["card"]]
+            said = {"factor": self._tidy(self._said(i, c, "f")), "outcome": self._tidy(self._said(i, c, "o"))}
+        elif v.get("measure") is not None:
+            said = {"outcome": self._tidy(show(out["outcome"]))}
+        out["text"] = show(self._why_text(v, dict(out, **said)))
         return out
 
     @staticmethod
@@ -1299,7 +1359,7 @@ class Angles:
             return f"Answers yes to \u201c{w['answers']}\u201d {w.get('finding', '')}".strip()
         if w.get("finding"):
             return f"{WHY_LEAD[a][s]} {w['finding']}"
-        if not o:
+        if not o or (a != "reframe" and not f):
             return WHY_LEAD[a][s]
         if a == "support":
             return (f"Shows {f} going with {o}, as your question expects." if s == "evidence" else
@@ -1309,8 +1369,8 @@ class Angles:
                     "opposite": f"Found {f} going against {o}.",
                     "only_when": f"Found that {f} affects {o} only under some conditions.",
                     "cost": f"Found {f} making {o} worse."}[s]
-        return {"factor": f"Looks at another factor behind {o}: {f}.",
-                "measure": f"Looks at {o} from another side." if not f else f"Looks at what {f} does to {o}.",
+        return {"factor": f"Looks at the effect of {f} on {o}." if f else WHY_LEAD[a][s],
+                "measure": f"Looks at the effect of {f} on {o}." if f else f"Looks at {o} from another side.",
                 "people": f"Same question, with other people or another setting.",
                 "related": "On the same subject, without a result for your exact question."}[s]
 
@@ -1404,7 +1464,32 @@ class Angles:
                 raise InputError(f"{name}: unknown item id {json.dumps(xid)}")
         return list(dict.fromkeys(out))
 
-    def _tribe(self, score, idx, text=None, guess=False):
+    def _tribe_probs(self, vec, vote, nb, text):
+        """Each tribe's probability by the trained model (scripts/train_tribe.py): the typed text's
+        vector, the talks' vote, the words' naive Bayes, the keyword rules, a tribe named outright."""
+        nt = len(self.tribes)
+        rx = [0.0] * nt
+        for n, r in _TRIBE_RX:
+            if r.search(text):
+                rx[next(j for j, t in enumerate(self.tribes) if t["name"] == n)] = 1.0
+        named = [0.0] * nt
+        k = self._named_tribe(text)
+        if k is not None:
+            named[k] = 1.0
+        f = [float(x) for x in vec] + list(vote) + ([nb[j] for j in range(nt)] if nb else [0.0] * nt) + rx + named
+        m = self.tribe_model
+        logit = []
+        for j in range(nt):
+            z = float(m["b"][j])
+            for w, x in zip(m["W"][j], f):
+                z += w * x
+            logit.append(z)
+        top = max(logit)
+        e = [math.exp(z - top) for z in logit]
+        tot = sum(e)
+        return [x / tot for x in e]
+
+    def _tribe(self, score, idx, text=None, guess=False, vec=None):
         """The tribe most of the first 20 talks belong to. What was typed may name a tribe
         ("AI": at CHI most AI talks sit in Society & communities, but the person said AI);
         a guess (what was typed is off-topic, 11/26) has margin 0."""
@@ -1420,14 +1505,26 @@ class Angles:
         tot = sum(w.values())
         sc = {j: w.get(j, 0.0) / tot for j in range(len(self.tribes))}
         nb = self._tribe_nb(text)
+        # 12/1: a model trained on 16,000 things attendees type, when the text and its vector are
+        # at hand; else the talks' vote plus the naive Bayes and the keyword rules (11/27)
+        model = bool(self.tribe_model and text and vec is not None)
         if nb:
-            sc = {j: sc[j] + TRIBE_NB * nb[j] for j in sc}
+            old = {j: sc[j] + TRIBE_NB * nb[j] for j in sc}
+        else:
+            old = sc
+        if model:
+            # the model's probability plus TRIBE_BLEND of the vote and naive Bayes (chosen on the dev
+            # questions and words: 12/1, questions 70 -> 72 of 80, words 94 -> 96 of 100 acceptable)
+            pr = self._tribe_probs(vec, [sc[j] for j in range(len(self.tribes))], nb, text)
+            sc = {j: pr[j] + TRIBE_BLEND * old[j] for j in sc}
+        else:
+            sc = old
         (t1, w1), (t2, w2) = sorted(sc.items(), key=lambda kv: (-kv[1], kv[0]))[:2]
         margin = round((w1 - w2) / w1, 3) if w1 else 0.0
         named = self._named_tribe(text)
         if named is not None and named != t1:
             t1, t2, margin = named, t1, 1.0
-        elif named is None and text:
+        elif named is None and text and not model:
             # the typed words name a tribe ("generative AI", "gaming"): one named, that one; several,
             # the one of them most of the talks belong to (11/27: questions 67 -> 68 of 80)
             hit = [k for k, (n, rx) in enumerate(_TRIBE_RX) if rx.search(text)]
@@ -1438,6 +1535,9 @@ class Angles:
         tr = dict(self.tribes[t1])
         tr["margin"] = 0.0 if guess else margin
         tr["runner_up"] = self.tribes[t2]["name"] if t2 is not None else None
+        # the second tribe, when what was typed sits between two ("chatbots for loneliness")
+        tr["also"] = self.tribes[t2]["name"] if model and t2 is not None and t2 != t1 \
+            and sc[t2] >= TRIBE_ALSO * sc[t1] else None
         # 11: "YOU'RE IN XR & immersive · Look for the blue diamond."
         tr["look_for"] = f"Look for the {COLOR_NAME.get(tr['color'], 'white')} {tr['shape']}."
         return tr
@@ -1475,7 +1575,8 @@ class Angles:
         score = self._rank(text)
         pool = [int(i) for i in np.argsort(-score, kind="stable") if int(i) in self.alive_set
                 and (types is None or self.items[int(i)]["type"] in types)][:20]
-        return self._tribe(score, pool, text, guess)
+        v = np.asarray(self.ex.embed(text), dtype=np.float64) if text else None
+        return self._tribe(score, pool, text, guess, vec=None if v is None else v / max(float(np.sqrt((v * v).sum())), 1e-9))
 
     def _judged(self, q, types, score=None):
         """Talks of the chosen formats by match, with their angle (top JUDGE_N read)."""
@@ -1566,7 +1667,7 @@ class Angles:
         warn = self._warning(q, types, n_match)
         out = {"text": q["text"], "kind": q["kind"],
                "parsed": {"x": q["x"], "y": q["y"], "direction": q["dir"], "context": q["ctx"]},
-               "tribe": self._tribe(score, pool, q["text"], guess=warn is not None),
+               "tribe": self._tribe(score, pool, q["text"], guess=warn is not None, vec=q["V"]),
                "matching": n_match, "corrected": q["corrected"]}
         out["warning"] = warn
         out["on_topic"] = out["warning"] is None
@@ -2131,7 +2232,7 @@ class Angles:
                 for i in self._ids(st.get("locked"), "state.locked") + self._ids(st.get("added"), "state.added")]
         warn = self._warning(typed, types)
         tribe = self._tribe_of(asked, types, guess=warn is not None) if asked else \
-            self._tribe(score, pool, typed["text"], guess=warn is not None)
+            self._tribe(score, pool, typed["text"], guess=warn is not None, vec=typed["V"])
         # rings (11/29): Answers, Angles, Wildcards; the Wildcards also from other tribes
         rings = req.get("view") == "rings"
         if rings and q["kind"] == "relation":

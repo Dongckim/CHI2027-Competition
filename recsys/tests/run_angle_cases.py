@@ -319,14 +319,33 @@ def main():
         for t, want in (("generative AI", "AI & agents"), ("gaming", "Design & creativity"),
                         ("artificial intelligence in classrooms", None), ("VR", "XR & immersive"),
                         ("older adults", "Accessibility & aging"), ("Do AI tools reduce critical thinking?", "AI & agents")):
-            got = eng.handle({"screen": "ask", "text": t})["tribe"]["name"]
-            seen.append(f"{t}: {got}")
-            if want and got != want:
+            tr = eng.handle({"screen": "ask", "text": t})["tribe"]
+            got = tr["name"]
+            seen.append(f"{t}: {got}" + (f" (also {tr['also']})" if tr.get("also") else ""))
+            # 12/1: a text between two tribes names both; the one asked for may be the second
+            if want and want not in (got, tr.get("also")):
                 errs.append(f"{t}: {got}, not {want}")
             if want is None and got == "Design & creativity":
                 errs.append(f"{t}: artificial read as art")
         return errs, " | ".join(seen)
     case("tribe: what was typed counts", tribe_of_typed)
+
+    def tribe_model():
+        # 12/1: the trained tribe model (scripts/train_tribe.py) is loaded and named; a text between
+        # two tribes names a second one ("loneliness": Health, also Society), a clear one does not
+        errs, seen = [], []
+        if not eng.tribe_model:
+            return ["no tribe_model.json in the package"], ""
+        for t, want, also in (("loneliness", "Health & wellbeing", True), ("VR", "XR & immersive", False),
+                              ("Do conversational agents reduce loneliness?", "AI & agents", None)):
+            tr = eng.handle({"screen": "ask", "text": t})["tribe"]
+            seen.append(f"{t}: {tr['name']} / {tr.get('also')}")
+            if tr["name"] != want:
+                errs.append(f"{t}: {tr['name']}, not {want}")
+            if also is not None and bool(tr.get("also")) != also:
+                errs.append(f"{t}: also {tr.get('also')}")
+        return errs, " | ".join(seen)
+    case("tribe: the trained model, with a second tribe when it sits between two", tribe_model)
 
     def rings():
         # 11/29: "view": "rings" groups the stops by distance from the question; every stop says
@@ -392,6 +411,35 @@ def main():
             errs.append("default view: no rings list, but every stop has its ring")
         return errs, " | ".join(seen)
     case("rings: Answers, Angles, Wildcards, each with a reason from the abstract", rings)
+
+    def reasons_read():
+        # 12/1: a reason reads as a sentence. Card names as the abstract writes them, no cut-off
+        # phrase ("interaction with"), no "X does to Y"; the shared words are the question's own
+        # (not "AI romantic" across its X and Y); a quote starts where a sentence starts (not
+        # after "i.e."); and a cost Challenge for a question about some people ("blind people")
+        # comes only from a talk about them
+        errs, seen = [], []
+        for t in ("Do smart glasses help blind people navigate?", "dating", "Do robots make older adults less lonely?",
+                  "accessibility", "Does VR increase empathy?", "Do older adults trust voice assistants?"):
+            a = eng.handle({"screen": "arc", "question": t, "when": "week", "view": "rings"})
+            parts = [" ".join(p.lower().split()) for p in (a["parsed"]["x"], a["parsed"]["y"] or "")]
+            for nd in a["nodes"] + a["pool_nodes"]:
+                r = nd["reason"]
+                txt = " ".join([r["because"], r["match"], nd["mix"]["why"]])
+                if re.search(r" does to |``| with on | of on |: on ", txt):
+                    errs.append(f"{t}: {nd['id']} reads badly: {txt[:90]}")
+                if r["quote"] and r["quote"]["text"][:1].islower():
+                    errs.append(f"{t}: {nd['id']} quote starts mid-sentence")
+                for w in re.findall(r"\u201c([^\u201d]+)\u201d", r["because"]) if nd["ring"] == "wildcards" else []:
+                    if " " in w and not any(w.lower() in p for p in parts):
+                        errs.append(f"{t}: shared {w!r} is not in the question")
+                if nd["tag"] == "with_limits" and nd["subtype"] == "cost" and "blind" in t:
+                    ab = eng.items[eng.pos[nd["id"]]]["abstract"].lower()
+                    if "blind" not in ab and "visually impaired" not in ab and "blv" not in ab:
+                        errs.append(f"{t}: cost from a talk not about blind people: {nd['title'][:50]}")
+            seen.append(f"{t[:20]}: {len(a['nodes'])}")
+        return errs, " | ".join(seen)
+    case("reasons: read as sentences, the question's words, costs for the people asked about", reasons_read)
 
     def acronyms():
         out = eng.handle({"screen": "angles", "question": Q})

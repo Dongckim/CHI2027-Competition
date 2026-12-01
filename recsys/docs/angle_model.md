@@ -383,3 +383,98 @@ python tests/web_reference.py && node tests/run_web_parity.mjs   # JavaScript가
 ## 11/29 Playlist mixes for the team prototype
 
 The team's prototype (Spotify skeleton) draws four mixes: Agrees, It depends, New angle and Wildcard. Ring view now returns them. They are the three rings, with Answers split into what agrees (agrees, try it) and what sets a limit (disagrees, no effect, with limits). Each mix has a name made from the question, its stops, and up to 4 pool talks to add. Each row has a short `why` and a verbatim quote `q`. See `docs/rings.md`, section "Playlist screen". Python and JavaScript match on all 276 parity cases. Ring view costs about 0.02 s more at the median.
+
+## 11/30 Ring accuracy, and a naming pass that did not help
+
+**Ring accuracy against the gold labels.** Gold Support and Challenge count as Answers, gold Reframe as Angles, gold off-topic as off the map.
+
+| | dev (48 questions) | holdout (32 questions) |
+|---|---|---|
+| ring accuracy | 0.54 | 0.52 |
+| counting Same subject in Wildcards as right | 0.68 | 0.63 |
+| Answers recall | 0.24 | 0.24 |
+| Answers precision | 0.54 | 0.64 |
+| Angles precision | 0.79 | 0.69 |
+
+The gold has no Same subject class: a talk on the subject without a result on the question was labelled a Reframe. The 150 gold Reframes the engine puts in Wildcards are therefore not real errors, which is why the second row is given.
+
+**Where the misses come from.** The weakest point is Answers recall. Of 92 gold Supports and Challenges, 69 are missed.
+
+| Why the talk is missed | Talks |
+|---|---|
+| Would be found if one side's name matched (X 16, Y 17) | 33 |
+| Would be found only if both names matched | 8 |
+| An aim or a qualitative account, not a result | 17 |
+| A question that is not a relation | 10 |
+| No result card | 1 |
+
+The first two rows come from an oracle that sets the side's match to 1.
+
+The missing links are kinds and construct families:
+- "AR chatbot" as a mental health app
+- "family-resembling avatar" as a conversational agent
+- "self-efficacy" as motivation
+- "throughput" as target selection
+
+Cheap changes find none of them:
+- lowering MATCH from 0.70 to 0.50 flips 5 pairs or fewer, mostly wrong;
+- the search rank, the best signal for off-topic Angles (AUC 0.64 to 0.69), is already 40% of a stop's score.
+
+**The naming pass (`scripts/gen_kinds.py`).** For each card phrase, the fine-tuned teacher proposed terms from a fixed list. The list held 11,482 short terms that the offline passes had already written in question words. Qwen3-14B then chose which term the phrase is an example of, with "none of these" as a choice. Earlier ways of asking failed in three ways:
+- picking freely: it took two terms for every phrase;
+- yes or no per pair: it said yes to nearly all;
+- picking one letter against the others: it can decline, so this way was kept.
+
+The choices were added as one-step-broader names. They were tested at KIND_P 0.6, 0.8 and 0.95, plus a second set limited to 518 broad terms ("motivation", "wellbeing", "performance").
+
+| | dev Support recall | holdout Support recall |
+|---|---|---|
+| Before | 0.263 | 0.192 |
+| With the naming pass | 0.281 (one more Support) | 0.192 |
+
+Why it did not help:
+- the right term is often not among the candidates ("AR chatbot" got "agency", "chatbots");
+- when it is, the card behind it is often an aim, not a result ("coding agents" got "ai coding assistants", but its productivity card is an aim).
+
+`build_angles.py` leaves the names out unless `CHI_KINDS=1`. The data and the package are unchanged (2026-11-26b data, identical files).
+
+## 12/1 Reasons that read well, and costs for the people asked about
+
+I checked the ring view on 20 research questions and 25 typed words (642 stops in all). The structure was already sound: every stop had a ring, a tag, a mix and a reason, and every quote was the abstract's own words. Six things were fixed:
+
+- **Costs for the people asked about.** "Do smart glasses help blind people navigate?" put a battery cost of a privacy tool (VisGuardian) under Answers. When a question names its people or setting, a cost Challenge now comes only from a talk about them.
+- **Card names as the abstract writes them.** The match line, the short why and the Reframe line now say "Misty Forest", "VisGuardian" and "Urdu", not "misty forest" and "visguardian". A capital that only marks the start of a sentence is dropped ("Social robots" becomes "social robots").
+- **The fallback sentence.** 8% of reasons have no card summary. They now read "Looks at the effect of X on Y." instead of "Looks at what LLM-based agents does to …". A cut-off phrase ("interaction with", "four conditions: face-to-face", "``social wayfinding") is left out, and the line falls back to the plain lead.
+- **Shared words.** Words are joined into one phrase only when the question says them together: "older adults" yes, "AI romantic" (across X "generative AI" and Y "romantic rejection") no. A word capitalised at the start of a sentence is shown in lower case ("thinking"); "AI" and "VR" stay as they are.
+- **Wildcard quotes.** The sentence no longer ends at "i.e.", "e.g.", "et al." or "vs.". The card quotes never had this problem (0 of 14,666).
+
+The gold scores are unchanged. Python and JavaScript match on all 280 parity cases, 4 of them new. `run_angle_cases.py` gives 46/47, with the new case "reasons" passing; the one failure is the known Tuesday sleep Arc. Still open: typed words are sometimes narrowed into odd questions ("sleep" became "Do haptic feedback patterns improve sleep quality through tactile signal recognition?").
+
+## 12/1 The tribe of what is typed: a model trained on CHI-grounded data
+
+**Data (`scripts/gen_tribe_data.py`).** For every CHI 2026 talk with an abstract (2,775 talks), Qwen3-14B wrote what an attendee would type to find it: four research questions in plain words (from broad to specific) and four short search terms. The LLM labelled each of them on its own with its tribe, and a second tribe when it sits between two. The talk's own tribe was not shown, so "physiological responses" from a robot talk is labelled Health. That made 22,198 items. After removing duplicates and every item that is exactly an evaluation question or word (1,816, such as "AI" and "privacy"), 16,006 remain. None was within cosine 0.92 of an evaluation question.
+
+**Model (`scripts/train_tribe.py`).** A multinomial logistic regression over 160 features the phone already has:
+- the 128-dim vector of the typed text
+- the tribes of the first 20 talks found
+- the words' naive Bayes
+- the keyword rules
+- a tribe named outright
+
+The phone adds the model's probability to the old vote-plus-naive-Bayes score (TRIBE_BLEND = 1.0). The blend weight was chosen on the 48 dev questions and the 70 words used before. A tribe named outright ("AI", "VR") still wins. The second tribe is returned as `tribe.also` when its score is at least half the first's.
+
+| | before (11/27) | now |
+|---|---|---|
+| 80 questions, first tribe right | 70 | 72 |
+| 100 words, best fit | 86 | 87 |
+| 100 words, acceptable | 94 | 96 |
+| 80 questions, right tribe in the first two | 76 | 78 |
+| 100 words, best fit in the first two | 95 | 97 |
+
+**What did not help.** Cross-validated accuracy on the LLM labels is only 0.66 at any regularisation, because many items sit between two tribes. Two variants were no better on the unseen sets:
+- The model alone, without the blend: 67 of 80 questions. It labels "How can we design …" questions as Design.
+- Adding weak data (the synthetic search queries and written questions, labelled with their talk's tribe): it ties the old method on the held-out 32 questions and 30 new words.
+
+**Limits.** The gains are small against sets this size: two questions and two words. Most remaining misses are questions between two tribes, where the gold label is itself one writer's choice ("Does social media use harm wellbeing?", gold Society, model Health). The second tribe covers them: in the first two, 78 of 80 questions and 97 of 100 words.
+
+**Cost on the phone.** One file, `tribe_model.json`, of 12.5 KB; the zip stays 28.7 MB. A tribe costs 1,288 multiply-adds, plus one extra encoder pass when a typed word is narrowed. Arc time in the JavaScript engine is unchanged within noise (median 0.05 s default, 0.07 s ring view, warm). Python and JavaScript match on all 280 parity cases. `run_angle_cases.py` gives 47/48, with the new case "tribe model" passing. The case "Do AI tools reduce critical thinking?" is now Learning, with AI second (margin 0.008), so that test accepts the second tribe.

@@ -1221,5 +1221,41 @@
    "size": 5,
    "view": "rings"
   }
+ },
+ {
+  "id": "arc_rings_people_cost",
+  "input": {
+   "screen": "arc",
+   "question": "Do smart glasses help blind people navigate?",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "arc_rings_word_shared",
+  "input": {
+   "screen": "arc",
+   "question": "dating",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "arc_rings_reads",
+  "input": {
+   "screen": "arc",
+   "question": "Do robots make older adults less lonely?",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "arc_rings_abbrev",
+  "input": {
+   "screen": "arc",
+   "question": "accessibility",
+   "when": "week",
+   "view": "rings"
+  }
  }
 ]

@@ -74,6 +74,13 @@ const MIXES = [["agree", "answers", "Agrees", "Agrees with your question"],
 const MIX_EMPTY = { agree: "No talk tests your question and agrees.",
                     depends: "No talk found a limit or the opposite.", angle: null, wild: null };
 const MIX_WORDS = 4;  // a phrase longer than this stays out of the short why
+// a card phrase cut off mid-thought ("interaction with", "four conditions: face-to-face") is
+// left out of a sentence the person reads
+const ABBR_RE = /\b(?:e\.g|i\.e|et al|vs|cf|approx|fig|eq)\.$/i;
+const CUT_END = new Set(["with", "of", "to", "for", "in", "on", "and", "or", "the", "a", "an", "by", "from", "at", "as", "than"]);
+// Python's str.isupper / str.islower on a piece of text
+const pyUpper = (t) => t.toUpperCase() === t && t.toLowerCase() !== t;
+const pyLower = (t) => t.toLowerCase() === t && t.toUpperCase() !== t;
 const MIX_POOL = 4;   // talks a mix keeps beyond its stops, to add
 const RING_EMPTY = { answers: "No talk tests your question head on. The closest ones are under Angles.", angles: null, wildcards: null };
 const RING_TAG = { "support|evidence": "agrees", "support|try": "try_it", "challenge|opposite": "disagrees",
@@ -100,7 +107,7 @@ export const P = { JUDGE_N: 40, POOL: 200, SIZE: 7, MAX_READ: 2, GAP_MIN: 5, CAL
                    THEME_COS: 0.45, CLOSE_COS: 0.50,
                    MATCH: 0.70, STRICT: 0.80, COS_LO: 0.45, COS_HI: 0.80, CLAIM_W: 0.95, GEN_W: 0.95, ABOUT_W: 0.9, UP_W1: 0.8, UP_W2: 0.75,
                    NEAR_SCORE: 1.5, NEAR_TOP: 5, NEAR_CONF: 0.2, TOPIC_CONF: 0.1, COST: true, COST_BOTH: true, COST_TOP: 10,
-                   MINE_K: 8, MINE_Q: 3, BALANCE: true, SUGGEST_K: 3, WARN_WORDS: 3, WARN_MATCH: 5, TRIBE_NB: 0.5, PAIR_MIN: 5, PAIR_OUT: 0.6, CARDQ_COS: 0.75, CARDQ_X: 0.40, CQ_ONE: true, CQ_ONE_WORDS: 10, NARROW: true, RING_ANSWERS: 3, RING_WILD: 2, WILD_K: 4,
+                   MINE_K: 8, MINE_Q: 3, BALANCE: true, SUGGEST_K: 3, WARN_WORDS: 3, WARN_MATCH: 5, TRIBE_NB: 0.5, TRIBE_ALSO: 0.5, TRIBE_BLEND: 1.0, PAIR_MIN: 5, PAIR_OUT: 0.6, CARDQ_COS: 0.75, CARDQ_X: 0.40, CQ_ONE: true, CQ_ONE_WORDS: 10, NARROW: true, RING_ANSWERS: 3, RING_WILD: 2, WILD_K: 4,
                    CQ_SUGGEST: true, CQ_SAME: 0.85, CQ_ONLY: 1, CQ_TOPIC: 0.40, CQ_WORDS: 12 };
 
 const set = (s) => new Set(s.split(/\s+/).filter(Boolean));
@@ -503,6 +510,8 @@ export class Angles {
     this.tribes = d.tribes;
     this.narrow = pkg.narrow || {};
     this.tribeCounts = pkg.tribeCounts || null;
+    // the tribe model trained on what attendees type (scripts/train_tribe.py), for _tribe
+    this.tribeModel = pkg.tribeModel || null;
     // "AI", "health", "XR": the words of each tribe's own name (see _tribe)
     this.tribeWords = this.tribes.map((t) => new Set(t.name.toLowerCase().match(W_RE()) || []));
     this.phrases = d.phrases;
@@ -698,7 +707,7 @@ export class Angles {
     if (v === null || v === undefined) return null;
     if (v.subtype === "related" || v.wild) {
       // the question's own subject words (its X and Y), not its verb ("reduce", "raise")
-      return { ...v, shared: this._shared(i, `${q.x} ${q.y || ""}`), asked: [show(q.x), show(q.y || "")] };
+      return { ...v, shared: this._shared(i, `${q.x} | ${q.y || ""}`), asked: [show(q.x), show(q.y || "")] };
     }
     if (v.angle === "support" || v.angle === "challenge") {
       let m = null;
@@ -706,7 +715,7 @@ export class Angles {
         m = { answers: show(this.phrases[v.asks].slice(0, 1).toUpperCase() + this.phrases[v.asks].slice(1)) };
       } else if (v.card !== null && v.card !== undefined) {
         const c = this.info.get(i).cards[v.card];
-        m = { yours: [show(q.x), show(q.y || "")], theirs: [show(this.phrases[c.f]), show(this.phrases[c.o])] };
+        m = { yours: [show(q.x), show(q.y || "")], theirs: [this._said(i, c, "f"), this._said(i, c, "o")] };
       }
       return { ...v, match: m };
     }
@@ -723,34 +732,78 @@ export class Angles {
       for (const [t, a, b] of toks) {
         if (same(w, lemma(t)) && !seen.has(t)) {
           seen.add(t);
-          out.push([ab.slice(a, b), a, b]);
+          let word = ab.slice(a, b);
+          // "Thinking" at the start of a sentence is the word "thinking"; "AI", "VR" stay
+          if (pyUpper(word.slice(0, 1)) && pyLower(word.slice(1))) word = word.toLowerCase();
+          out.push([word, a, b]);
           break;
         }
       }
       if (out.length === 3) break;
     }
-    // words that stand together in the abstract are one phrase ("older adults", not two)
+    // words that stand together in the abstract, as in the question, are one phrase ("older
+    // adults", not two; but not "AI romantic" when the question says "romantic ... AI")
     out.sort((x, y) => x[1] - y[1]);
     const merged = [];
+    // (the question's X and Y come apart at "|": "generative AI | romantic rejection")
+    const parts = text.toLowerCase().split("|").map((p) => p.split(/\s+/).filter(Boolean).join(" "));
     for (const w of out) {
       const last = merged[merged.length - 1];
-      if (last && w[1] - last[2] >= 0 && w[1] - last[2] <= 1 && ["", " ", "-"].includes(ab.slice(last[2], w[1]))) {
-        merged[merged.length - 1] = [ab.slice(last[1], w[2]), last[1], w[2]];
+      const gap = last ? ab.slice(last[2], w[1]) : null;
+      const both = last ? `${last[0]}${gap}${w[0]}`.toLowerCase() : "";
+      if (last && w[1] - last[2] >= 0 && w[1] - last[2] <= 1 && ["", " ", "-"].includes(gap) && parts.some((p) => p.includes(both))) {
+        merged[merged.length - 1] = [`${last[0]}${gap}${w[0]}`, last[1], w[2]];
       } else merged.push(w);
     }
     return merged;
+  }
+
+  // a card phrase as the abstract writes it ("Misty Forest", "VisGuardian"), for a sentence the
+  // person reads; the stored phrase is lower case
+  _said(i, card, side) {
+    const ab = this.items[i].abstract || "";
+    const sp = card[side + "s"];
+    // offsets count code points, as in Python
+    const cps = /[\uD800-\uDBFF]/.test(ab) ? Array.from(ab) : null;
+    const n = cps ? cps.length : ab.length;
+    if (sp && sp[0] >= 0 && sp[0] < sp[1] && sp[1] <= n) {
+      const cut = (a, b) => (cps ? cps.slice(a, b).join("") : ab.slice(a, b));
+      let t = cut(sp[0], sp[1]).split(/\s+/).filter(Boolean).join(" ");
+      if (!t) return show(this.phrases[card[side]]);
+      const w = t.split(" ");
+      // capital only because a sentence starts there ("Social robots", "Gamification"), not a
+      // name ("Misty Forest", "VisGuardian", "AI")
+      const before = cut(0, sp[0]).replace(/\s+$/, "");
+      if (pyUpper(w[0].slice(0, 1)) && pyLower(w[0].slice(1)) && (w.length === 1 || pyLower(w[1].slice(0, 1)))
+          && (sp[0] === 0 || ".?!:".includes(before.slice(-1)))) {
+        t = t.slice(0, 1).toLowerCase() + t.slice(1);
+      }
+      return t;
+    }
+    return show(this.phrases[card[side]]);
+  }
+
+  // a phrase fit for a sentence, or "" when it is cut off or carries markup
+  static _tidy(t) {
+    t = (t || "").replaceAll("``", "").replaceAll("''", "").split(/\s+/).filter(Boolean).join(" ")
+      .replace(/^[ ,;"']+|[ ,;"']+$/g, "");
+    if (!t || t.includes(":") || CUT_END.has(t.split(" ").pop().toLowerCase())) return "";
+    return t;
   }
 
   // the abstract sentence around the first span, with the spans in it underlined
   _sentenceAt(i, spans) {
     const ab = this.items[i].abstract || "";
     const pos = spans[0][1];
-    const back = (sub) => (pos >= 2 ? ab.lastIndexOf(sub, pos - 2) : -1);
-    let a = Math.max(back(". "), back("? "), back("! "));
+    // a sentence ends at ". ", "? " or "! ", but not after "i.e.", "e.g.", "et al." or "vs."
+    const stops = [...ab.matchAll(/[.?!] /g)].map((m) => m.index)
+      .filter((k) => ab[k] !== "." || !ABBR_RE.test(ab.slice(Math.max(0, k - 7), k + 1)));
+    const before = stops.filter((k) => k <= pos - 2);
+    let a = before.length ? before[before.length - 1] : -1;
     a = a < 0 ? 0 : a + 2;
     while (a < pos && " \n\t\r".includes(ab[a])) a += 1;
-    const ends = [ab.indexOf(". ", pos), ab.indexOf("? ", pos), ab.indexOf("! ", pos)].filter((x) => x >= 0);
-    const b = ends.length ? Math.min(...ends) + 1 : ab.length;
+    const ends = stops.filter((k) => k >= pos);
+    const b = ends.length ? ends[0] + 1 : ab.length;
     return { text: ab.slice(a, b), start: a, end: b,
              highlight: spans.filter(([, x, y]) => a <= x && y <= b).map(([, x, y]) => [x - a, y - a]) };
   }
@@ -808,14 +861,15 @@ export class Angles {
       if (sh.length && quote === null) quote = this._sentenceAt(i, sh);
     }
     if (!because) {
-      because = show(Angles._whyText(v, { factor: card ? this.phrases[card.f] : "", outcome: card ? this.phrases[card.o] : "" }));
+      because = show(Angles._whyText(v, { factor: card ? Angles._tidy(this._said(i, card, "f")) : "",
+                                          outcome: card ? Angles._tidy(this._said(i, card, "o")) : "" }));
     }
     const name = RINGS.find(([kk]) => kk === key)[1];
     const mix = Angles._mixTag(v);
     return { ring: key, ring_name: name, tag, tag_label: TAG_LABEL[tag],
              reason: { headline, because: show(because), match, quote },
              mix: { tag: mix, label: MIXES.find(([t]) => t === mix)[2],
-                    why: this._shortWhy(v, card, tag), q: quote ? quote.text.trim() : show(because) } };
+                    why: this._shortWhy(i, v, card, tag), q: quote ? quote.text.trim() : show(because) } };
   }
 
   static _mixTag(v) {
@@ -826,13 +880,13 @@ export class Angles {
 
   // one short line for the playlist row: what puts the talk in its mix. A phrase longer than
   // MIX_WORDS words is left out ("points should proportionally reward effort")
-  _shortWhy(v, card, tag) {
+  _shortWhy(i, v, card, tag) {
     const short = (t) => {
-      t = show(t || "");
+      t = Angles._tidy(t);
       return t && t.split(/\s+/).filter(Boolean).length <= MIX_WORDS ? t : "";
     };
-    const f = card ? short(this.phrases[card.f]) : "";
-    const o = card ? short(this.phrases[card.o]) : "";
+    const f = card ? short(this._said(i, card, "f")) : "";
+    const o = card ? short(this._said(i, card, "o")) : "";
     const m = v.match || {};
     if (tag === "agrees") {
       if (m.answers) return "Answers your question with its own result.";
@@ -909,7 +963,8 @@ export class Angles {
           const m = Q !== null && Q !== undefined ? this._pm(Q, p, absset) : 0.0;
           if (m > bs) { best = p; bs = m; }
         }
-        return show(this.phrases[best]);
+        // the card's own words as the abstract writes them ("Urdu", "FRT")
+        return best === c[side] ? this._said(i, c, side) : show(this.phrases[best]);
       };
       const changed = (side, role) => {
         const p = cl ? cl[side === "f" ? 0 : 1] : c[side];
@@ -921,7 +976,7 @@ export class Angles {
         const bw = b !== null ? new Set(this.phrases[b].match(W_RE()) || []) : new Set();
         const sub_ = (a, z) => [...a].every((w) => z.has(w));
         const broader = b !== null && !(sub_(tw, bw) || sub_(bw, tw)) ? show(this.phrases[b]) : "";
-        return [role, show(this.phrases[p]), broader];
+        return [role, p === c[side] ? this._said(i, c, side) : show(this.phrases[p]), broader];
       };
       if (sub === "factor") { same = ["outcome", met(q.Y, "o")]; other = changed("f", "factor"); }
       else if (sub === "measure") { same = ["factor", met(q.X, "f")]; other = changed("o", "outcome"); }
@@ -1056,7 +1111,10 @@ export class Angles {
     // failing, "subtitle errors", "latency"; and only from the talks closest to the
     // question, so the cost is one the asker would care about)
     if (P.COST && Y !== null && !NO_FINDINGS.has(typ) && (q.dir === "+" || q.dir === "-")
-        && !X.toks.some((w) => FAULT.has(w)) && q.close.has(this.arc._canon(i))) {
+        && !X.toks.some((w) => FAULT.has(w)) && q.close.has(this.arc._canon(i))
+        // (and, when the question names its people or setting, only from a talk about them)
+        && (C === null || C === undefined || this._inAbs(C, absset)
+            || info.cards.some((c) => c.p >= 0 && this._pm(C, c.p, absset) >= P.MATCH))) {
       const yneg = Y.toks.some((w) => NEG_OUTCOME.has(w)) !== Y.neg;
       if ((q.dir === "+") !== yneg) {
         // a trade-off: the same X, as tested, also made something better in this talk
@@ -1143,7 +1201,15 @@ export class Angles {
       ? show(this.phrases[v.asks].slice(0, 1).toUpperCase() + this.phrases[v.asks].slice(1)) : "";
     // a Reframe: what it keeps from the question and what it changes (see _contrast)
     out.contrast = v.contrast === undefined ? null : v.contrast;
-    out.text = show(Angles._whyText(v, out));
+    // the sentence names the card as the abstract writes it, and leaves out a cut-off phrase
+    let said = {};
+    if (v.card !== null && v.card !== undefined) {
+      const c = info.cards[v.card];
+      said = { factor: Angles._tidy(this._said(i, c, "f")), outcome: Angles._tidy(this._said(i, c, "o")) };
+    } else if (v.measure !== null && v.measure !== undefined) {
+      said = { outcome: Angles._tidy(show(out.outcome)) };
+    }
+    out.text = show(Angles._whyText(v, { ...out, ...said }));
     return out;
   }
 
@@ -1151,7 +1217,7 @@ export class Angles {
     const a = v.angle, s = v.subtype, f = w.factor, o = w.outcome;
     if (w.answers) return `Answers yes to \u201c${w.answers}\u201d ${w.finding || ""}`.trim();
     if (w.finding) return `${WHY_LEAD[a][s]} ${w.finding}`;
-    if (!o) return WHY_LEAD[a][s];
+    if (!o || (a !== "reframe" && !f)) return WHY_LEAD[a][s];
     if (a === "support") {
       return s === "evidence" ? `Shows ${f} going with ${o}, as your question expects.` : `Lets you try ${f} for ${o} yourself.`;
     }
@@ -1160,8 +1226,8 @@ export class Angles {
                only_when: `Found that ${f} affects ${o} only under some conditions.`,
                cost: `Found ${f} making ${o} worse.` }[s];
     }
-    return { factor: `Looks at another factor behind ${o}: ${f}.`,
-             measure: !f ? `Looks at ${o} from another side.` : `Looks at what ${f} does to ${o}.`,
+    return { factor: f ? `Looks at the effect of ${f} on ${o}.` : WHY_LEAD[a][s],
+             measure: !f ? `Looks at ${o} from another side.` : `Looks at the effect of ${f} on ${o}.`,
              people: "Same question, with other people or another setting.",
              related: "On the same subject, without a result for your exact question." }[s];
   }
@@ -1255,7 +1321,32 @@ export class Angles {
 
   // the tribe most of the first 20 talks belong to; what was typed may name a tribe ("AI"),
   // and a guess (what was typed is off-topic, 11/26) has margin 0
-  _tribe(score, idx, text = null, guess = false) {
+  // each tribe's probability by the trained model: the typed text's vector, the talks' vote, the
+  // words' naive Bayes, the keyword rules, a tribe named outright
+  _tribeProbs(vec, vote, nb, text) {
+    const nt = this.tribes.length;
+    const rx = new Array(nt).fill(0.0);
+    for (const [n, r] of TRIBE_RX) if (r.test(text)) rx[this.tribes.findIndex((t) => t.name === n)] = 1.0;
+    const named = new Array(nt).fill(0.0);
+    const k = this._namedTribe(text);
+    if (k !== null) named[k] = 1.0;
+    const f = [...Array.from(vec), ...vote, ...(nb || new Array(nt).fill(0.0)), ...rx, ...named];
+    const m = this.tribeModel;
+    const logit = [];
+    for (let j = 0; j < nt; j++) {
+      let z = m.b[j];
+      const W = m.W[j];
+      for (let x = 0; x < f.length; x++) z += W[x] * f[x];
+      logit.push(z);
+    }
+    const top = Math.max(...logit);
+    const e = logit.map((z) => Math.exp(z - top));
+    let tot = 0;
+    for (const x of e) tot += x;
+    return e.map((x) => x / tot);
+  }
+
+  _tribe(score, idx, text = null, guess = false, vec = null) {
     const w = new Map();
     for (const i of idx.slice(0, 20)) {
       const t = (this.info.get(i) || {}).tribe;
@@ -1266,16 +1357,24 @@ export class Angles {
     // talks' words, TRIBE_NB of it)
     let tot = 0;
     for (const v of w.values()) tot += v;
-    const sc = new Map(this.tribes.map((_, j) => [j, (w.get(j) || 0.0) / tot]));
+    let sc = new Map(this.tribes.map((_, j) => [j, (w.get(j) || 0.0) / tot]));
     const nb = this._tribeNb(text);
-    if (nb) for (const j of sc.keys()) sc.set(j, sc.get(j) + P.TRIBE_NB * nb[j]);
+    // a model trained on what attendees type, when the text and its vector are at hand; else
+    // the talks' vote plus the naive Bayes and the keyword rules
+    const model = Boolean(this.tribeModel && text && vec !== null && vec !== undefined);
+    const old = new Map([...sc.entries()].map(([j, x]) => [j, nb ? x + P.TRIBE_NB * nb[j] : x]));
+    if (model) {
+      // the model's probability plus TRIBE_BLEND of the vote and naive Bayes (chosen on the dev set)
+      const pr = this._tribeProbs(vec, this.tribes.map((_, j) => sc.get(j)), nb, text);
+      sc = new Map(pr.map((x, j) => [j, x + P.TRIBE_BLEND * old.get(j)]));
+    } else sc = old;
     const s = sortedBy([...sc.entries()], (kv) => [-kv[1], kv[0]]);
     let [t1, w1] = s[0];
     let [t2, w2] = s[1];
     let margin = w1 ? pyRound((w1 - w2) / w1, 3) : 0.0;
     const named = this._namedTribe(text);
     if (named !== null && named !== t1) [t1, t2, margin] = [named, t1, 1.0];
-    else if (named === null && text) {
+    else if (named === null && text && !model) {
       // the typed words name a tribe ("generative AI", "gaming"): one named, that one; several,
       // the one of them most of the talks belong to
       const hit = TRIBE_RX.filter(([, rx]) => rx.test(text)).map(([n]) => this.tribes.findIndex((t) => t.name === n));
@@ -1288,6 +1387,8 @@ export class Angles {
     const tr = { ...this.tribes[t1] };
     tr.margin = guess ? 0.0 : margin;
     tr.runner_up = t2 !== null ? this.tribes[t2].name : null;
+    // the second tribe, when what was typed sits between two ("chatbots for loneliness")
+    tr.also = model && t2 !== null && t2 !== t1 && sc.get(t2) >= P.TRIBE_ALSO * sc.get(t1) ? this.tribes[t2].name : null;
     tr.look_for = `Look for the ${COLOR_NAME[tr.color] ?? "white"} ${tr.shape}.`;
     return tr;
   }
@@ -1335,7 +1436,15 @@ export class Angles {
   async _tribeOf(text, types = null, guess = false) {
     const score = await this._rank(text);
     const pool = argsortDesc(score).filter((i) => this.aliveSet.has(i) && (types === null || types.has(this.items[i].type))).slice(0, 20);
-    return this._tribe(score, pool, text, guess);
+    let vec = null;
+    if (text) {
+      const e = await this.arc._embed(text);
+      let s = 0;
+      for (const x of e) s += x * x;
+      const nrm = Math.max(Math.sqrt(s), 1e-9);
+      vec = Float64Array.from(e, (x) => x / nrm);
+    }
+    return this._tribe(score, pool, text, guess, vec);
   }
 
   async _judged(q, types, score = null) {
@@ -1420,7 +1529,7 @@ export class Angles {
     const nMatch = await this._matching(q, pool);
     const warn = await this._warning(q, types, nMatch);
     const out = { text: q.text, kind: q.kind, parsed: { x: q.x, y: q.y, direction: q.dir, context: q.ctx },
-                  tribe: this._tribe(score, pool, q.text, warn !== null), matching: nMatch, corrected: q.corrected };
+                  tribe: this._tribe(score, pool, q.text, warn !== null, q.V), matching: nMatch, corrected: q.corrected };
     out.warning = warn;
     out.on_topic = out.warning === null;
     if (q.kind === "relation") {
@@ -1959,7 +2068,7 @@ export class Angles {
     const keep = [...this._ids(st.locked, "state.locked"), ...this._ids(st.added, "state.added")]
       .map((i) => [i, this._angle(i, q, overrides.get(i))]);
     const warn = await this._warning(typed, types);
-    const tribe = asked ? await this._tribeOf(asked, types, warn !== null) : this._tribe(score, pool, typed.text, warn !== null);
+    const tribe = asked ? await this._tribeOf(asked, types, warn !== null) : this._tribe(score, pool, typed.text, warn !== null, typed.V);
     // rings (11/29): Answers, Angles, Wildcards; the Wildcards also from other tribes
     const rings = req.view === "rings";
     if (rings && q.kind === "relation") {
