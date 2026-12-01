@@ -51,7 +51,7 @@
 | 글자 크기 | Label/Tab·Tag·Meta 11px, Micro 10px, Avatar 8px | 12px 이상 | 12px로 올림(모양 유지), Avatar 이니셜은 12px로 원 키움 |
 | 터치 | Chip·Icon button·Back이 44px 미만 | 44px | 누르는 영역만 44px |
 | 대비 | 타일 위 흰 55% 글자 | 4.5:1 | a11y-check로 재고 미달이면 불투명도 올림 |
-| 관점 색 | 관점마다 색 | "색은 종족 전용" | 사용자 「이 디자인대로 가고」로 규칙 바꿈. 색만으로 구분하지 않음(기호+이름 같이)은 유지 |
+| 관점 색 | 관점마다 색 | "색은 종족 전용" | 해석(확인 전): 사용자 「이 디자인대로 가고」를 규칙 변경으로 읽음. 색만으로 구분하지 않음(기호+이름 같이)은 유지 |
 | 글꼴 | Google Sans Flex | 바깥 요청 금지·오프라인·첫 화면 크기 | 자체 호스팅·서브셋. 라이선스 확인 전에는 Inter로 |
 | 09 문구 "Your question goes to our server and Claude" | | 지금은 사실이 아님 | Claude 붙기 전에는 이 문장을 숨김(화면 문구를 지어내지 않음) — 확인 필요 |
 
@@ -61,3 +61,10 @@
 3. neighbourhood 이름: tribes.js 8개 이름을 쓸지, v7 이름("Explainable AI")으로 바꿀지
 4. 35·36·31의 질문 묶기와 "want to talk more" 카운트는 결정 007(Q&A 예외)을 넓혀야 함 → docs/handoff/claude-api-plan.md
 5. Dark 변수는 아직 못 받음(Light만) → 라이트만 구현
+6. 관점 색 규칙 변경(위 4) — 해석(확인 전), CLAUDE.md는 확인 뒤 고침
+7. Back·Link·Checkbox·Live badge·페이지 제목(26px)은 Figma 설계 맥락을 받지 않고 스크린샷만 보고 만듦 — 해석(확인 전), 다음 조각에서 노드(1119:573·577·612·613·681)로 맞춤
+
+## 6. 진행 (2026-12-01)
+- 토큰·부품 17종·`#/v7/ui` 갤러리 (b4f98a9, f301bc1). 아이콘은 Figma SVG를 currentColor로, Theme 태그는 accent 파랑(Figma 1119:632)
+- 확인 안 함: 390 폭에서 넘침(헤드리스 창이 더 넓었음), `#/v7/ui` a11y-check, 첫 화면 CSS 크기(v7 유틸리티가 공용 CSS로 들어감)
+- 다음 조각: 05 → 09 → 10 → 13 → 15 → 16. Wildcard 타일은 계약 답이 오기 전까지 빼고 믹스 3개로
