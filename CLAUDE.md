@@ -173,3 +173,6 @@ CHI 2027 Digital Experience Competition 출품작. 모바일 웹, 로그인 없�
 - A8 페르소나 검토·최종 결정 (2026-11-25, stage/A8-persona): V10(시니어·처음 오는 학생 E2E) 고침 #96, 모델 11-25 #95(11-25b는 #97, Vercel 값 교체 대기). 07b가 세 각도 순으로 정렬·"Where CHI disagrees", 시작 질문 3개 교체(54개 중 ↑≥2·⊣≥1), Build now
 - 날짜 고른 Arc는 지도에 그날 남은·들은 발표만(나머지 13 "Other days"), 제1저자·세션 Chair(12·13·14), 14 Next stop, 여러 Arc 겹침(홈·14), Swap·24b·15 Add가 Arc의 날짜·형식을 따름(엔진 선택 인자, 원준 확인 필요)
 - 남은 것: 디자이너 확인(designer.md §20), 실기기 확인 안 함
+- A9 이후 (11/25–11/29, #102–#136): 07p 내 논문으로 시작, 01 → 07 바로·08 없앰, See all·Swap 버튼, Edit 흐름·Not relevant, 믿음 묶음(근거 문장·Undo), 14g 통역, Home Screen 앱, 링크 v2, 데스크톱 폰 틀, 모델 11-27b
+- B0 리디자인 준비 (2026-12-01, docs/pre-redesign-snapshot): 새 UI로 갈아엎기 전 스냅샷, 되돌아갈 지점 태그 `arc-ui-v1`(38bcfed). 남길 것(데이터·엔진·계약·서버·arc/ 로직) / 바꿀 것(screens/arc·components·tokens·검사) 표
+- 남은 것: 새 Figma 기준 받기, 옛 화면 삭제 vs legacy 이동 결정 (docs/stages/B0-redesign-prep.md)
