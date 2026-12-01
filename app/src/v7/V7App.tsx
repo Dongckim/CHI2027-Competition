@@ -1,5 +1,5 @@
 // ARC v7 entry (docs/stages/B1-v7-plan.md). Lives under #/v7/… beside the current UI until the switch; one chunk, so the
-// current first screen does not grow. Screens arrive slice by slice; #/v7/ui shows every part for review and checks.
+// v7's own code stays out of the first download (its utility classes do land in the shared stylesheet: measure). Screens arrive slice by slice; #/v7/ui shows every part for review and checks.
 import './v7.css';
 import { useState } from 'react';
 import { useRoute } from '../router';

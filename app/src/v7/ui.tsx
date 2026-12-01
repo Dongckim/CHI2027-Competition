@@ -29,12 +29,12 @@ export const KIND: Record<Kind, { name: string; svg: string; color: string; sub:
   depends: { name: 'It depends', svg: dependsSvg, color: 'var(--v7-depends)', sub: 'Results that hold only sometimes' },
   angle: { name: 'New angle', svg: angleSvg, color: 'var(--v7-angle)', sub: 'Different people, measures or settings' },
   wild: { name: 'Wildcard', svg: wildSvg, color: 'var(--v7-wild)', sub: 'Outside your question, worth a look' },
-  theme: { name: 'Theme', svg: themeSvg, color: 'var(--v7-theme-1)', sub: '' },
+  theme: { name: 'Theme', svg: themeSvg, color: 'var(--v7-accent)', sub: '' }, // tag and glyph blue (Figma 1119:632); the tile cover is slate
 };
 const THEME_COVER = ['var(--v7-theme-1)', 'var(--v7-theme-2)', 'var(--v7-theme-3)'];
 
 export function Glyph({ kind, tone = 'color', size = 24 }: { kind: Kind; tone?: 'color' | 'white'; size?: number }) {
-  return <Svg svg={KIND[kind].svg} size={size} className={tone === 'white' ? 'text-white' : undefined} />;
+  return <span className="inline-flex" style={{ color: tone === 'white' ? '#fff' : KIND[kind].color }}><Svg svg={KIND[kind].svg} size={size} /></span>;
 }
 
 export function Tag({ kind }: { kind: Kind }) {
