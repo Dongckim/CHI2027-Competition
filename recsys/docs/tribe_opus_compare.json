@@ -1,0 +1,1488 @@
+{
+ "questions": {
+  "first": 76,
+  "acceptable": 76,
+  "in_first_two": 79
+ },
+ "words": {
+  "first": 95,
+  "acceptable": 100,
+  "in_first_two": 98
+ },
+ "items": [
+  {
+   "text": "Does VR fidelity really raise presence?",
+   "gold": [
+    "XR & immersive"
+   ],
+   "opus": "XR & immersive",
+   "second": null
+  },
+  {
+   "text": "Do self-avatars increase embodiment in VR?",
+   "gold": [
+    "XR & immersive"
+   ],
+   "opus": "XR & immersive",
+   "second": null
+  },
+  {
+   "text": "Does haptic feedback improve performance in virtual reality?",
+   "gold": [
+    "XR & immersive"
+   ],
+   "opus": "XR & immersive",
+   "second": "Devices & interaction"
+  },
+  {
+   "text": "Does longer VR exposure reduce cybersickness?",
+   "gold": [
+    "XR & immersive"
+   ],
+   "opus": "XR & immersive",
+   "second": null
+  },
+  {
+   "text": "How does social VR use over time affect presence?",
+   "gold": [
+    "XR & immersive"
+   ],
+   "opus": "XR & immersive",
+   "second": null
+  },
+  {
+   "text": "Does mixed reality improve remote collaboration?",
+   "gold": [
+    "XR & immersive"
+   ],
+   "opus": "XR & immersive",
+   "second": null
+  },
+  {
+   "text": "Does AI assistance reduce critical thinking?",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "Do AI explanations increase user trust?",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "Do AI writing assistants reduce people's sense of ownership?",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": "Design & creativity"
+  },
+  {
+   "text": "Does anthropomorphism in chatbots increase trust?",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "Do AI coding assistants improve programmer productivity?",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "Does human-AI collaboration improve decision accuracy?",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "Do AI image descriptions help blind screen reader users?",
+   "gold": [
+    "Accessibility & aging"
+   ],
+   "opus": "Accessibility & aging",
+   "second": "AI & agents"
+  },
+  {
+   "text": "Does navigation technology increase independence for blind people?",
+   "gold": [
+    "Accessibility & aging"
+   ],
+   "opus": "Accessibility & aging",
+   "second": null
+  },
+  {
+   "text": "Do older adults trust voice assistants?",
+   "gold": [
+    "Accessibility & aging"
+   ],
+   "opus": "Accessibility & aging",
+   "second": "AI & agents"
+  },
+  {
+   "text": "Do captions improve communication for deaf and hard of hearing people?",
+   "gold": [
+    "Accessibility & aging"
+   ],
+   "opus": "Accessibility & aging",
+   "second": null
+  },
+  {
+   "text": "Does delegating to a robot reduce blind users' sense of control?",
+   "gold": [
+    "Accessibility & aging"
+   ],
+   "opus": "Accessibility & aging",
+   "second": "AI & agents"
+  },
+  {
+   "text": "How does technology affect social isolation in older adults?",
+   "gold": [
+    "Accessibility & aging"
+   ],
+   "opus": "Accessibility & aging",
+   "second": "Health & wellbeing"
+  },
+  {
+   "text": "Do mental health apps reduce stress?",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": null
+  },
+  {
+   "text": "Does self-tracking increase physical activity?",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": null
+  },
+  {
+   "text": "Do conversational agents reduce loneliness?",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "AI & agents",
+   "second": "Health & wellbeing"
+  },
+  {
+   "text": "Does mindfulness technology improve wellbeing?",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": null
+  },
+  {
+   "text": "Does AI decision support improve clinicians' diagnoses?",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": "AI & agents"
+  },
+  {
+   "text": "Does gamification increase adherence to health routines?",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": "Design & creativity"
+  },
+  {
+   "text": "Do AI tutors improve student learning?",
+   "gold": [
+    "Learning & families"
+   ],
+   "opus": "Learning & families",
+   "second": "AI & agents"
+  },
+  {
+   "text": "Does using ChatGPT reduce learning in programming courses?",
+   "gold": [
+    "Learning & families"
+   ],
+   "opus": "Learning & families",
+   "second": "AI & agents"
+  },
+  {
+   "text": "How does parental mediation affect children's screen time?",
+   "gold": [
+    "Learning & families"
+   ],
+   "opus": "Learning & families",
+   "second": null
+  },
+  {
+   "text": "Does AI feedback improve student writing?",
+   "gold": [
+    "Learning & families"
+   ],
+   "opus": "Learning & families",
+   "second": "AI & agents"
+  },
+  {
+   "text": "Do scaffolds increase persistence in intelligent tutoring systems?",
+   "gold": [
+    "Learning & families"
+   ],
+   "opus": "Learning & families",
+   "second": null
+  },
+  {
+   "text": "Does gamified learning increase children's engagement?",
+   "gold": [
+    "Learning & families"
+   ],
+   "opus": "Learning & families",
+   "second": "Design & creativity"
+  },
+  {
+   "text": "Does content moderation reduce online harassment?",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "Do privacy nudges change what people disclose?",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "Does social media use harm wellbeing?",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": "Health & wellbeing"
+  },
+  {
+   "text": "Does algorithmic management reduce gig workers' autonomy?",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "Do dark patterns increase consent to tracking?",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "Do misinformation warning labels reduce sharing?",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "Does haptic feedback improve typing on touchscreens?",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "Does gaze input make target selection faster?",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "Do smart glasses help with everyday tasks?",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": "XR & immersive"
+  },
+  {
+   "text": "Does mid-air gesture input cause arm fatigue?",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "Do wearables increase awareness of one's body?",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": "Health & wellbeing"
+  },
+  {
+   "text": "Do shape-changing interfaces increase engagement?",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "Does generative AI support designers' creativity?",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": "AI & agents"
+  },
+  {
+   "text": "Does AI feedback improve design quality?",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": "AI & agents"
+  },
+  {
+   "text": "Do games increase motivation?",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": null
+  },
+  {
+   "text": "Do visualizations help people understand uncertainty?",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": null
+  },
+  {
+   "text": "Does co-design empower communities?",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": "Society & communities"
+  },
+  {
+   "text": "Does sketching support ideation?",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": null
+  },
+  {
+   "text": "Do faster chatbot responses improve user satisfaction?",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "Do AI assistants improve team problem-solving under time pressure?",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "Does emotional support from virtual assistants improve user experience?",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "How do chatbot conversations affect how people see themselves?",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "Do personalized language models help AAC users communicate?",
+   "gold": [
+    "Accessibility & aging"
+   ],
+   "opus": "Accessibility & aging",
+   "second": "AI & agents"
+  },
+  {
+   "text": "Do subtitles make mobile apps more accessible?",
+   "gold": [
+    "Accessibility & aging"
+   ],
+   "opus": "Accessibility & aging",
+   "second": null
+  },
+  {
+   "text": "Do budgeting apps help autistic adults manage money?",
+   "gold": [
+    "Accessibility & aging"
+   ],
+   "opus": "Accessibility & aging",
+   "second": null
+  },
+  {
+   "text": "Do accessibility guidelines make VR apps more accessible?",
+   "gold": [
+    "Accessibility & aging"
+   ],
+   "opus": "Accessibility & aging",
+   "second": "XR & immersive"
+  },
+  {
+   "text": "How does playing games in groups affect player experience?",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": null
+  },
+  {
+   "text": "Does modding games improve the player experience?",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": null
+  },
+  {
+   "text": "How has generative AI changed artists' creative practice?",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": "AI & agents"
+  },
+  {
+   "text": "Do creativity support tools make people happier?",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": null
+  },
+  {
+   "text": "Does a robot signaling before touching make people feel safer?",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "Do external displays on self-driving cars improve pedestrian safety?",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "How do changing path widths affect cursor movement speed?",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "Do smart home lights work equally well for all household members?",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": "Society & communities"
+  },
+  {
+   "text": "Do video games improve teenagers' wellbeing?",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": "Design & creativity"
+  },
+  {
+   "text": "Do baby tracking apps help new parents?",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Learning & families",
+   "second": "Health & wellbeing"
+  },
+  {
+   "text": "Does AI in healthcare reduce health inequities for Black patients?",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": "AI & agents"
+  },
+  {
+   "text": "Does frequent phone checking increase information overload?",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": "Devices & interaction"
+  },
+  {
+   "text": "Does generative AI reduce teachers' workload in classrooms?",
+   "gold": [
+    "Learning & families"
+   ],
+   "opus": "Learning & families",
+   "second": "AI & agents"
+  },
+  {
+   "text": "Do AI peers that disagree improve student learning?",
+   "gold": [
+    "Learning & families"
+   ],
+   "opus": "Learning & families",
+   "second": "AI & agents"
+  },
+  {
+   "text": "How does losing a companion robot affect children?",
+   "gold": [
+    "Learning & families"
+   ],
+   "opus": "Learning & families",
+   "second": "AI & agents"
+  },
+  {
+   "text": "Do surveys accurately measure students' AI use?",
+   "gold": [
+    "Learning & families"
+   ],
+   "opus": "Learning & families",
+   "second": "AI & agents"
+  },
+  {
+   "text": "How do immigration systems affect refugees' sense of belonging?",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "Do AI companion chatbots harm users' emotional wellbeing?",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "AI & agents",
+   "second": "Health & wellbeing"
+  },
+  {
+   "text": "Do interface tools help everyday users find bias in AI?",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "AI & agents",
+   "second": "Society & communities"
+  },
+  {
+   "text": "Does gamification increase passenger empathy for rideshare drivers?",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": "Design & creativity"
+  },
+  {
+   "text": "Does AR guidance improve learning of assembly tasks?",
+   "gold": [
+    "XR & immersive"
+   ],
+   "opus": "XR & immersive",
+   "second": "Learning & families"
+  },
+  {
+   "text": "Does feeling in control improve attention in VR?",
+   "gold": [
+    "XR & immersive"
+   ],
+   "opus": "XR & immersive",
+   "second": null
+  },
+  {
+   "text": "Do interruption cues help bystanders approach VR users?",
+   "gold": [
+    "XR & immersive"
+   ],
+   "opus": "XR & immersive",
+   "second": null
+  },
+  {
+   "text": "How do interaction techniques affect comparing 360-degree videos?",
+   "gold": [
+    "XR & immersive"
+   ],
+   "opus": "XR & immersive",
+   "second": "Devices & interaction"
+  },
+  {
+   "text": "VR",
+   "gold": [
+    "XR & immersive"
+   ],
+   "opus": "XR & immersive",
+   "second": null
+  },
+  {
+   "text": "AR",
+   "gold": [
+    "XR & immersive"
+   ],
+   "opus": "XR & immersive",
+   "second": null
+  },
+  {
+   "text": "AI",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "LLM",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "LLMs",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "chatbots",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "robots",
+   "gold": [
+    "Devices & interaction",
+    "AI & agents"
+   ],
+   "opus": "Devices & interaction",
+   "second": "AI & agents"
+  },
+  {
+   "text": "haptics",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "accessibility",
+   "gold": [
+    "Accessibility & aging"
+   ],
+   "opus": "Accessibility & aging",
+   "second": null
+  },
+  {
+   "text": "privacy",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "trust",
+   "gold": [
+    "AI & agents",
+    "Society & communities"
+   ],
+   "opus": "AI & agents",
+   "second": "Society & communities"
+  },
+  {
+   "text": "loneliness",
+   "gold": [
+    "Health & wellbeing",
+    "Society & communities"
+   ],
+   "opus": "Health & wellbeing",
+   "second": "Society & communities"
+  },
+  {
+   "text": "wellbeing",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": null
+  },
+  {
+   "text": "creativity",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": null
+  },
+  {
+   "text": "education",
+   "gold": [
+    "Learning & families"
+   ],
+   "opus": "Learning & families",
+   "second": null
+  },
+  {
+   "text": "learning",
+   "gold": [
+    "Learning & families"
+   ],
+   "opus": "Learning & families",
+   "second": null
+  },
+  {
+   "text": "games",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": null
+  },
+  {
+   "text": "gaming",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": null
+  },
+  {
+   "text": "health",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": null
+  },
+  {
+   "text": "sleep",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": null
+  },
+  {
+   "text": "stress",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": null
+  },
+  {
+   "text": "children",
+   "gold": [
+    "Learning & families"
+   ],
+   "opus": "Learning & families",
+   "second": null
+  },
+  {
+   "text": "older adults",
+   "gold": [
+    "Accessibility & aging"
+   ],
+   "opus": "Accessibility & aging",
+   "second": null
+  },
+  {
+   "text": "blind",
+   "gold": [
+    "Accessibility & aging"
+   ],
+   "opus": "Accessibility & aging",
+   "second": null
+  },
+  {
+   "text": "deaf",
+   "gold": [
+    "Accessibility & aging"
+   ],
+   "opus": "Accessibility & aging",
+   "second": null
+  },
+  {
+   "text": "autism",
+   "gold": [
+    "Accessibility & aging"
+   ],
+   "opus": "Accessibility & aging",
+   "second": null
+  },
+  {
+   "text": "visualization",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": null
+  },
+  {
+   "text": "wearables",
+   "gold": [
+    "Devices & interaction",
+    "Health & wellbeing"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "smartwatch",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "fitness",
+   "gold": [
+    "Health & wellbeing",
+    "Devices & interaction"
+   ],
+   "opus": "Health & wellbeing",
+   "second": null
+  },
+  {
+   "text": "social media",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "TikTok",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "misinformation",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "sustainability",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "climate",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "fabrication",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "3D printing",
+   "gold": [
+    "Devices & interaction",
+    "Design & creativity"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "typing",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "gestures",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "gaze",
+   "gold": [
+    "Devices & interaction",
+    "XR & immersive"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "voice assistants",
+   "gold": [
+    "AI & agents",
+    "Devices & interaction"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "speech",
+   "gold": [
+    "Devices & interaction",
+    "AI & agents",
+    "Accessibility & aging"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "music",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": null
+  },
+  {
+   "text": "art",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": null
+  },
+  {
+   "text": "design",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": null
+  },
+  {
+   "text": "writing",
+   "gold": [
+    "Design & creativity",
+    "AI & agents",
+    "Learning & families"
+   ],
+   "opus": "Design & creativity",
+   "second": null
+  },
+  {
+   "text": "programming",
+   "gold": [
+    "Learning & families",
+    "AI & agents"
+   ],
+   "opus": "Learning & families",
+   "second": null
+  },
+  {
+   "text": "security",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "passwords",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "autonomous vehicles",
+   "gold": [
+    "Devices & interaction",
+    "AI & agents",
+    "Society & communities"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "drones",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "smart home",
+   "gold": [
+    "Devices & interaction",
+    "Society & communities"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "mental health",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": null
+  },
+  {
+   "text": "therapy",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": null
+  },
+  {
+   "text": "meditation",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": null
+  },
+  {
+   "text": "mindfulness",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": null
+  },
+  {
+   "text": "empathy",
+   "gold": [
+    "Health & wellbeing",
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "collaboration",
+   "gold": [
+    "Society & communities",
+    "AI & agents"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "remote work",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "crowdsourcing",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "explainability",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "fairness",
+   "gold": [
+    "AI & agents",
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": "AI & agents"
+  },
+  {
+   "text": "bias",
+   "gold": [
+    "AI & agents",
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "ethics",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "gig work",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "dating",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "parenting",
+   "gold": [
+    "Learning & families"
+   ],
+   "opus": "Learning & families",
+   "second": null
+  },
+  {
+   "text": "emotions",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": null
+  },
+  {
+   "text": "agents",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "conversational agents",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "eye tracking",
+   "gold": [
+    "Devices & interaction",
+    "XR & immersive"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "virtual reality",
+   "gold": [
+    "XR & immersive"
+   ],
+   "opus": "XR & immersive",
+   "second": null
+  },
+  {
+   "text": "explainable AI",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "persuasive technology",
+   "gold": [
+    "Health & wellbeing",
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": "Health & wellbeing"
+  },
+  {
+   "text": "online harassment",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "sign language",
+   "gold": [
+    "Accessibility & aging"
+   ],
+   "opus": "Accessibility & aging",
+   "second": null
+  },
+  {
+   "text": "data visualization",
+   "gold": [
+    "Design & creativity"
+   ],
+   "opus": "Design & creativity",
+   "second": null
+  },
+  {
+   "text": "museums",
+   "gold": [
+    "Design & creativity",
+    "XR & immersive",
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": "Design & creativity"
+  },
+  {
+   "text": "elderly care",
+   "gold": [
+    "Accessibility & aging",
+    "Health & wellbeing"
+   ],
+   "opus": "Accessibility & aging",
+   "second": "Health & wellbeing"
+  },
+  {
+   "text": "agriculture",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "wearable sensors",
+   "gold": [
+    "Devices & interaction",
+    "Health & wellbeing"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "public displays",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "notifications",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "smart glasses",
+   "gold": [
+    "Devices & interaction",
+    "XR & immersive"
+   ],
+   "opus": "Devices & interaction",
+   "second": "XR & immersive"
+  },
+  {
+   "text": "telepresence",
+   "gold": [
+    "XR & immersive",
+    "Society & communities"
+   ],
+   "opus": "XR & immersive",
+   "second": null
+  },
+  {
+   "text": "brain-computer interface",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "sensemaking",
+   "gold": [
+    "Design & creativity",
+    "AI & agents"
+   ],
+   "opus": "Design & creativity",
+   "second": null
+  },
+  {
+   "text": "citizen science",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "co-design",
+   "gold": [
+    "Design & creativity",
+    "Society & communities"
+   ],
+   "opus": "Design & creativity",
+   "second": null
+  },
+  {
+   "text": "journaling",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": null
+  },
+  {
+   "text": "body image",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": "Society & communities"
+  },
+  {
+   "text": "self-tracking",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": null
+  },
+  {
+   "text": "serious games",
+   "gold": [
+    "Design & creativity",
+    "Learning & families",
+    "Health & wellbeing"
+   ],
+   "opus": "Design & creativity",
+   "second": "Learning & families"
+  },
+  {
+   "text": "e-textiles",
+   "gold": [
+    "Devices & interaction"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "privacy policies",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "generative AI",
+   "gold": [
+    "AI & agents"
+   ],
+   "opus": "AI & agents",
+   "second": null
+  },
+  {
+   "text": "content moderation",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  },
+  {
+   "text": "pedestrians",
+   "gold": [
+    "Devices & interaction",
+    "Society & communities",
+    "AI & agents"
+   ],
+   "opus": "Devices & interaction",
+   "second": null
+  },
+  {
+   "text": "chronic pain",
+   "gold": [
+    "Health & wellbeing"
+   ],
+   "opus": "Health & wellbeing",
+   "second": null
+  },
+  {
+   "text": "sustainability in HCI",
+   "gold": [
+    "Society & communities"
+   ],
+   "opus": "Society & communities",
+   "second": null
+  }
+ ]
+}

@@ -1170,5 +1170,133 @@
    "question": "What is the best pizza in Barcelona?",
    "when": "week"
   }
+ },
+ {
+  "id": "arc_rings_question",
+  "input": {
+   "screen": "arc",
+   "question": "Do AI explanations increase user trust?",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "arc_rings_cost",
+  "input": {
+   "screen": "arc",
+   "question": "Does self-tracking increase physical activity?",
+   "days": [
+    "tue",
+    "wed"
+   ],
+   "view": "rings"
+  }
+ },
+ {
+  "id": "arc_rings_written_q",
+  "input": {
+   "screen": "arc",
+   "question": "Do external displays on self-driving cars improve pedestrian safety?",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "arc_rings_word",
+  "input": {
+   "screen": "arc",
+   "question": "loneliness",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "arc_rings_small",
+  "input": {
+   "screen": "arc",
+   "question": "Does VR fidelity raise presence?",
+   "days": [
+    "tue"
+   ],
+   "size": 5,
+   "view": "rings"
+  }
+ },
+ {
+  "id": "arc_rings_people_cost",
+  "input": {
+   "screen": "arc",
+   "question": "Do smart glasses help blind people navigate?",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "arc_rings_word_shared",
+  "input": {
+   "screen": "arc",
+   "question": "dating",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "arc_rings_reads",
+  "input": {
+   "screen": "arc",
+   "question": "Do robots make older adults less lonely?",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "arc_rings_abbrev",
+  "input": {
+   "screen": "arc",
+   "question": "accessibility",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "topic_word",
+  "input": {
+   "screen": "topic",
+   "text": "AI explanations",
+   "when": "week"
+  }
+ },
+ {
+  "id": "topic_small",
+  "input": {
+   "screen": "topic",
+   "text": "loneliness",
+   "when": "week"
+  }
+ },
+ {
+  "id": "topic_day",
+  "input": {
+   "screen": "topic",
+   "text": "accessibility",
+   "days": [
+    "tue"
+   ]
+  }
+ },
+ {
+  "id": "topic_offtopic",
+  "input": {
+   "screen": "topic",
+   "text": "quantization",
+   "when": "week"
+  }
+ },
+ {
+  "id": "ask_title_hits",
+  "input": {
+   "screen": "ask",
+   "text": "explanations"
+  }
  }
 ]

@@ -1,0 +1,18 @@
+You are sorting CHI 2026 programme items (papers, posters, demos, workshops) into research tribes for a conference app. Work only with files; do not run network requests.
+
+Read the tribe definitions and the sorting rule in /home3/lwj31558/code/chi2027/data/processed/tribes_v2.json.
+
+For EACH input batch file you are given (a JSON array of items with id, type, title, sessions, abstract), write one output file with the same batch name into /home3/lwj31558/code/chi2027/data/processed/library_raw/ (for example library_in/b07.json -> library_raw/b07.json). The output is a JSON array with exactly one object per input item, in the same order:
+
+{"id": <same id>, "keywords": ["3 to 6 short author-style keywords, lower case"], "main": "<tribe id>", "sub": "<tribe id or null>", "evidence": "<one plain sentence: why this tribe, naming what in the session name, keywords or abstract decides it>", "quote": "<a short phrase copied word for word from the abstract that supports the main tribe, or empty if there is no abstract>"}
+
+Rules:
+- Read the whole abstract before deciding. Session names are evidence too, but generic poster or demo sessions were already removed.
+- Domain first: the main tribe is the area whose people and problems the item serves. An AI tutor goes to learning, an AI tool for clinicians to health, AI co-writing to creativity, a VR tool for blind users to access, each with "ai" or "xr" as sub only if that part is substantial. "ai" is main only when the AI system or how people interact with it is itself the subject.
+- "sub" must differ from "main". Use null when the item clearly belongs to one tribe only. Do not add a sub just to fill it.
+- Tribe ids must be exactly one of: ai, safety, society, critical, health, access, learning, creativity, xr, senses, devices, data.
+- "quote" must be an exact substring of the abstract (keep it under 15 words).
+- Keep "evidence" under 30 words, specific to the item (no generic phrases like "the paper discusses").
+- Output valid JSON only in the file (no comments). Check that the number of output objects equals the number of input items.
+
+When all your files are written, reply with one line per file: the file name and the count of items written.

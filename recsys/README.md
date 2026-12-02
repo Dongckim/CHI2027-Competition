@@ -52,7 +52,7 @@ node web/cli.mjs arc '{"screen": "start"}'          # 패키지를 푼 폴더에
 | `src/config.py` | 경로·모델 이름 공통 설정 |
 | `scripts/` | 데이터·모델 만들기(`gen_*` LLM 생성, `train_*` 학습, `build_*` 조립, `eval_*` 평가, `package_model.py` 패키지). `.slurm`은 GPU 노드용 |
 | `tests/` | 케이스와 실행기. Python 케이스 검사와 Python↔JavaScript 일치 검사 |
-| `docs/` | `angle_model.md`(앵글 엔진 설명과 평가), `arc_api.md`(화면별 API), `ondevice_eval.md`(폰 인코더), `training_report.md`(학습) |
+| `docs/` | `angle_model.md`(앵글 엔진 설명과 평가), `arc_api.md`(화면별 API), `v7_engine.md`(v7 화면별 엔진 호출), `rings.md`(Answers·Angles·Wildcards 링과 플레이리스트 mix), `ondevice_eval.md`(폰 인코더), `training_report.md`(학습) |
 
 ### 데이터 다시 만들기
 모든 명령은 이 폴더(`recsys/`)에서 실행한다. `data/`, `models/`, `dist/`는 git에 없다. GPU 단계는 SLURM `sbatch`이고, GPU 한 장이면 `.slurm` 안의 `python …` 줄을 직접 돌려도 된다.

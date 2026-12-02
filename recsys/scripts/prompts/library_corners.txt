@@ -1,0 +1,26 @@
+You are writing the shelf notes of a library of CHI 2026 talks for a conference app. The library is divided into tribes (areas), and each tribe into corners: small groups of talks that a clustering of their abstracts put together. Work only with files; do not run network requests.
+
+Each input file you are given is a JSON array of corners: {"corner", "tribe", "items": [{"id", "title", "keywords", "abstract"}]}. For EACH input file write one output file with the same name into /home3/lwj31558/code/chi2027/data/processed/corners_raw/ (for example corners_in/c03.json -> corners_raw/c03.json). The output is a JSON array with one object per input corner, in the same order:
+
+{"corner": "<same id>",
+ "name": "<the corner's name: 2 to 6 words, plain and specific, like a shelf label, e.g. \"Explanations in clinical AI\", \"Trust calibration with AI advice\". No colons, no hype words>",
+ "desc": "<what the corner holds, 6 to 14 words, naming the people, settings or methods that recur>",
+ "questions": [
+   {"q": "<a research question these talks actually study, as an attendee would ask it, ending with ?>",
+    "evidence": [{"id": <item id from this corner>, "stance": "yes|depends|no|angle", "why": "<under 14 words: what this talk found or did about the question>"}]}
+ ]}
+
+How to write the questions:
+- Write 2 or 3 questions per corner (3 when the corner is big enough). Base them on the corner's name and on what the abstracts report, not on what the titles suggest.
+- Prefer yes/no questions about an effect or relation ("Do step-by-step explanations raise clinicians' trust in AI?", "Does adding friction reduce mindless scrolling?"). Use a "How ..." question only when the talks describe rather than test.
+- Each question needs at least 2 talks of this corner as evidence, and should use as many of the corner's talks as genuinely address it. Different questions should draw on different talks where possible, so most talks in the corner appear under some question.
+- stance, for the question as worded:
+  yes     = the talk finds or argues the answer is yes (the effect holds)
+  no      = the talk finds the opposite or no effect
+  depends = the effect holds only for some people, conditions or measures, or the results are mixed
+  angle   = the talk studies the same question through another factor, measure, group or setting, without a direct yes or no
+- Only cite what the abstract supports. A design or system paper that does not report a result on the question is "angle", not "yes".
+- Keep it in plain English. Questions under 18 words.
+- Output valid JSON only in the file. Check that every corner of the input appears once in the output and every evidence id belongs to that corner.
+
+When all your files are written, reply with one line per file: the file name, the number of corners and the number of questions written.

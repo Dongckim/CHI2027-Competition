@@ -349,6 +349,16 @@ Python·JavaScript 일치 271/271, Arc 80/80, 검색 42/42, 실시간 feed 2/2, 
 
 Python·JavaScript 일치 271/271, Arc 80/80, 검색 42/42, 실시간 feed 2/2, 앵글 44/45.
 
+## 고리(Rings): Answers · Angles · Wildcards (11/29)
+
+관계(Support · Reframe · Challenge) 대신 질문에서의 거리로 Arc를 보여 주는 보기를 더했다(넷플릭스의 "Top picks → Because you watched → Something different"). 판정은 그대로 두고 그 위에 고리를 얹었다. Answers는 Support와 Challenge(태그 agrees · try it · disagrees · no effect · with limits), Angles는 다른 요인·결과·사람의 Reframe, Wildcards는 같은 주제지만 질문에 대한 결과가 없는 발표와, 질문의 말을 공유하는 다른 종족의 발표 1~2개다(태그 same subject · new lens). 정답 라벨이 무관이라고 한 정류장의 비율이 Answers 3%(38개 중 1), Angles 12%(289개 중 34), Wildcards 29%(107개 중 31)로 안쪽에서 바깥으로 늘어서, 거리 순서가 데이터와 맞는다.
+
+모든 정류장은 확인할 수 있는 것만으로 근거를 준다: 한 줄 판정(headline), 발표가 찾은 것(because, 결과 card의 한 문장), 질문과 맞물린 부분(match: "The question asks about X and Y; it tested A and B", Angles는 같은 점 · 다른 점), 그리고 초록 원문 문장과 밑줄(quote). Wildcards는 질문의 요인·결과 단어 중 초록에도 있는 말과, 다른 종족에서 어떤 종류의 연구로 다루는지를 쓴다("It shares “pedestrians” and “safety” with your question, but comes at it from XR & immersive, as a study.").
+
+기본 보기는 그대로이고 `"view": "rings"`일 때만 고리 기준(Answers 최대 3, Wildcards 최대 2, 나머지 Angles)으로 고르고 `rings` 묶음을 돌려준다. 고리 필드는 어느 보기에서나 모든 정류장에 붙는다. 새 파일은 없고, JavaScript Arc 시간은 중앙값 0.26초에서 0.28초, p90 0.38초에서 0.50초다. API는 docs/rings.md.
+
+Python·JavaScript 일치 276/276(고리 보기 5개 추가), Arc 80/80, 검색 42/42, 실시간 feed 2/2, 앵글 45/46.
+
 ## 다시 만들기
 
 ```bash
@@ -369,3 +379,220 @@ python tests/run_angle_cases.py                        # 43개 사례
 python tests/run_feed_cases.py                         # 실시간 피드: 발표가 빠지고 끼고 순서가 바뀌어도 (Python, JS)
 python tests/web_reference.py && node tests/run_web_parity.mjs   # JavaScript가 Python과 같은지 (271개)
 ```
+
+## 11/29 Playlist mixes for the team prototype
+
+The team's prototype (Spotify skeleton) draws four mixes: Agrees, It depends, New angle and Wildcard. Ring view now returns them. They are the three rings, with Answers split into what agrees (agrees, try it) and what sets a limit (disagrees, no effect, with limits). Each mix has a name made from the question, its stops, and up to 4 pool talks to add. Each row has a short `why` and a verbatim quote `q`. See `docs/rings.md`, section "Playlist screen". Python and JavaScript match on all 276 parity cases. Ring view costs about 0.02 s more at the median.
+
+## 11/30 Ring accuracy, and a naming pass that did not help
+
+**Ring accuracy against the gold labels.** Gold Support and Challenge count as Answers, gold Reframe as Angles, gold off-topic as off the map.
+
+| | dev (48 questions) | holdout (32 questions) |
+|---|---|---|
+| ring accuracy | 0.54 | 0.52 |
+| counting Same subject in Wildcards as right | 0.68 | 0.63 |
+| Answers recall | 0.24 | 0.24 |
+| Answers precision | 0.54 | 0.64 |
+| Angles precision | 0.79 | 0.69 |
+
+The gold has no Same subject class: a talk on the subject without a result on the question was labelled a Reframe. The 150 gold Reframes the engine puts in Wildcards are therefore not real errors, which is why the second row is given.
+
+**Where the misses come from.** The weakest point is Answers recall. Of 92 gold Supports and Challenges, 69 are missed.
+
+| Why the talk is missed | Talks |
+|---|---|
+| Would be found if one side's name matched (X 16, Y 17) | 33 |
+| Would be found only if both names matched | 8 |
+| An aim or a qualitative account, not a result | 17 |
+| A question that is not a relation | 10 |
+| No result card | 1 |
+
+The first two rows come from an oracle that sets the side's match to 1.
+
+The missing links are kinds and construct families:
+- "AR chatbot" as a mental health app
+- "family-resembling avatar" as a conversational agent
+- "self-efficacy" as motivation
+- "throughput" as target selection
+
+Cheap changes find none of them:
+- lowering MATCH from 0.70 to 0.50 flips 5 pairs or fewer, mostly wrong;
+- the search rank, the best signal for off-topic Angles (AUC 0.64 to 0.69), is already 40% of a stop's score.
+
+**The naming pass (`scripts/gen_kinds.py`).** For each card phrase, the fine-tuned teacher proposed terms from a fixed list. The list held 11,482 short terms that the offline passes had already written in question words. Qwen3-14B then chose which term the phrase is an example of, with "none of these" as a choice. Earlier ways of asking failed in three ways:
+- picking freely: it took two terms for every phrase;
+- yes or no per pair: it said yes to nearly all;
+- picking one letter against the others: it can decline, so this way was kept.
+
+The choices were added as one-step-broader names. They were tested at KIND_P 0.6, 0.8 and 0.95, plus a second set limited to 518 broad terms ("motivation", "wellbeing", "performance").
+
+| | dev Support recall | holdout Support recall |
+|---|---|---|
+| Before | 0.263 | 0.192 |
+| With the naming pass | 0.281 (one more Support) | 0.192 |
+
+Why it did not help:
+- the right term is often not among the candidates ("AR chatbot" got "agency", "chatbots");
+- when it is, the card behind it is often an aim, not a result ("coding agents" got "ai coding assistants", but its productivity card is an aim).
+
+`build_angles.py` leaves the names out unless `CHI_KINDS=1`. The data and the package are unchanged (2026-11-26b data, identical files).
+
+## 12/1 Reasons that read well, and costs for the people asked about
+
+I checked the ring view on 20 research questions and 25 typed words (642 stops in all). The structure was already sound: every stop had a ring, a tag, a mix and a reason, and every quote was the abstract's own words. Six things were fixed:
+
+- **Costs for the people asked about.** "Do smart glasses help blind people navigate?" put a battery cost of a privacy tool (VisGuardian) under Answers. When a question names its people or setting, a cost Challenge now comes only from a talk about them.
+- **Card names as the abstract writes them.** The match line, the short why and the Reframe line now say "Misty Forest", "VisGuardian" and "Urdu", not "misty forest" and "visguardian". A capital that only marks the start of a sentence is dropped ("Social robots" becomes "social robots").
+- **The fallback sentence.** 8% of reasons have no card summary. They now read "Looks at the effect of X on Y." instead of "Looks at what LLM-based agents does to …". A cut-off phrase ("interaction with", "four conditions: face-to-face", "``social wayfinding") is left out, and the line falls back to the plain lead.
+- **Shared words.** Words are joined into one phrase only when the question says them together: "older adults" yes, "AI romantic" (across X "generative AI" and Y "romantic rejection") no. A word capitalised at the start of a sentence is shown in lower case ("thinking"); "AI" and "VR" stay as they are.
+- **Wildcard quotes.** The sentence no longer ends at "i.e.", "e.g.", "et al." or "vs.". The card quotes never had this problem (0 of 14,666).
+
+The gold scores are unchanged. Python and JavaScript match on all 280 parity cases, 4 of them new. `run_angle_cases.py` gives 46/47, with the new case "reasons" passing; the one failure is the known Tuesday sleep Arc. Still open: typed words are sometimes narrowed into odd questions ("sleep" became "Do haptic feedback patterns improve sleep quality through tactile signal recognition?").
+
+## 12/1 The tribe of what is typed: a model trained on CHI-grounded data
+
+**Data (`scripts/gen_tribe_data.py`).** For every CHI 2026 talk with an abstract (2,775 talks), Qwen3-14B wrote what an attendee would type to find it: four research questions in plain words (from broad to specific) and four short search terms. The LLM labelled each of them on its own with its tribe, and a second tribe when it sits between two. The talk's own tribe was not shown, so "physiological responses" from a robot talk is labelled Health. That made 22,198 items. After removing duplicates and every item that is exactly an evaluation question or word (1,816, such as "AI" and "privacy"), 16,006 remain. None was within cosine 0.92 of an evaluation question.
+
+**Model (`scripts/train_tribe.py`).** A multinomial logistic regression over 160 features the phone already has:
+- the 128-dim vector of the typed text
+- the tribes of the first 20 talks found
+- the words' naive Bayes
+- the keyword rules
+- a tribe named outright
+
+The phone adds the model's probability to the old vote-plus-naive-Bayes score (TRIBE_BLEND = 1.0). The blend weight was chosen on the 48 dev questions and the 70 words used before. A tribe named outright ("AI", "VR") still wins. The second tribe is returned as `tribe.also` when its score is at least half the first's.
+
+| | before (11/27) | now |
+|---|---|---|
+| 80 questions, first tribe right | 70 | 72 |
+| 100 words, best fit | 86 | 87 |
+| 100 words, acceptable | 94 | 96 |
+| 80 questions, right tribe in the first two | 76 | 78 |
+| 100 words, best fit in the first two | 95 | 97 |
+
+**What did not help.** Cross-validated accuracy on the LLM labels is only 0.66 at any regularisation, because many items sit between two tribes. Two variants were no better on the unseen sets:
+- The model alone, without the blend: 67 of 80 questions. It labels "How can we design …" questions as Design.
+- Adding weak data (the synthetic search queries and written questions, labelled with their talk's tribe): it ties the old method on the held-out 32 questions and 30 new words.
+
+**Limits.** The gains are small against sets this size: two questions and two words. Most remaining misses are questions between two tribes, where the gold label is itself one writer's choice ("Does social media use harm wellbeing?", gold Society, model Health). The second tribe covers them: in the first two, 78 of 80 questions and 97 of 100 words.
+
+**Cost on the phone.** One file, `tribe_model.json`, of 12.5 KB; the zip stays 28.7 MB. A tribe costs 1,288 multiply-adds, plus one extra encoder pass when a typed word is narrowed. Arc time in the JavaScript engine is unchanged within noise (median 0.05 s default, 0.07 s ring view, warm). Python and JavaScript match on all 280 parity cases. `run_angle_cases.py` gives 47/48, with the new case "tribe model" passing. The case "Do AI tools reduce critical thinking?" is now Learning, with AI second (margin 0.008), so that test accepts the second tribe.
+
+**Against an LLM asked directly (12/2, `scripts/compare_tribe_llm.py`, `docs/tribe_llm_compare.json`).** Qwen3-14B, the model that wrote the training data, was given the eight tribe definitions and asked for the area and a second one.
+
+| | phone model (12.5 KB) | Qwen3-14B (28 GB) |
+|---|---|---|
+| 80 questions, first right | **72** | 65 |
+| 80 questions, right in the first two | **78** | 73 |
+| 100 words, best fit | **87** | 86 |
+| 100 words, acceptable | 96 | **98** |
+| 100 words, best fit in the first two | **97** | 90 |
+| time per item | 3.6 ms on a CPU, on the phone | 0.1 s on a server GPU, batched |
+
+The LLM reads the definitions but not how CHI groups its talks. It puts games and play under Learning & families (8 of its 15 question misses), where the CHI talks on them sit in Design & creativity. The phone model takes that from the talks' vote.
+
+**And Claude Opus 5.5 (12/2, `docs/tribe_opus_compare.json`).** A fresh agent that had not seen the answers was given the same definitions and the 180 items in shuffled order.
+
+| | phone model | Qwen3-14B | Opus 5.5 |
+|---|---|---|---|
+| 80 questions, first right | 72 | 65 | **76** |
+| 80 questions, right in the first two | 78 | 73 | **79** |
+| 100 words, best fit | 87 | 86 | **95** |
+| 100 words, acceptable | 96 | 98 | **100** |
+
+Opus's four misses are all questions between two tribes ("Do conversational agents reduce loneliness?": AI, Health second). This comparison favours Opus. The gold labels were written by Claude: the 80 questions were written per tribe by a Claude agent, and the 100 words were labelled in a Claude session. Opus shares that judgement. Opus would also run on a server through an API, so every typed text would leave the phone.
+
+## 12/2 The tribe model trained on data written by Claude Opus 5.5
+
+**Data.** The same task as `gen_tribe_data.py` (4 questions and 4 search terms for every talk, each with its tribe and a second one), written instead by Claude Opus 5.5 agents. Each of the 47 agents took about 60 talks (`data/processed/tribe_opus_in/`). It read only its input file and the instructions, and ran no code. `scripts/check_tribe_opus.py` checked every batch and converted it:
+- 2,775 talks, 11,097 questions and 11,100 terms; 3 items were dropped
+- also each talk's own tribe, kept for a later paper-classification model
+
+After removing duplicates and evaluation items, 15,619 items remain. About 3.9 million tokens and 30 minutes of agent time; training took about 20 minutes on a CPU node.
+
+The labels are steadier than Qwen3-14B's: cross-validated accuracy on their own labels is 0.73 against 0.66. Opus does not put "How can we design …" questions under Design.
+
+**Choice.** The model and the blend weight were chosen by the 48 dev questions and the 70 words used before. The Opus-data model alone (TRIBE_BLEND = 0) scored 109 there, the best so far; the Qwen-data blend of 12/1 scored 108.
+
+| | before 12/1 | Qwen-data model (12/1) | **Opus-data model (now)** | Qwen3-14B asked directly | Opus 5.5 asked directly |
+|---|---|---|---|---|---|
+| 80 questions, first right | 70 | **72** | 69 | 65 | 76 |
+| 80 questions, right in the first two | 76 | **78** | 77 | 73 | 79 |
+| 100 words, best fit | 86 | 87 | **92** | 86 | 95 |
+| 100 words, acceptable | 94 | 96 | **97** | 98 | 100 |
+| 100 words, best fit in the first two | 95 | 97 | **99** | 90 | 98 |
+| held-out 32 questions + 30 new words, first right | 50 | 51 | **52** | | |
+| size on the phone | 0 | 12.5 KB | 12.5 KB | 28 GB, server | API |
+
+The Opus-data model is 5 better on words and 3 worse on questions than the Qwen-data model. On what neither choice saw it is one better, so the two are close; it was taken by the rule fixed beforehand (the dev score). It closes most of the gap to Opus on words (92 against 95 best fit, 99 against 98 in the first two). On questions Opus asked directly stays ahead: 76 against 69.
+
+As before, the gold labels were written by Claude. Training on Opus labels moves the model toward the labeller's own judgement, so these numbers favour it and Opus; a set labelled by people is needed to say more.
+
+The engine, the size and the speed are unchanged: Python and JavaScript match on all 280 cases, `run_angle_cases.py` gives 47/48 (the known Tuesday sleep Arc), and Arc median is 0.05 s default and 0.07 s ring view. The 12/1 Qwen-data model is kept as `data/processed/tribe_model_qwen.json`.
+
+## 12/2 Topic themes written by Opus, It depends, a fuller day Arc; two tries that did not help
+
+**Topic themes (v7 topic screen).** Claude Opus 5.5 agents read, for 1,560 words and topics an attendee may type, the first 18 talks the phone's search finds (`scripts/build_topic_todo.py`). For each, they grouped the talks that are really about it into 2 to 3 named themes and wrote questions. 189 stray words were skipped ("correct", "helpful"); 1,371 have themes. The topic screen now uses these themes and falls back to the named sub-clusters only for words without them, and then only with talks that use the topic's words. Examples:
+- "AI explanations": "Explanations for older adults and patients", "Compliance, reliance and judgment", "Building better explanation methods" (before: "Interactive Data Narratives")
+- "caregivers": "Emotional support for caregivers", "Sharing the work of caregiving", "Caring for children's health"
+- "sleep": "Devices that improve sleep", "Sleep tracking and diaries", "Drowsiness and fatigue detection"
+
+The data is `topic_themes.json` (627 KB, 0.2 MB in the zip), made by `scripts/build_topic_themes.py`. The Opus pass took 32 agents and about 5 million tokens.
+
+**It depends.** A Support whose talk also reports a result the other way or no effect (its caveat) now goes to the It depends mix. The row line reads "Yes, but not for X." when the other result is about something else, else "Yes in one result here, not in another." Arcs of the 80 evaluation questions with an It depends stop: 8 to 11.
+
+**A fuller Arc on chosen days.** "How do people track their sleep?" on Tuesday had 6 stops, for two reasons:
+- The topic's own first talks that fill a topic Arc were taken from all days; now they come from the chosen days.
+- A quota no talk of its group could fill (a lone Support on another day) stayed empty; now the next talks that fit the day take it.
+
+`run_angle_cases.py` is now 49/49 for the first time since 11/22.
+
+**Tried, not kept:**
+- *Opus-written narrowing questions.* The same Opus pass wrote 5 questions per word, and `build_narrow.py` kept those with a Support (2,320 words, 4,961 questions). A blind judge (an Opus agent that did not know which was which) compared the first suggestion for 100 words. Of the 31 that changed, it preferred the old Qwen question 20 times and the new one 11 times. The new questions name a system too often ("Does PrivWeb increase …"). The old `narrow.json` stays; the rejected one is kept as `narrow_opus_rejected.json`.
+- *A question head for Answers recall.* A 128 x 128 map on question vectors was trained on (attendee question, nearest written question) pairs from the same talk, used only where a typed question meets the questions a result answers. Held-out recall@1 went from 0.403 to 0.39, no gain (`scripts/train_qhead.py`). The real fix, retraining the phone's encoder on question pairs, changes every vector and is left for after the submission.
+
+Python and JavaScript match on all 285 parity cases. Gold scores are unchanged. Topic screen: 0.24 s median in JavaScript.
+
+**Encoder retrained on questions (12/2, not deployed).** The phone's static encoder was distilled again from the teacher. This time 61,732 question texts were added: questions that results answer, questions attendees would type, and search terms (`CHI_LIGHT_EXTRA` in `scripts/train_light.py`). The 80 evaluation questions were left out.
+
+Search on held-out papers improved:
+
+| | before | after |
+|---|---|---|
+| hybrid R@1 | 0.733 | 0.744 |
+| hybrid R@8 | 0.944 | 0.944 |
+| dense R@1 | 0.465 | 0.528 |
+| dense R@8 | 0.821 | 0.847 |
+
+The Arc engine, with every phrase vector re-encoded, did not gain:
+
+| | before | after |
+|---|---|---|
+| Support recall, dev | 0.263 | 0.246 |
+| Support recall, holdout | 0.192 | 0.231 |
+| holdout on-map precision / recall | 0.684 / 0.776 | 0.674 / 0.757 |
+| holdout Reframe recall | 0.745 | 0.715 |
+
+Re-tuning the cosine bars on the dev half did not change this.
+
+In counts, the Supports found are the same in total: dev went from 15 to 14 of 57, and holdout from 5 to 6 of 26. The phone keeps the old encoder. The new one is kept in `models/student_light_questions/`, with the numbers in `docs/light_report_questions.json`. Distilling to the teacher does not teach the encoder that two different wordings ask the same thing. That needs contrastive training on question pairs, which is the next try.
+
+**Encoder with question pairs (12/2, not deployed).** The same retraining was run again, now also pulling together 47,245 pairs of questions that ask about the same result (the questions one result card answers, from narrow to broad). It used an in-batch contrastive loss with weight 0.5 (`CHI_LIGHT_PAIRS`). Pairs from held-out papers were left out of the split run.
+
+Search held: hybrid R@1 0.744 and R@8 0.941 (before 0.733 / 0.944); dense R@1 0.540 (before 0.465).
+
+The Arc engine moved a little up on the 48 dev questions and a little down on the 32 held-out ones:
+
+| | old encoder | with question pairs |
+|---|---|---|
+| dev: accuracy | 0.679 | 0.690 |
+| dev: Support precision / recall | 0.682 / 0.263 | 0.700 / 0.246 |
+| dev: on-map precision / recall | 0.870 / 0.827 | 0.875 / 0.837 |
+| holdout: accuracy | 0.627 | 0.613 |
+| holdout: Support precision / recall | 0.556 / 0.192 | 0.545 / 0.231 |
+| holdout: on-map precision / recall | 0.684 / 0.776 | 0.677 / 0.757 |
+
+The Supports found are again the same in total: dev 14 of 57 and holdout 6 of 26, against 15 and 5. The phone keeps the old encoder; the new one is in `models/student_light_pairs/`.
+
+Two retrainings moved the matching very little. The missed Supports, then, are not mainly an encoder problem. Most are kinds the cards do not name, or aims rather than results (see 11/30).

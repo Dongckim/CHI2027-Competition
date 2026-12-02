@@ -46,6 +46,8 @@ const ENGLISH_ONLY = { en: "ARC reads English questions for now.", ko: "지금�
 const ACRONYMS = "vr ar xr mr ai llm ui ux hci bci eeg ecg emg gpt vlm nlp iot adhd asd lgbtq hmd gui cscw ml 2d 3d";
 const ACRONYM_RE = new RegExp(`\\b(${ACRONYMS.split(" ").join("|")})(s?)\\b`, "g");
 export const show = (s) => s.replace(ACRONYM_RE, (m, a, z) => a.toUpperCase() + z);
+// the library's tribe shapes as a sentence says them ("Look for the half circle.")
+const SHAPE_WORD = { down: "upside-down triangle", half: "half circle" };
 const COLOR_NAME = { "#9B6BFF": "purple", "#4C7DFF": "blue", "#2FBF71": "green", "#FF6B6B": "coral",
   "#FFC234": "yellow", "#FF7AC6": "pink", "#19C3D6": "teal", "#E6E6E6": "white" };
 const CHIPS_K = 3;
@@ -61,6 +63,47 @@ const WORSE = 1;
 const BETTER = 0;
 const AFFECTS = 2;    // angles.json "cq" lean of a "How does X affect Y?" question
 // the why line: what the angle means for the asker, then the card's finding (LLM, offline)
+// Rings (11/29): the same verdicts, shown by how far a talk is from the question, inner to outer.
+// Each talk on a ring says why, in words the person can check against the abstract.
+const RINGS = [["answers", "Answers", "studies your question"], ["angles", "Angles", "same topic, different lens"],
+               ["wildcards", "Wildcards", "worth a look anyway"]];
+// the team's playlist screen (11/29 prototype): four mixes on the three rings, Answers split into
+// what agrees and what depends; each talk with a tag, one short why and one quote
+const MIXES = [["agree", "answers", "Agrees", "Agrees with your question"],
+               ["depends", "answers", "It depends", "It depends: conditions and limits"],
+               ["angle", "angles", "New angle", "Same topic, new angle"],
+               ["wild", "wildcards", "Wildcard", "Worth a look anyway"]];
+const MIX_EMPTY = { agree: "No talk tests your question and agrees.",
+                    depends: "No talk found a limit or the opposite.", angle: null, wild: null };
+const MIX_WORDS = 4;  // a phrase longer than this stays out of the short why
+// a card phrase cut off mid-thought ("interaction with", "four conditions: face-to-face") is
+// left out of a sentence the person reads
+const ABBR_RE = /\b(?:e\.g|i\.e|et al|vs|cf|approx|fig|eq)\.$/i;
+// v7 topic mode (12/2): a typed word opens as themes, the named sub-clusters of its first talks
+const TOPIC_POOL = 48, TOPIC_THEMES = 3, TOPIC_MIX = 3, TOPIC_MORE = 3, TOPIC_WILD = 3, TOPIC_WILD_FROM = 120;
+// the answer card of a question's mixes (v7): a count, not a verdict
+const ANSWER_NOTE = (n) => `A count of the ${n} talks ARC picked, not a verdict. Read them before you quote it.`;
+const CUT_END = new Set(["with", "of", "to", "for", "in", "on", "and", "or", "the", "a", "an", "by", "from", "at", "as", "than"]);
+// Python's str.isupper / str.islower on a piece of text
+const pyUpper = (t) => t.toUpperCase() === t && t.toLowerCase() !== t;
+const pyLower = (t) => t.toLowerCase() === t && t.toUpperCase() !== t;
+const MIX_POOL = 4;   // talks a mix keeps beyond its stops, to add
+const RING_EMPTY = { answers: "No talk tests your question head on. The closest ones are under Angles.", angles: null, wildcards: null };
+const RING_TAG = { "support|evidence": "agrees", "support|try": "try_it", "challenge|opposite": "disagrees",
+                   "challenge|null": "no_effect", "challenge|only_when": "with_limits", "challenge|cost": "with_limits",
+                   "reframe|factor": "other_factor", "reframe|measure": "other_outcome", "reframe|people": "other_people",
+                   "reframe|related": "same_subject" };
+const TAG_LABEL = { agrees: "agrees", try_it: "try it", disagrees: "disagrees", no_effect: "no effect", with_limits: "with limits",
+                    other_factor: "other factor", other_outcome: "other outcome", other_people: "other people",
+                    same_subject: "same subject", new_lens: "new lens", your_pick: "your pick" };
+const RING_HEADLINE = { "support|evidence": "Agrees with your question", "support|try": "Something you can try for your question",
+                        "challenge|opposite": "Found the opposite of your question", "challenge|null": "Found no clear effect",
+                        "challenge|only_when": "Holds only in some conditions", "challenge|cost": "Helps, but at a cost",
+                        "reframe|factor": "Same outcome, another factor", "reframe|measure": "Same factor, another outcome",
+                        "reframe|people": "Same question, other people", "reframe|related": "Same subject, not your exact question",
+                        new_lens: "A different way into your subject", your_pick: "You put it here" };
+const CONTRIB_NOUN = { empirical: "a study", system: "a system", method: "a method", review: "a review", design: "a design study",
+                       position: "an argument", event: "a workshop or panel" };
 const WHY_LEAD = { support: { evidence: "Goes the way your question expects.", try: "Something you can try." },
   challenge: { opposite: "Found the other way.", null: "Found no clear effect.",
                only_when: "Holds only under some conditions.", cost: "A cost of the same thing." },
@@ -70,7 +113,7 @@ export const P = { JUDGE_N: 40, POOL: 200, SIZE: 7, MAX_READ: 2, GAP_MIN: 5, CAL
                    THEME_COS: 0.45, CLOSE_COS: 0.50,
                    MATCH: 0.70, STRICT: 0.80, COS_LO: 0.45, COS_HI: 0.80, CLAIM_W: 0.95, GEN_W: 0.95, ABOUT_W: 0.9, UP_W1: 0.8, UP_W2: 0.75,
                    NEAR_SCORE: 1.5, NEAR_TOP: 5, NEAR_CONF: 0.2, TOPIC_CONF: 0.1, COST: true, COST_BOTH: true, COST_TOP: 10,
-                   MINE_K: 8, MINE_Q: 3, BALANCE: true, SUGGEST_K: 3, WARN_WORDS: 3, WARN_MATCH: 5, TRIBE_NB: 0.5, PAIR_MIN: 5, PAIR_OUT: 0.6, CARDQ_COS: 0.75, CARDQ_X: 0.40, CQ_ONE: true, CQ_ONE_WORDS: 10, NARROW: true,
+                   MINE_K: 8, MINE_Q: 3, BALANCE: true, SUGGEST_K: 3, WARN_WORDS: 3, WARN_MATCH: 5, TRIBE_NB: 0.5, TRIBE_ALSO: 0.5, TRIBE_BLEND: 0.0, LIB_SUB: 0.5, LIB_TOP: 20, LIB_CONF: 0.95, PAIR_MIN: 5, PAIR_OUT: 0.6, CARDQ_COS: 0.75, CARDQ_X: 0.40, CQ_ONE: true, CQ_ONE_WORDS: 10, NARROW: true, RING_ANSWERS: 3, RING_WILD: 2, WILD_K: 4,
                    CQ_SUGGEST: true, CQ_SAME: 0.85, CQ_ONLY: 1, CQ_TOPIC: 0.40, CQ_WORDS: 12 };
 
 const set = (s) => new Set(s.split(/\s+/).filter(Boolean));
@@ -473,6 +516,20 @@ export class Angles {
     this.tribes = d.tribes;
     this.narrow = pkg.narrow || {};
     this.tribeCounts = pkg.tribeCounts || null;
+    // the tribe model trained on what attendees type (scripts/train_tribe.py), for _tribe
+    this.tribeModel = pkg.tribeModel || null;
+    // the named sub-clusters (LLM names): a topic's themes, a neighbourhood's name (v7)
+    // themes written offline for what attendees type (scripts/build_topic_themes.py, 12/2)
+    this.topicThemes = pkg.topicThemes || {};
+    this.subOf = new Map();
+    for (const c of (pkg.clusters && pkg.clusters.clusters) || []) {
+      for (const sc of c.subclusters || []) {
+        let desc = (sc.description || "").trim().replace(/^(Discusses|Explores|Exploring|Examines|Investigates|Covers|Focuses on)\s+/, "");
+        desc = desc.replace(/\.+$/, "");
+        desc = desc.slice(0, 1).toUpperCase() + desc.slice(1);
+        for (const xid of sc.items || []) if (!this.subOf.has(Number(xid))) this.subOf.set(Number(xid), [sc.id, sc.label, desc]);
+      }
+    }
     // "AI", "health", "XR": the words of each tribe's own name (see _tribe)
     this.tribeWords = this.tribes.map((t) => new Set(t.name.toLowerCase().match(W_RE()) || []));
     this.phrases = d.phrases;
@@ -524,6 +581,35 @@ export class Angles {
         const j = a._canon(i);
         if (this.info.has(j)) this.info.set(i, this.info.get(j));
       }
+    }
+    // the library (scripts/build_library.py, 12/2): every item shelved in a tribe (main, sub) and a
+    // corner of it; with it the tribes are the library's, and a talk's tribe is its main one
+    this.library = pkg.library || null;
+    this.libOf = new Map();
+    this.corners = new Map();
+    if (this.library) {
+      const L = this.library;
+      this.tribes = L.tribes.map((t) => ({ id: t.id, name: t.name, shape: t.shape, symbol: t.symbol, color: t.color,
+                                           desc: t.desc, subcommittees: t.subcommittees }));
+      const tk = new Map(this.tribes.map((t, k) => [t.id, k]));
+      for (const [xid, rec] of Object.entries(L.items)) {
+        const i = this.pos.get(+xid);
+        if (i !== undefined) this.libOf.set(i, [tk.get(rec[0]), rec[1] === null ? null : tk.get(rec[1]), rec[2]]);
+      }
+      for (const c of L.corners) this.corners.set(c.id, c);
+      // the corners' questions by their text, for an Arc asked with one of them
+      this.libNotes = new Map();
+      for (const c of L.corners) {
+        for (const qq of c.questions || []) {
+          const key = Angles._noteKey(qq.q);
+          if (!this.libNotes.has(key)) this.libNotes.set(key, { q: qq.q, corner: c.id, evidence: qq.evidence });
+        }
+      }
+      for (const [i, rec] of [...this.info.entries()]) {
+        const lb = this.libOf.get(i);
+        this.info.set(i, { ...rec, tribe: lb ? lb[0] : null });
+      }
+      this.tribeWords = this.tribes.map((t) => new Set(t.name.toLowerCase().match(W_RE()) || []));
     }
     this._abs = new Map();
   }
@@ -659,7 +745,252 @@ export class Angles {
       v = this._judgeQuestions(i, q) || v;
     }
     if (v !== null && v.angle === "reframe") v = { ...v, contrast: this._contrast(i, q, v) };
+    return this._evidence(i, q, v);
+  }
+
+  // what a ring's reason needs from the question, kept on the verdict: for an Answer the question's
+  // X and Y beside the card's factor and outcome; for a talk on the same subject the words it shares
+  _evidence(i, q, v) {
+    if (v === null || v === undefined) return null;
+    if (v.subtype === "related" || v.wild) {
+      // the question's own subject words (its X and Y), not its verb ("reduce", "raise")
+      return { ...v, shared: this._shared(i, `${q.x} | ${q.y || ""}`), asked: [show(q.x), show(q.y || "")] };
+    }
+    if (v.angle === "support" || v.angle === "challenge") {
+      let m = null;
+      if (v.asks !== null && v.asks !== undefined) {
+        m = { answers: show(this.phrases[v.asks].slice(0, 1).toUpperCase() + this.phrases[v.asks].slice(1)) };
+      } else if (v.card !== null && v.card !== undefined) {
+        const c = this.info.get(i).cards[v.card];
+        m = { yours: [show(q.x), show(q.y || "")], theirs: [this._said(i, c, "f"), this._said(i, c, "o")] };
+      }
+      return { ...v, match: m };
+    }
     return v;
+  }
+
+  // the question's words that the talk's abstract uses too, each at its first place there
+  _shared(i, text) {
+    const ab = this.items[i].abstract || "";
+    const toks = [...ab.toLowerCase().matchAll(W_RE())].map((m) => [m[0], m.index, m.index + m[0].length]);
+    const out = [], seen = new Set();
+    for (const w of content(text.toLowerCase())[0]) {
+      if (PLAIN.has(w) || VAGUE.has(w)) continue;
+      for (const [t, a, b] of toks) {
+        if (same(w, lemma(t)) && !seen.has(t)) {
+          seen.add(t);
+          let word = ab.slice(a, b);
+          // "Thinking" at the start of a sentence is the word "thinking"; "AI", "VR" stay
+          if (pyUpper(word.slice(0, 1)) && pyLower(word.slice(1))) word = word.toLowerCase();
+          out.push([word, a, b]);
+          break;
+        }
+      }
+      if (out.length === 3) break;
+    }
+    // words that stand together in the abstract, as in the question, are one phrase ("older
+    // adults", not two; but not "AI romantic" when the question says "romantic ... AI")
+    out.sort((x, y) => x[1] - y[1]);
+    const merged = [];
+    // (the question's X and Y come apart at "|": "generative AI | romantic rejection")
+    const parts = text.toLowerCase().split("|").map((p) => p.split(/\s+/).filter(Boolean).join(" "));
+    for (const w of out) {
+      const last = merged[merged.length - 1];
+      const gap = last ? ab.slice(last[2], w[1]) : null;
+      const both = last ? `${last[0]}${gap}${w[0]}`.toLowerCase() : "";
+      if (last && w[1] - last[2] >= 0 && w[1] - last[2] <= 1 && ["", " ", "-"].includes(gap) && parts.some((p) => p.includes(both))) {
+        merged[merged.length - 1] = [`${last[0]}${gap}${w[0]}`, last[1], w[2]];
+      } else merged.push(w);
+    }
+    return merged;
+  }
+
+  // a card phrase as the abstract writes it ("Misty Forest", "VisGuardian"), for a sentence the
+  // person reads; the stored phrase is lower case
+  _said(i, card, side) {
+    const ab = this.items[i].abstract || "";
+    const sp = card[side + "s"];
+    // offsets count code points, as in Python
+    const cps = /[\uD800-\uDBFF]/.test(ab) ? Array.from(ab) : null;
+    const n = cps ? cps.length : ab.length;
+    if (sp && sp[0] >= 0 && sp[0] < sp[1] && sp[1] <= n) {
+      const cut = (a, b) => (cps ? cps.slice(a, b).join("") : ab.slice(a, b));
+      let t = cut(sp[0], sp[1]).split(/\s+/).filter(Boolean).join(" ");
+      if (!t) return show(this.phrases[card[side]]);
+      const w = t.split(" ");
+      // capital only because a sentence starts there ("Social robots", "Gamification"), not a
+      // name ("Misty Forest", "VisGuardian", "AI")
+      const before = cut(0, sp[0]).replace(/\s+$/, "");
+      if (pyUpper(w[0].slice(0, 1)) && pyLower(w[0].slice(1)) && (w.length === 1 || pyLower(w[1].slice(0, 1)))
+          && (sp[0] === 0 || ".?!:".includes(before.slice(-1)))) {
+        t = t.slice(0, 1).toLowerCase() + t.slice(1);
+      }
+      return t;
+    }
+    return show(this.phrases[card[side]]);
+  }
+
+  // a phrase fit for a sentence, or "" when it is cut off or carries markup
+  static _tidy(t) {
+    t = (t || "").replaceAll("``", "").replaceAll("''", "").split(/\s+/).filter(Boolean).join(" ")
+      .replace(/^[ ,;"']+|[ ,;"']+$/g, "");
+    if (!t || t.includes(":") || CUT_END.has(t.split(" ").pop().toLowerCase())) return "";
+    return t;
+  }
+
+  // the abstract sentence around the first span, with the spans in it underlined
+  _sentenceAt(i, spans) {
+    const ab = this.items[i].abstract || "";
+    const pos = spans[0][1];
+    // a sentence ends at ". ", "? " or "! ", but not after "i.e.", "e.g.", "et al." or "vs."
+    const stops = [...ab.matchAll(/[.?!] /g)].map((m) => m.index)
+      .filter((k) => ab[k] !== "." || !ABBR_RE.test(ab.slice(Math.max(0, k - 7), k + 1)));
+    const before = stops.filter((k) => k <= pos - 2);
+    let a = before.length ? before[before.length - 1] : -1;
+    a = a < 0 ? 0 : a + 2;
+    while (a < pos && " \n\t\r".includes(ab[a])) a += 1;
+    const ends = stops.filter((k) => k >= pos);
+    const b = ends.length ? ends[0] + 1 : ab.length;
+    return { text: ab.slice(a, b), start: a, end: b,
+             highlight: spans.filter(([, x, y]) => a <= x && y <= b).map(([, x, y]) => [x - a, y - a]) };
+  }
+
+  // the Arc's stops by ring, inner to outer, each with what an empty ring says
+  static _ringGroups(nodes) {
+    return RINGS.map(([k, n, short]) => {
+      const ids = nodes.filter((nd) => nd.ring === k).map((nd) => nd.id);
+      return { key: k, name: n, short, ids, empty: ids.length ? null : RING_EMPTY[k] };
+    });
+  }
+
+  static _ringKey(v) {
+    if (v.wild) return "wildcards";
+    if (v.angle === "support" || v.angle === "challenge") return "answers";
+    if (v.by_user || ["factor", "measure", "people"].includes(v.subtype)) return "angles";
+    return "wildcards";
+  }
+
+  // a talk's ring, its tag, and why it is there (RINGS)
+  _ring(i, v) {
+    const key = Angles._ringKey(v);
+    const a = v.angle, sub = v.subtype;
+    const tag = v.wild ? "new_lens" : v.by_user ? "your_pick" : RING_TAG[`${a}|${sub}`];
+    const headline = tag === "new_lens" || tag === "your_pick" ? RING_HEADLINE[tag] : RING_HEADLINE[`${a}|${sub}`];
+    const info = this.info.get(i) || {};
+    const k = v.card;
+    const card = k !== null && k !== undefined && info.cards ? info.cards[k] : null;
+    const finding = card ? ((info.sum && info.sum.get(k)) || "") : "";
+    let quote = card ? this._sentence(i, card) : null;
+    if (!card && v.measure !== null && v.measure !== undefined) quote = this._sentence(i, info.measures[v.measure], "s", ["cs"]);
+    let because = finding, match = "";
+    const m = v.match;
+    if (key === "answers" && m) {
+      if (m.answers) match = `Its result answers yes to “${m.answers}”.`;
+      // "the question": the Arc's own, which for a typed word is the sharper one it was built on
+      else if (sub === "cost") match = `The question asks about ${m.yours[0]} and ${m.yours[1]}; it tested ${m.theirs[0]} and found a cost in ${m.theirs[1]}.`;
+      else match = `The question asks about ${m.yours[0]} and ${m.yours[1]}; it tested ${m.theirs[0]} and ${m.theirs[1]}.`;
+    } else if (key === "angles" && v.contrast) {
+      match = v.contrast.line;
+    } else if (key === "wildcards") {
+      const sh = v.shared || [];
+      const qw = sh.map(([w]) => `“${w}”`);
+      const words = qw.length > 1 ? `${qw.slice(0, -1).join(", ")} and ${qw[qw.length - 1]}` : (qw[0] || "");
+      const asked = (v.asked || []).filter(Boolean).join(" and ");
+      if (v.wild) {
+        const noun = CONTRIB_NOUN[info.contribution || ""] || "";
+        const tribe = info.tribe !== undefined && info.tribe !== null ? this.tribes[info.tribe].name : "";
+        because = (words ? `It shares ${words} with your question` : "It is near your question")
+          + (tribe ? `, but comes at it from ${tribe}` : ", but from another side") + (noun ? `, as ${noun}.` : ".");
+      } else {
+        because = (words ? `It shares ${words} with your question` : "It is near your question in the search")
+          + (asked ? `, but reports no result on ${asked}.` : ".");
+      }
+      if (sh.length && quote === null) quote = this._sentenceAt(i, sh);
+    }
+    if (!because) {
+      because = show(Angles._whyText(v, { factor: card ? Angles._tidy(this._said(i, card, "f")) : "",
+                                          outcome: card ? Angles._tidy(this._said(i, card, "o")) : "" }));
+    }
+    const name = RINGS.find(([kk]) => kk === key)[1];
+    const mix = Angles._mixTag(v);
+    return { ring: key, ring_name: name, tag, tag_label: TAG_LABEL[tag],
+             reason: { headline, because: show(because), match, quote },
+             mix: { tag: mix, label: MIXES.find(([t]) => t === mix)[2],
+                    why: v.lib_why ? show(v.lib_why) : this._shortWhy(i, v, card, tag), q: quote ? quote.text.trim() : show(because) } };
+  }
+
+  static _mixTag(v) {
+    const key = Angles._ringKey(v);
+    // a Support whose talk also reports a result the other way or no effect says yes only in part
+    if (key === "answers") return v.angle === "support" && (v.caveat === null || v.caveat === undefined) ? "agree" : "depends";
+    return key === "angles" ? "angle" : "wild";
+  }
+
+  // one short line for the playlist row: what puts the talk in its mix. A phrase longer than
+  // MIX_WORDS words is left out ("points should proportionally reward effort")
+  _shortWhy(i, v, card, tag) {
+    const short = (t) => {
+      t = Angles._tidy(t);
+      return t && t.split(/\s+/).filter(Boolean).length <= MIX_WORDS ? t : "";
+    };
+    const f = card ? short(this._said(i, card, "f")) : "";
+    const o = card ? short(this._said(i, card, "o")) : "";
+    const m = v.match || {};
+    if ((tag === "agrees" || tag === "try_it") && v.caveat !== null && v.caveat !== undefined) {
+      const cav = ((this.info.get(i) || {}).cards || [])[v.caveat];
+      const co = short(this._said(i, cav, "o"));
+      // name the other outcome only when it is another one
+      const mine = new Set([...((o || "").toLowerCase().match(W_RE()) || []),
+                            ...((card ? show(this.phrases[card.o]) : "").toLowerCase().match(W_RE()) || [])]);
+      if (co && !(co.toLowerCase().match(W_RE()) || []).some((w) => mine.has(w))) return `Yes, but not for ${co}.`;
+      return "Yes in one result here, not in another.";
+    }
+    if (tag === "agrees") {
+      if (m.answers) return "Answers your question with its own result.";
+      return f && o ? `Tests ${f} on ${o}.` : "Tests your question with its own study.";
+    }
+    if (tag === "try_it") return f ? `Something to try: ${f}.` : "Something you can try.";
+    if (tag === "disagrees") return o ? `Found the opposite for ${o}.` : "Found the other way.";
+    if (tag === "no_effect") return o ? `Found no clear effect on ${o}.` : "Found no clear effect.";
+    if (tag === "with_limits") {
+      if (v.subtype === "cost") return o ? `Helps, but costs ${o}.` : "Helps, but at a cost.";
+      return "Holds only in some conditions.";
+    }
+    if (["other_factor", "other_outcome", "other_people"].includes(tag)) {
+      const c = v.contrast || {};
+      const same = c.same || null, other = c.other || null;
+      const text = short(other ? other.text : "");
+      if (tag === "other_people") return text ? `Same question, with ${text}.` : "Same question, different people.";
+      if (same && other) return text ? `Same ${same.role}, another ${other.role}: ${text}.` : `Same ${same.role}, another ${other.role}.`;
+      return tag === "other_factor" ? "Same outcome, another factor." : "Same factor, another outcome.";
+    }
+    const words = (v.shared || []).slice(0, 2).map(([w]) => `“${w}”`).join(" and ");
+    if (tag === "new_lens") return words ? `Shares ${words}, from another field.` : "A different way into your subject.";
+    if (tag === "your_pick") return "You put it here.";
+    return words ? `Shares ${words}, without your exact question.` : "Near your question, without a result on it.";
+  }
+
+  // the team's playlist screen: the four mixes (MIXES), each with its stops on the Arc and up to
+  // MIX_POOL more of the same mix to add (their cards in pool_nodes), and a title made from the
+  // question ("How AI explanations can raise user trust", "The limits of AI explanations")
+  _mixes(q, judged, chosen, nodes) {
+    const x = show(q.x);
+    const y = show(q.y || "") || x;
+    const verb = { "+": "raise", "-": "lower" }[q.dir] || "shape";
+    const cap = (t) => t.slice(0, 1).toUpperCase() + t.slice(1);
+    const title = { agree: q.y ? `How ${x} can ${verb} ${y}` : `${cap(x)} at work`,
+                    depends: `The limits of ${x}`, angle: `${cap(y)}, seen differently`, wild: "Off your map" };
+    const on = new Set(nodes.map((nd) => nd.id));
+    const rest = judged.filter(([i]) => !chosen.has(i)).sort((a, b) => b[1].conf - a[1].conf);
+    const out = [], poolNodes = [];
+    MIXES.forEach(([tag, ring, label, sub], k) => {
+      const ids = nodes.filter((nd) => nd.mix.tag === tag).map((nd) => nd.id);
+      const more = rest.filter(([, v]) => Angles._mixTag(v) === tag).slice(0, MIX_POOL);
+      for (const [i, v] of more) poolNodes.push(this._node(i, v));
+      out.push({ id: `m${k + 1}`, tag, ring, label, name: title[tag], sub, ids,
+                 pool: more.map(([i]) => this.items[i].id), empty: ids.length ? null : MIX_EMPTY[tag] });
+    });
+    return { mixes: out, pool_nodes: poolNodes.filter((nd) => !on.has(nd.id)) };
   }
 
   // what a Reframe keeps from the question and what it changes, for one line on its card (team
@@ -689,7 +1020,8 @@ export class Angles {
           const m = Q !== null && Q !== undefined ? this._pm(Q, p, absset) : 0.0;
           if (m > bs) { best = p; bs = m; }
         }
-        return show(this.phrases[best]);
+        // the card's own words as the abstract writes them ("Urdu", "FRT")
+        return best === c[side] ? this._said(i, c, side) : show(this.phrases[best]);
       };
       const changed = (side, role) => {
         const p = cl ? cl[side === "f" ? 0 : 1] : c[side];
@@ -701,7 +1033,7 @@ export class Angles {
         const bw = b !== null ? new Set(this.phrases[b].match(W_RE()) || []) : new Set();
         const sub_ = (a, z) => [...a].every((w) => z.has(w));
         const broader = b !== null && !(sub_(tw, bw) || sub_(bw, tw)) ? show(this.phrases[b]) : "";
-        return [role, show(this.phrases[p]), broader];
+        return [role, p === c[side] ? this._said(i, c, side) : show(this.phrases[p]), broader];
       };
       if (sub === "factor") { same = ["outcome", met(q.Y, "o")]; other = changed("f", "factor"); }
       else if (sub === "measure") { same = ["factor", met(q.X, "f")]; other = changed("o", "outcome"); }
@@ -836,7 +1168,10 @@ export class Angles {
     // failing, "subtitle errors", "latency"; and only from the talks closest to the
     // question, so the cost is one the asker would care about)
     if (P.COST && Y !== null && !NO_FINDINGS.has(typ) && (q.dir === "+" || q.dir === "-")
-        && !X.toks.some((w) => FAULT.has(w)) && q.close.has(this.arc._canon(i))) {
+        && !X.toks.some((w) => FAULT.has(w)) && q.close.has(this.arc._canon(i))
+        // (and, when the question names its people or setting, only from a talk about them)
+        && (C === null || C === undefined || this._inAbs(C, absset)
+            || info.cards.some((c) => c.p >= 0 && this._pm(C, c.p, absset) >= P.MATCH))) {
       const yneg = Y.toks.some((w) => NEG_OUTCOME.has(w)) !== Y.neg;
       if ((q.dir === "+") !== yneg) {
         // a trade-off: the same X, as tested, also made something better in this talk
@@ -923,7 +1258,15 @@ export class Angles {
       ? show(this.phrases[v.asks].slice(0, 1).toUpperCase() + this.phrases[v.asks].slice(1)) : "";
     // a Reframe: what it keeps from the question and what it changes (see _contrast)
     out.contrast = v.contrast === undefined ? null : v.contrast;
-    out.text = show(Angles._whyText(v, out));
+    // the sentence names the card as the abstract writes it, and leaves out a cut-off phrase
+    let said = {};
+    if (v.card !== null && v.card !== undefined) {
+      const c = info.cards[v.card];
+      said = { factor: Angles._tidy(this._said(i, c, "f")), outcome: Angles._tidy(this._said(i, c, "o")) };
+    } else if (v.measure !== null && v.measure !== undefined) {
+      said = { outcome: Angles._tidy(show(out.outcome)) };
+    }
+    out.text = show(Angles._whyText(v, { ...out, ...said }));
     return out;
   }
 
@@ -931,7 +1274,7 @@ export class Angles {
     const a = v.angle, s = v.subtype, f = w.factor, o = w.outcome;
     if (w.answers) return `Answers yes to \u201c${w.answers}\u201d ${w.finding || ""}`.trim();
     if (w.finding) return `${WHY_LEAD[a][s]} ${w.finding}`;
-    if (!o) return WHY_LEAD[a][s];
+    if (!o || (a !== "reframe" && !f)) return WHY_LEAD[a][s];
     if (a === "support") {
       return s === "evidence" ? `Shows ${f} going with ${o}, as your question expects.` : `Lets you try ${f} for ${o} yourself.`;
     }
@@ -940,8 +1283,8 @@ export class Angles {
                only_when: `Found that ${f} affects ${o} only under some conditions.`,
                cost: `Found ${f} making ${o} worse.` }[s];
     }
-    return { factor: `Looks at another factor behind ${o}: ${f}.`,
-             measure: !f ? `Looks at ${o} from another side.` : `Looks at what ${f} does to ${o}.`,
+    return { factor: f ? `Looks at the effect of ${f} on ${o}.` : WHY_LEAD[a][s],
+             measure: !f ? `Looks at ${o} from another side.` : `Looks at the effect of ${f} on ${o}.`,
              people: "Same question, with other people or another setting.",
              related: "On the same subject, without a result for your exact question." }[s];
   }
@@ -965,7 +1308,7 @@ export class Angles {
              day: c.day ?? null, day_label: c.day_label ?? null, time: c.time ?? null, start: c.start ?? null,
              end: c.end ?? null, room: c.room ?? null, where: this._where(slot, c.badge), session: c.session ?? null,
              talk_order: c.talk_order ?? null, doi: c.doi, tribe: tribe ? tribe.name : null,
-             debut: Boolean(info.first_debut), why: this._why(i, v) };
+             debut: Boolean(info.first_debut), first_author: this._firstAuthor(i), why: this._why(i, v), ...this._ring(i, v) };
   }
 
   // -- request helpers ------------------------------------------------------------
@@ -1035,7 +1378,33 @@ export class Angles {
 
   // the tribe most of the first 20 talks belong to; what was typed may name a tribe ("AI"),
   // and a guess (what was typed is off-topic, 11/26) has margin 0
-  _tribe(score, idx, text = null, guess = false) {
+  // each tribe's probability by the trained model: the typed text's vector, the talks' vote, the
+  // words' naive Bayes, the keyword rules, a tribe named outright
+  _tribeProbs(vec, vote, nb, text) {
+    const nt = this.tribes.length;
+    const rx = new Array(nt).fill(0.0);
+    for (const [n, r] of TRIBE_RX) if (r.test(text)) rx[this.tribes.findIndex((t) => t.name === n)] = 1.0;
+    const named = new Array(nt).fill(0.0);
+    const k = this._namedTribe(text);
+    if (k !== null) named[k] = 1.0;
+    const f = [...Array.from(vec), ...vote, ...(nb || new Array(nt).fill(0.0)), ...rx, ...named];
+    const m = this.tribeModel;
+    const logit = [];
+    for (let j = 0; j < nt; j++) {
+      let z = m.b[j];
+      const W = m.W[j];
+      for (let x = 0; x < f.length; x++) z += W[x] * f[x];
+      logit.push(z);
+    }
+    const top = Math.max(...logit);
+    const e = logit.map((z) => Math.exp(z - top));
+    let tot = 0;
+    for (const x of e) tot += x;
+    return e.map((x) => x / tot);
+  }
+
+  _tribe(score, idx, text = null, guess = false, vec = null) {
+    if (this.library) return this._libTribe(score, idx, guess);
     const w = new Map();
     for (const i of idx.slice(0, 20)) {
       const t = (this.info.get(i) || {}).tribe;
@@ -1046,16 +1415,24 @@ export class Angles {
     // talks' words, TRIBE_NB of it)
     let tot = 0;
     for (const v of w.values()) tot += v;
-    const sc = new Map(this.tribes.map((_, j) => [j, (w.get(j) || 0.0) / tot]));
+    let sc = new Map(this.tribes.map((_, j) => [j, (w.get(j) || 0.0) / tot]));
     const nb = this._tribeNb(text);
-    if (nb) for (const j of sc.keys()) sc.set(j, sc.get(j) + P.TRIBE_NB * nb[j]);
+    // a model trained on what attendees type, when the text and its vector are at hand; else
+    // the talks' vote plus the naive Bayes and the keyword rules
+    const model = Boolean(this.tribeModel && text && vec !== null && vec !== undefined);
+    const old = new Map([...sc.entries()].map(([j, x]) => [j, nb ? x + P.TRIBE_NB * nb[j] : x]));
+    if (model) {
+      // the model's probability plus TRIBE_BLEND of the vote and naive Bayes (chosen on the dev set)
+      const pr = this._tribeProbs(vec, this.tribes.map((_, j) => sc.get(j)), nb, text);
+      sc = new Map(pr.map((x, j) => [j, x + P.TRIBE_BLEND * old.get(j)]));
+    } else sc = old;
     const s = sortedBy([...sc.entries()], (kv) => [-kv[1], kv[0]]);
     let [t1, w1] = s[0];
     let [t2, w2] = s[1];
     let margin = w1 ? pyRound((w1 - w2) / w1, 3) : 0.0;
     const named = this._namedTribe(text);
     if (named !== null && named !== t1) [t1, t2, margin] = [named, t1, 1.0];
-    else if (named === null && text) {
+    else if (named === null && text && !model) {
       // the typed words name a tribe ("generative AI", "gaming"): one named, that one; several,
       // the one of them most of the talks belong to
       const hit = TRIBE_RX.filter(([, rx]) => rx.test(text)).map(([n]) => this.tribes.findIndex((t) => t.name === n));
@@ -1068,8 +1445,103 @@ export class Angles {
     const tr = { ...this.tribes[t1] };
     tr.margin = guess ? 0.0 : margin;
     tr.runner_up = t2 !== null ? this.tribes[t2].name : null;
+    // the second tribe, when what was typed sits between two ("chatbots for loneliness")
+    tr.also = model && t2 !== null && t2 !== t1 && sc.get(t2) >= P.TRIBE_ALSO * sc.get(t1) ? this.tribes[t2].name : null;
     tr.look_for = `Look for the ${COLOR_NAME[tr.color] ?? "white"} ${tr.shape}.`;
     return tr;
+  }
+
+  // the library's tribe of the first LIB_TOP talks: each talk's main tribe one vote, its sub tribe
+  // LIB_SUB of one; a tie goes to the tribe whose talks rank higher (12/2: count which sections
+  // the 20 books came from)
+  _libTribe(score, idx, guess = false) {
+    const v = new Map(), w = new Map();
+    for (const i of idx.slice(0, P.LIB_TOP)) {
+      const lb = this.libOf.get(i);
+      if (!lb) continue;
+      v.set(lb[0], (v.get(lb[0]) || 0) + 1);
+      w.set(lb[0], (w.get(lb[0]) || 0) + score[i]);
+      if (lb[1] !== null && lb[1] !== undefined) v.set(lb[1], (v.get(lb[1]) || 0) + P.LIB_SUB);
+    }
+    if (!v.size) return null;
+    const s = sortedBy([...v.keys()], (k) => [-v.get(k), -(w.get(k) || 0), k]);
+    const t1 = s[0], t2 = s.length > 1 ? s[1] : null;
+    const v1 = v.get(t1), v2 = t2 === null ? 0 : v.get(t2);
+    const tr = { ...this.tribes[t1] };
+    tr.margin = guess ? 0.0 : pyRound((v1 - v2) / v1, 3);
+    tr.runner_up = t2 !== null ? this.tribes[t2].name : null;
+    tr.also = t2 !== null && v2 >= P.TRIBE_ALSO * v1 ? this.tribes[t2].name : null;
+    tr.votes = s.map((k) => [this.tribes[k].name, v.get(k)]);
+    tr.look_for = `Look for the ${SHAPE_WORD[tr.shape] || tr.shape}.`;
+    return tr;
+  }
+
+  static _noteKey(text) {
+    return (text || "").toLowerCase().split(/\s+/).filter(Boolean).join(" ");
+  }
+
+  // a question from a corner's shelf note, or null
+  _libNote(text) {
+    return this.library ? (this.libNotes.get(Angles._noteKey(text)) || null) : null;
+  }
+
+  // a talk where a shelf note put it: yes an Answer that agrees, no or it depends an Answer that
+  // depends, angle a New angle; the engine's own reading is kept when it already says so
+  _libVerdict(i, q, stance, why) {
+    const v = (q.kind === "relation" ? this.judge(i, q) : null) || this._evidence(i, q, RELATED());
+    let out;
+    if (stance === "yes") out = v.angle === "support" && !v.wild ? v : { ...v, angle: "support", subtype: "evidence", caveat: null, wild: false };
+    else if (stance === "angle") out = Angles._ringKey(v) === "angles" ? v : { ...v, angle: "reframe", subtype: "factor", contrast: null, wild: false };
+    else {
+      const dep = !v.wild && (v.angle === "challenge" || (v.angle === "support" && v.caveat !== null && v.caveat !== undefined));
+      out = dep ? v : { ...v, angle: "challenge", subtype: stance === "no" ? "opposite" : "only_when", caveat: null, wild: false };
+    }
+    return { ...out, conf: Math.max(out.conf || 0, P.LIB_CONF), lib_why: why || null };
+  }
+
+  // the corners the first LIB_TOP talks sit in, most talks first: [[corner id, talks], ...]
+  _libCorners(score, idx) {
+    const n = new Map(), w = new Map();
+    for (const i of idx.slice(0, P.LIB_TOP)) {
+      const lb = this.libOf.get(i);
+      if (!lb || !lb[2]) continue;
+      n.set(lb[2], (n.get(lb[2]) || 0) + 1);
+      w.set(lb[2], (w.get(lb[2]) || 0) + score[i]);
+    }
+    return sortedBy([...n.keys()], (c) => [-n.get(c), -w.get(c), c]).map((c) => [c, n.get(c)]);
+  }
+
+  // the questions on those corners' shelf notes that cite one of the first LIB_TOP talks: the best of
+  // each corner in the corners' order, then the rest by how many of their talks are among the first
+  // LIB_TOP; a question in the typed words' own words goes first; each with how its talks answer it
+  // (yes; it depends, counting "no"; another angle)
+  _libQuestions(score, idx, k = 3, text = "") {
+    const top = new Set(idx.slice(0, P.LIB_TOP));
+    const typed = content(text || "")[0];
+    const per = [];
+    for (const [cid] of this._libCorners(score, idx)) {
+      const c = this.corners.get(cid);
+      const qs = [];
+      (c.questions || []).forEach((qq, j) => {
+        const ev = qq.evidence.filter((e) => this.pos.has(e.id) && this.aliveSet.has(this.pos.get(e.id)));
+        if (ev.length < 2) return;
+        const hits = ev.filter((e) => top.has(this.pos.get(e.id))).length;
+        if (!hits) return;
+        // how many of the typed words it uses (same word, stem or head; "sleep" in "sleepiness")
+        const qw = content(qq.q)[0];
+        const on = typed.filter((w) => qw.some((u) => same(w, u) || (w.length >= 4 && u.startsWith(w)))).length;
+        qs.push({ question: qq.q, corner: cid, corner_name: c.name, hits, j, on,
+                  yes: ev.filter((e) => e.stance === "yes").length,
+                  depends: ev.filter((e) => e.stance === "depends" || e.stance === "no").length,
+                  angle: ev.filter((e) => e.stance === "angle").length, ids: ev.map((e) => e.id) });
+      });
+      per.push(sortedBy(qs, (x) => [-x.on, -x.hits, x.j]));
+    }
+    const first = per.filter((qs) => qs.length).map((qs, r) => [qs[0], r]);
+    const out = sortedBy(first, ([x, r]) => [-x.on, r]).map(([x]) => x).slice(0, k);
+    const rest = sortedBy(per.flatMap((qs) => qs.slice(1)), (x) => [-x.on, -x.hits, x.corner, x.j]);
+    for (const x of rest) if (out.length < k) out.push(x);
+    return out.map(({ hits, j, on, ...x }) => x);
   }
 
   // The tribe of what the person typed, never of the sharpest question a topic is built on (team 11/22)
@@ -1115,7 +1587,15 @@ export class Angles {
   async _tribeOf(text, types = null, guess = false) {
     const score = await this._rank(text);
     const pool = argsortDesc(score).filter((i) => this.aliveSet.has(i) && (types === null || types.has(this.items[i].type))).slice(0, 20);
-    return this._tribe(score, pool, text, guess);
+    let vec = null;
+    if (text) {
+      const e = await this.arc._embed(text);
+      let s = 0;
+      for (const x of e) s += x * x;
+      const nrm = Math.max(Math.sqrt(s), 1e-9);
+      vec = Float64Array.from(e, (x) => x / nrm);
+    }
+    return this._tribe(score, pool, text, guess, vec);
   }
 
   async _judged(q, types, score = null) {
@@ -1124,7 +1604,7 @@ export class Angles {
     const pool = order.filter((i) => this.aliveSet.has(i) && types.has(this.items[i].type)).slice(0, P.POOL);
     const out = [];
     pool.slice(0, P.JUDGE_N).forEach((i, r) => {
-      const v = q.kind === "relation" ? (this.judge(i, q) || this._near(r, score[i])) : null;
+      const v = q.kind === "relation" ? (this.judge(i, q) || this._evidence(i, q, this._near(r, score[i]))) : null;
       if (v !== null) out.push([i, v]);
     });
     return [out, pool, score];
@@ -1132,12 +1612,15 @@ export class Angles {
 
   // a topic Arc ("mixed reality") is built on its sharpest question; the topic's own
   // first talks fill what that question leaves empty, as Reframes on the same subject
-  async _topicFill(asked, types, judged) {
+  // on an Arc for some days, the topic's first talks on those days
+  async _topicFill(asked, types, judged, days = null) {
     const have = new Set(judged.map(([i]) => i));
     const sc = await this._rank(asked);
-    const pool = argsortDesc(sc).filter((i) => this.aliveSet.has(i) && types.has(this.items[i].type)).slice(0, P.JUDGE_N);
+    const pool = argsortDesc(sc).filter((i) => this.aliveSet.has(i) && types.has(this.items[i].type)
+      && (days === null || this._onDays(i, days))).slice(0, P.JUDGE_N);
     return pool.filter((i) => !have.has(i))
-      .map((i) => [i, { angle: "reframe", subtype: "related", conf: P.TOPIC_CONF, card: null, caveat: null }]);
+      .map((i) => [i, { angle: "reframe", subtype: "related", conf: P.TOPIC_CONF, card: null, caveat: null,
+                        shared: this._shared(i, asked), asked: [show(asked), ""] }]);
   }
 
   // a talk the cards cannot place but the search puts near the top: Same subject
@@ -1199,9 +1682,12 @@ export class Angles {
     const nMatch = await this._matching(q, pool);
     const warn = await this._warning(q, types, nMatch);
     const out = { text: q.text, kind: q.kind, parsed: { x: q.x, y: q.y, direction: q.dir, context: q.ctx },
-                  tribe: this._tribe(score, pool, q.text, warn !== null), matching: nMatch, corrected: q.corrected };
+                  tribe: this._tribe(score, pool, q.text, warn !== null, q.V), matching: nMatch, corrected: q.corrected };
     out.warning = warn;
     out.on_topic = out.warning === null;
+    // v7 05b: the neighbourhood (a named sub-cluster) and up to two talks whose title holds the words
+    out.neighbourhood = this._neighbourhood(score, pool);
+    out.talks = this._titleHits(q.text, types);
     if (q.kind === "relation") {
       out.counts = this._counts(judged);
       out.suggestions = [];
@@ -1218,10 +1704,208 @@ export class Angles {
     }
     if (q.kind !== "relation") {
       // nothing sharper to offer for a question CHI does not cover
-      out.suggestions = out.warning ? [] : await this._suggest(q, pool, score, types, truthy(req.k) ? pyInt(req.k) : 3);
+      const k = truthy(req.k) ? pyInt(req.k) : 3;
+      out.suggestions = out.warning ? [] : this.library
+        ? this._libQuestions(score, pool, k, q.text).map((x) => ({ question: x.question, x: "", y: "", corner: x.corner,
+            counts: { support: x.yes, reframe: x.angle, challenge: x.depends }, talks: x.ids.length, from_sessions: [] }))
+        : await this._suggest(q, pool, score, types, k);
     }
     out.help = HELP;
     return out;
+  }
+
+  // "L. Moreno": the first author as the v7 rows print it
+  _firstAuthor(i) {
+    const au = this.items[i].authors || [];
+    const name = au.length ? (au[0].name || "").split(/\s+/).filter(Boolean).join(" ") : "";
+    const parts = name.split(" ");
+    return parts.length < 2 ? name : `${parts[0].slice(0, 1)}. ${parts[parts.length - 1]}`;
+  }
+
+  // the named sub-cluster most of the first 20 talks sit in (v7 "Your neighbourhood")
+  _neighbourhood(score, pool) {
+    if (this.library) {
+      // the library's section (tribe) most of the first talks come from, and its busiest corner
+      const tr = this._libTribe(score, pool);
+      if (!tr) return null;
+      // its busiest corner inside that section
+      const top = this._libCorners(score, pool).find(([cid]) => this.corners.get(cid).tribe === tr.id);
+      const c = top ? this.corners.get(top[0]) : null;
+      return { id: tr.id, name: tr.name, desc: tr.desc, corner: c ? { id: c.id, name: c.name, desc: c.desc } : null };
+    }
+    const w = new Map(), sub = new Map();
+    for (const i of pool.slice(0, 20)) {
+      const sb = this.subOf.get(this.items[i].id);
+      if (sb) { w.set(sb[0], (w.get(sb[0]) || 0) + score[i]); sub.set(sb[0], sb); }
+    }
+    if (!w.size) return null;
+    const [sid] = sortedBy([...w.entries()], ([k, v]) => [-v, k])[0];
+    const [, label, desc] = sub.get(sid);
+    return { id: sid, name: label, desc };
+  }
+
+  // talks whose title holds what was typed (v7 05b "Talks"), at most k
+  _titleHits(text, types, k = 2) {
+    const t = (text || "").toLowerCase().split(/\s+/).filter(Boolean).join(" ");
+    if (t.length < 2) return [];
+    const out = [];
+    for (let i = 0; i < this.items.length; i++) {
+      const it = this.items[i];
+      if (this.aliveSet.has(i) && types.has(it.type) && it.title.toLowerCase().includes(t)) {
+        const slot = (this.arc.slots.get(i) || [null])[0] || null;
+        const c = this.arc._card(i, slot);
+        out.push({ id: c.id, title: c.title, day_label: c.day_label ?? null, time: c.time ?? null, room: c.room ?? null });
+        if (out.length === k) break;
+      }
+    }
+    return out;
+  }
+
+  // a talk in a topic's theme: where and when, its tribe, and why it is here in its own words
+  async _topicNode(i, text, tag, mixId) {
+    const slot = (this.arc.slots.get(i) || [null])[0] || null;
+    const c = this.arc._card(i, slot);
+    const info = this.info.get(i) || {};
+    const tribe = info.tribe !== undefined && info.tribe !== null ? this.tribes[info.tribe] : null;
+    const Q = await this._phrase(text);
+    let best = null, bs = 0.0;
+    if (Q !== null && Q !== undefined) {
+      const absset = this._absset(i);
+      (info.cards || []).forEach((cd, k) => {
+        if (cd.st !== "result" && cd.st !== "claim") return;
+        const m = Math.max(this._pmg(Q, cd.f, info, absset), this._pmg(Q, cd.o, info, absset));
+        if (m > bs) { best = k; bs = m; }
+      });
+    }
+    const shared = this._shared(i, text);
+    let why = "", quote = null;
+    if (best !== null && bs >= P.MATCH) {
+      const cd = info.cards[best];
+      why = (info.sum && info.sum.get(best)) || "";
+      quote = this._sentence(i, cd);
+    }
+    if (!why && shared.length) {
+      const qw = shared.slice(0, 2).map(([w]) => `\u201c${w}\u201d`);
+      why = `Shares ${qw.join(" and ")} with your topic.`;
+    }
+    if (quote === null && shared.length) quote = this._sentenceAt(i, shared);
+    if (!why) {
+      // nothing on the topic's own words: what the talk found, its first result
+      const k = (info.cards || []).findIndex((cd, kk) => cd.st === "result" && info.sum && info.sum.get(kk));
+      if (k >= 0) {
+        why = info.sum.get(k);
+        quote = quote || this._sentence(i, info.cards[k]);
+      }
+    }
+    if (!why) why = "Near your topic in the search.";
+    return { id: c.id, title: c.title, type: c.type, badge: c.badge, day: c.day ?? null, day_label: c.day_label ?? null,
+             time: c.time ?? null, start: c.start ?? null, end: c.end ?? null, room: c.room ?? null,
+             where: this._where(slot, c.badge), session: c.session ?? null, doi: c.doi,
+             tribe: tribe ? tribe.name : null, first_author: this._firstAuthor(i), tag, mix_id: mixId,
+             mix: { tag, label: tag === "theme" ? "Theme" : "Wildcard", why: show(why), q: quote ? quote.text.trim() : show(why) },
+             quote };
+  }
+
+  // v7 topic mode: the topic's themes, a Wildcard mix, and the questions CHI talks study about it,
+  // each with how many talks say yes and how many say it depends
+  async topic(req) {
+    const t0 = performance.now();
+    const text = "text" in req ? req.text : req.topic;
+    const q = await this.question(text);
+    const types = this._types(this._formats(req));
+    const [, pool, score] = await this._judged(q, types);
+    const nMatch = await this._matching(q, pool);
+    const warn = await this._warning(q, types, nMatch);
+    const now = this._nowOf(req);
+    const days = this._days(req, now);
+    const on = pool.filter((i) => this._onDays(i, days));
+    const tribe = this._tribe(score, pool, q.text, warn !== null, q.V);
+    const mixes = [], nodes = [], used = new Set();
+    const addTheme = async (name, desc, cluster, source, members) => {
+      const ids = members.slice(0, TOPIC_MIX), more = members.slice(TOPIC_MIX, TOPIC_MIX + TOPIC_MORE);
+      const mid = `t${mixes.length + 1}`;
+      mixes.push({ id: mid, tag: "theme", name, desc, cluster, source,
+                   ids: ids.map((i) => this.items[i].id), pool: more.map((i) => this.items[i].id) });
+      for (const i of ids.concat(more)) {
+        used.add(i);
+        nodes.push(await this._topicNode(i, q.text, "theme", mid));
+      }
+    };
+    const rank = new Map(pool.map((i, r) => [i, r]));
+    // the library's corners most of the first talks sit in, with their talks on the chosen days in
+    // the search's order; a theme needs 2 talks left
+    if (this.library) {
+      for (const [cid] of this._libCorners(score, pool)) {
+        if (mixes.length === TOPIC_THEMES) break;
+        const c = this.corners.get(cid);
+        let members = c.ids.filter((x) => this.pos.has(x)).map((x) => this.pos.get(x));
+        members = members.filter((i) => this.aliveSet.has(i) && types.has(this.items[i].type) && this._onDays(i, days) && !used.has(i));
+        members = sortedBy(members, (i) => [rank.has(i) ? rank.get(i) : pool.length, i]);
+        if (members.length >= 2) await addTheme(c.name, c.desc, cid, "library", members);
+      }
+    }
+    // themes written offline for this word (Opus, 12/2), with the talks on the chosen days, in the
+    // search's order; a theme needs 2 talks left
+    for (const th of this.topicThemes[Angles._narrowKey(q.x || q.text)] || []) {
+      if (mixes.length === TOPIC_THEMES) break;
+      let members = th.ids.filter((x) => this.pos.has(x)).map((x) => this.pos.get(x));
+      members = members.filter((i) => this.aliveSet.has(i) && types.has(this.items[i].type) && this._onDays(i, days) && !used.has(i));
+      members = sortedBy(members, (i) => [rank.has(i) ? rank.get(i) : pool.length, i]);
+      if (members.length >= 2) await addTheme(th.name, th.desc, null, "written", members);
+    }
+    // else (or to fill up): the named sub-clusters of the first talks that use the topic's words
+    if (mixes.length < TOPIC_THEMES) {
+      const top = on.slice(0, TOPIC_POOL).filter((i) => !used.has(i) && this._shared(i, q.text).length);
+      const groups = new Map(), weight = new Map(), meta = new Map();
+      for (const i of top) {
+        const sb = this.subOf.get(this.items[i].id) || ["other", "Other", ""];
+        if (!groups.has(sb[0])) { groups.set(sb[0], []); weight.set(sb[0], 0); meta.set(sb[0], sb); }
+        groups.get(sb[0]).push(i);
+        weight.set(sb[0], weight.get(sb[0]) + score[i]);
+      }
+      const ranked = sortedBy([...groups.keys()], (g) => [groups.get(g).length >= 2 ? -1 : 0, -weight.get(g), g])
+        .filter((g) => g !== "other").slice(0, TOPIC_THEMES - mixes.length);
+      for (const g of ranked) {
+        const [, label, desc] = meta.get(g);
+        await addTheme(label, desc, g, "cluster", groups.get(g));
+      }
+    }
+    // one Wildcard mix: other tribes, further down the search, still using the topic's words
+    const mtk = this.tribes.findIndex((tr) => tribe && tr.name === tribe.name);
+    const mt = mtk < 0 ? null : mtk;
+    const wild = [];
+    for (const i of on.slice(TOPIC_POOL, TOPIC_WILD_FROM)) {
+      const info = this.info.get(i) || {};
+      if (used.has(i) || (info.tribe ?? null) === mt || !this._shared(i, q.text).length) continue;
+      wild.push(i);
+      if (wild.length === TOPIC_WILD * 2) break;
+    }
+    if (wild.length) {
+      const wid = `t${mixes.length + 1}`;
+      mixes.push({ id: wid, tag: "wild", name: "Off your map", desc: "Outside your topic, worth a look", cluster: null,
+                   ids: wild.slice(0, TOPIC_WILD).map((i) => this.items[i].id), pool: wild.slice(TOPIC_WILD).map((i) => this.items[i].id) });
+      for (const i of wild) nodes.push(await this._topicNode(i, q.text, "wild", wid));
+    }
+    // what CHI talks study about it: the sharper questions, each with its yes and it-depends counts
+    const questions = [];
+    if (!warn && q.kind !== "relation") {
+      const k = truthy(req.k) ? pyInt(req.k) : 3;
+      if (this.library) {
+        for (const x of this._libQuestions(score, pool, k, q.text)) {
+          questions.push({ question: x.question, x: "", y: "", yes: x.yes, depends: x.depends, angle: x.angle,
+                           corner: x.corner, corner_name: x.corner_name, ids: x.ids });
+        }
+      } else {
+        for (const sg of await this._suggest(q, pool, score, types, k)) {
+          questions.push({ question: sg.question, x: sg.x, y: sg.y, yes: sg.counts.support, depends: sg.counts.challenge });
+        }
+      }
+    }
+    const inThemes = new Set(nodes.filter((nd) => mixes.some((m) => m.ids.includes(nd.id))).map((nd) => nd.id)).size;
+    return { topic: q.text, kind: q.kind, corrected: q.corrected, warning: warn, tribe,
+             neighbourhood: this._neighbourhood(score, pool), matching: nMatch, in_themes: inThemes,
+             summary_line: `${inThemes} talks in your themes \u00b7 about ${nMatch} at CHI`,
+             questions, mixes, nodes, days, data_version: this.version, latency_ms: pyRound(performance.now() - t0, 1) };
   }
 
   async _matching(q, pool) {
@@ -1574,30 +2258,45 @@ export class Angles {
     return (this.arc.slots.get(i) || []).some((s) => s.start && days.includes(s.start.slice(0, 10)));
   }
 
-  _build(q, judged, req, days, keep = [], prefer = []) {
+  _build(q, judged, req, days, keep = [], prefer = [], rings = false) {
     const n = Math.max(3, Math.min(12, truthy(req.size) ? pyInt(req.size) : P.SIZE));
+    const groups = rings ? RINGS.map(([k]) => k) : [...ANGLES];
+    const groupOf = rings ? (v) => Angles._ringKey(v) : (v) => v.angle;
     const how = this._how(req);
     const after = truthy(req.after) ? this.arc._now(req.after) : null;
     const st = req.state || {};
     const removed = new Set(this._ids(st.removed, "state.removed"));
     const pref = new Set(prefer);
     const keepIds = new Set(keep.map((kv) => kv[0]));
-    const by = { support: [], reframe: [], challenge: [] };
+    const by = Object.fromEntries(groups.map((a) => [a, []]));
     judged.forEach(([i, v], r) => {
       if (removed.has(i) || keepIds.has(i)) return;
       const rel = 1.0 - r / Math.max(1, judged.length);
       const bonus = pref.has(this.items[i].id) ? 1.0 : 0.0;
-      by[v.angle].push([pyRound(0.6 * v.conf + 0.4 * rel + bonus, 4), r, i, v]);
+      by[groupOf(v)].push([pyRound(0.6 * v.conf + 0.4 * rel + bonus, 4), r, i, v]);
     });
-    for (const a of ANGLES) by[a] = sortedBy(by[a], (t) => [-t[0], t[1]]);
-    const quota = { challenge: Math.min(by.challenge.length, n >= 6 ? 2 : 1) };
-    quota.support = Math.min(by.support.length, Math.max(1, pyRound(n * 0.4)));
-    quota.reframe = Math.min(by.reframe.length, n - quota.support - quota.challenge);
-    let spare = n - quota.support - quota.challenge - quota.reframe;
-    for (const a of ["support", "reframe"]) {
-      const add = Math.min(spare, by[a].length - quota[a]);
-      quota[a] += add;
-      spare -= add;
+    for (const a of groups) by[a] = sortedBy(by[a], (t) => [-t[0], t[1]]);
+    let quota;
+    if (rings) {
+      quota = { answers: Math.min(by.answers.length, n >= 6 ? P.RING_ANSWERS : P.RING_ANSWERS - 1),
+                wildcards: Math.min(by.wildcards.length, n >= 6 ? P.RING_WILD : P.RING_WILD - 1) };
+      quota.angles = Math.min(by.angles.length, n - quota.answers - quota.wildcards);
+      let spare = n - quota.answers - quota.wildcards - quota.angles;
+      for (const a of ["angles", "answers", "wildcards"]) {
+        const add = Math.min(spare, by[a].length - quota[a]);
+        quota[a] += add;
+        spare -= add;
+      }
+    } else {
+      quota = { challenge: Math.min(by.challenge.length, n >= 6 ? 2 : 1) };
+      quota.support = Math.min(by.support.length, Math.max(1, pyRound(n * 0.4)));
+      quota.reframe = Math.min(by.reframe.length, n - quota.support - quota.challenge);
+      let spare = n - quota.support - quota.challenge - quota.reframe;
+      for (const a of ["support", "reframe"]) {
+        const add = Math.min(spare, by[a].length - quota[a]);
+        quota[a] += add;
+        spare -= add;
+      }
     }
     const placed = [], reads = [], chosen = new Map();
     for (const [i, v] of keep) {
@@ -1607,12 +2306,12 @@ export class Angles {
       chosen.set(i, v);
     }
     const taken = {};
-    for (const a of ANGLES) taken[a] = [...chosen.values()].filter((v) => v.angle === a).length;
-    const cursor = { support: 0, reframe: 0, challenge: 0 };
+    for (const a of groups) taken[a] = [...chosen.values()].filter((v) => groupOf(v) === a).length;
+    const cursor = Object.fromEntries(groups.map((a) => [a, 0]));
     let progress = true;
     while (progress && chosen.size < n) {
       progress = false;
-      for (const a of ANGLES) {
+      for (const a of groups) {
         if (taken[a] >= quota[a] || chosen.size >= n) continue;
         while (cursor[a] < by[a].length) {
           const [, , i, v] = by[a][cursor[a]];
@@ -1623,11 +2322,21 @@ export class Angles {
             placed.push(got); chosen.set(i, v); taken[a] += 1; progress = true;
             break;
           }
-          if (reads.length < P.MAX_READ && (a !== "support" || v.conf >= 0.7) && !this._onDays(i, days)) {
+          if (reads.length < P.MAX_READ && (v.angle !== "support" || v.conf >= 0.7) && !this._onDays(i, days)) {
             reads.push(i); chosen.set(i, v); taken[a] += 1; progress = true;
             break;
           }
         }
+      }
+    }
+    // a quota no talk of that group could fill goes to the next talks that fit the day
+    for (const a of groups) {
+      while (chosen.size < n && cursor[a] < by[a].length) {
+        const [, , i, v] = by[a][cursor[a]];
+        cursor[a] += 1;
+        if (chosen.has(i)) continue;
+        const got = this._place(placed, i, days, after, how);
+        if (got) { placed.push(got); chosen.set(i, v); }
       }
     }
     return [placed, reads, chosen];
@@ -1668,6 +2377,20 @@ export class Angles {
     return nodes;
   }
 
+  // the answer card over a question's mixes (v7): counts and one line read off them, never a verdict
+  static _answer(nodes) {
+    const c = new Map();
+    for (const nd of nodes) c.set(nd.mix.tag, (c.get(nd.mix.tag) || 0) + 1);
+    const counts = Object.fromEntries(MIXES.map(([t]) => [t, c.get(t) || 0]));
+    const a = counts.agree, d = counts.depends;
+    let line;
+    if (a > d) line = `By count, mostly yes. ${d} talk${d === 1 ? " shows" : "s show"} when it doesn't hold.`;
+    else if (d > a) line = "By count, it depends. Many results hold only sometimes.";
+    else line = "By count, split between yes and it depends.";
+    const n = Object.values(counts).reduce((x, y) => x + y, 0);
+    return { counts, total: n, line, note: ANSWER_NOTE(n) };
+  }
+
   static _bundles(nodes) {
     const out = {};
     for (const a of ANGLES) {
@@ -1704,7 +2427,7 @@ export class Angles {
     const now = this._nowOf(req);
     const days = this._days(req, now);
     let [judged, pool, score] = await this._judged(q, types);
-    if (asked) judged = judged.concat(await this._topicFill(asked, types, judged));
+    if (asked) judged = judged.concat(await this._topicFill(asked, types, judged, days));
     // an author's Arc from their own paper ("mine"): their own talks are not stops
     const mine = new Set(this._ids(req.mine, "mine"));
     if (mine.size) judged = judged.filter(([i]) => !mine.has(this.arc._canon(i)));
@@ -1715,6 +2438,19 @@ export class Angles {
       const chips = this._chips(judged);
       for (const a of ANGLES) for (const c of chips[a]) if (picked.includes(c.id)) prefer = prefer.concat(c.ids);
     }
+    // a question from a corner's shelf note (12/2): its talks go in first, each where the note put it
+    const note = this._libNote(typed.text);
+    if (note) {
+      const lv = [];
+      for (const e of note.evidence) {
+        const i = this.pos.get(e.id);
+        if (i === undefined || !this.aliveSet.has(i) || !types.has(this.items[i].type) || mine.has(this.arc._canon(i))) continue;
+        lv.push([i, this._libVerdict(i, q, e.stance, e.why)]);
+      }
+      const have = new Set(lv.map(([i]) => i));
+      judged = lv.concat(judged.filter(([i]) => !have.has(i)));
+      prefer = prefer.concat(lv.map(([i]) => i));
+    }
     const st = req.state || {};
     const overrides = new Map();
     for (const x of st.added || []) {
@@ -1722,13 +2458,18 @@ export class Angles {
     }
     const keep = [...this._ids(st.locked, "state.locked"), ...this._ids(st.added, "state.added")]
       .map((i) => [i, this._angle(i, q, overrides.get(i))]);
-    const [placed, reads, chosen] = this._build(q, judged, req, days, keep, prefer);
+    const warn = await this._warning(typed, types);
+    const tribe = asked ? await this._tribeOf(asked, types, warn !== null) : this._tribe(score, pool, typed.text, warn !== null, typed.V);
+    // rings (11/29): Answers, Angles, Wildcards; the Wildcards also from other tribes
+    const rings = req.view === "rings";
+    if (rings && q.kind === "relation") {
+      judged = judged.concat(this._wildcards(q, pool, [...new Set([...judged.map(([i]) => i), ...mine])], P.WILD_K, tribe));
+    }
+    const [placed, reads, chosen] = this._build(q, judged, req, days, keep, prefer, rings);
     const heard = this._ids(st.heard, "state.heard").map((i) => this.items[i].id);
     const nodes = this._route(placed, reads, chosen, now, heard);
     const counts = new Counter();
     for (const nd of nodes) counts.add(nd.angle);
-    const warn = await this._warning(typed, types);
-    const tribe = asked ? await this._tribeOf(asked, types, warn !== null) : this._tribe(score, pool, typed.text, warn !== null);
     let nAll = 0, nDay = 0;
     for (const i of this.aliveSet) {
       if (!types.has(this.items[i].type)) continue;
@@ -1755,7 +2496,10 @@ export class Angles {
       summary_line: `${nodes.length} stops · ` + ANGLES.map((a) => `${counts.count(a)} ${a}`).join(" · "),
       nodes, next: this._nextCard(nodes, this._how(req).step_free), bundles: Angles._bundles(nodes),
       walk: this._how(req).walk, steps, help: HELP, help_note: HELP_NOTE,
-      empty, available: this._counts(judged), data_version: this.version,
+      empty, available: this._counts(judged),
+      ...(rings ? { view: "rings", rings: Angles._ringGroups(nodes), ...this._mixes(q, judged, chosen, nodes),
+                    answer: Angles._answer(nodes) } : {}),
+      data_version: this.version,
       latency_ms: pyRound(performance.now() - t0, 1),
     };
   }
@@ -1850,10 +2594,11 @@ export class Angles {
     const c = this.arc._card(i, slot);
     const info = this.info.get(i) || {};
     const out = { id: c.id, title: c.title, badge: c.badge, label: info.label || "", day_label: c.day_label ?? null,
-                  time: c.time ?? null, room: c.room ?? null, debut: Boolean(info.first_debut) };
+                  time: c.time ?? null, room: c.room ?? null, debut: Boolean(info.first_debut),
+                  first_author: this._firstAuthor(i) };
     if (v) {
       Object.assign(out, { angle: v.angle, symbol: SYMBOL[v.angle], subtype: v.subtype, subtype_label: SUBTYPE[v.subtype],
-                           confidence: v.conf, why: this._why(i, v).text });
+                           confidence: v.conf, why: this._why(i, v).text, ...this._ring(i, v) });
     }
     return out;
   }
@@ -1867,7 +2612,8 @@ export class Angles {
       if (nodes.includes(i) || !info || info.tribe === mt) continue;
       const v = this.judge(i, q);
       if (v && v.angle !== "challenge") {
-        out.push([i, v]);
+        // picked for its other tribe: a Wildcard, whatever its verdict
+        out.push([i, this._evidence(i, q, { ...v, wild: true })]);
         if (out.length === k) break;
       }
     }
@@ -2061,7 +2807,7 @@ export class Angles {
   // a talk's angle, or the one the user gave it in 15 Edit, so that the map, the list,
   // the detail and a shared link all show the same angle
   _angle(i, q, user = null) {
-    const v = (q.kind === "relation" ? this.judge(i, q) : null) || RELATED();
+    const v = (q.kind === "relation" ? this.judge(i, q) : null) || this._evidence(i, q, RELATED());
     if (!ANGLES.includes(user) || user === v.angle) return v;
     return { angle: user, subtype: user === "reframe" ? "related" : (user === "support" ? "evidence" : "opposite"),
              conf: v.conf, card: v.card ?? null, caveat: null, by_user: true };
@@ -2273,7 +3019,8 @@ export class Angles {
     const screens = { ask: (r) => this.ask(r), angles: (r) => this.anglesScreen(r), arc: (r) => this.arcScreen(r),
                       edit: (r) => this.edit(r), node: (r) => this.node(r), shared: (r) => this.shared(r),
                       summary: (r) => this.summary(r), home: (r) => this.home(r), meta: (r) => this.meta(r),
-                      hold: (r) => this.hold(r), questions: (r) => this.questions(r), mine: (r) => this.mine(r) };
+                      hold: (r) => this.hold(r), questions: (r) => this.questions(r), mine: (r) => this.mine(r),
+                      topic: (r) => this.topic(r) };
     const s = req.screen;
     if (!(typeof s === "string" && Object.hasOwn(screens, s))) throw new InputError(`screen must be one of ${Object.keys(screens).join(", ")}`);
     return screens[s](req);

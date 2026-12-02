@@ -3,6 +3,8 @@
 
   data/processed/findings_raw/shard_*.json   (scripts/gen_findings.py, GPU)
      data/processed/concepts_raw/shard_*.json  (scripts/gen_concepts.py, GPU; optional)
+     data/processed/kinds_raw/shard_*.json     (scripts/gen_kinds.py, GPU; optional;
+                                               off by default, CHI_KINDS=1; 11/30: no gain)
   -> data/processed/angles.json              cards with character offsets, labels, tribes,
                                              debut authors, the tribe table
      data/processed/phrase_vec.npy           one int8 vector per phrase (the on-device
@@ -46,6 +48,7 @@ PROC = os.path.join(config.ROOT, "data", "processed")
 PKG = os.path.join(config.ROOT, "dist", "chi2026-retriever")
 PAST_DIR = os.environ.get("CHI_PAST_DIR", os.path.join(config.ROOT, "data", "raw"))
 VERSION = os.environ.get("CHI_ANGLES_VERSION", "2026-11-26b")
+KIND_P = float(os.environ.get("CHI_KIND_P", "0.6"))   # gen_kinds.py: the bar for a kind
 # directions the third pass may correct: a card stored without one ("associated")
 EFFECT_FIX = set(os.environ.get("CHI_EFFECT_FIX", "associated").split(","))
 
@@ -332,6 +335,15 @@ def main():
     for f in sorted(glob.glob(os.path.join(PROC, "cardsum_raw", "shard_*.json"))):
         with open(f, encoding="utf-8") as fh:
             cardsum.update(json.load(fh))
+    # what kind of thing each card phrase is, in attendees' words (gen_kinds.py)
+    kinds = {}
+    if os.environ.get("CHI_KINDS", "0") == "1":
+        for d_ in os.environ.get("CHI_KINDS_DIRS", "kinds_raw").split(","):
+            for f in sorted(glob.glob(os.path.join(PROC, d_, "shard_*.json"))):
+                with open(f, encoding="utf-8") as fh:
+                    for xid, r in json.load(fh).items():
+                        for text, row in r.items():
+                            kinds.setdefault(xid, {}).setdefault(text, []).append(row)
     past, years = past_authors()
     print(f"findings for {len(raw)} items; past paper authors {len(past)} ({', '.join(years)})")
 
@@ -449,6 +461,18 @@ def main():
         if tribe not in TRIBE_IDX:
             tribe = tribe_rule(it)
             stats["tribe_by_rule"] += 1
+        # the kind a card phrase is an example of (gen_kinds.py: the LLM's first choice, when
+        # it is not "none" and has at least KIND_P) counts as one step broader
+        for text, rows in (kinds.get(str(it["id"])) or {}).items():
+            p_ = pidx.get(" ".join(text.lower().split()))
+            for row in rows:
+                if p_ is None or not row or row[0][0] == "(none)" or row[0][1] < KIND_P:
+                    continue
+                l1, _ = ups.setdefault(p_, ([], []))
+                t = pid(row[0][0])
+                if t != p_ and t not in l1:
+                    l1.append(t)
+                    stats["kinds_added"] += 1
         # general names for matching only (scripts/gen_concepts.py), never quoted
         con = concepts.get(str(it["id"]))
         gen, about = [], [[], [], []]
