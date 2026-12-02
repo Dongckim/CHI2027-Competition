@@ -23,6 +23,10 @@ import { push, back } from '../nav';
 import { kindOfNode } from '../mixes';
 import { useProgramme, shortDay, dateNum, type Programme } from '../programme';
 
+// the list in the order of Home's mixes: Agrees, It depends, New angle
+const ORDER = { S: 0, T: 1, R: 2 } as const;
+const byKind = <N extends { angle: 'S' | 'R' | 'T' }>(nodes: N[]) => [...nodes].sort((a, b) => ORDER[a.angle] - ORDER[b.angle]);
+
 const tribeName = (t: string) => (TRIBE as Record<string, { name: string }>)[t]?.name ?? '';
 export const shareUrl = (arc: Arc) => `${location.origin}/s/${encodeLink(arc)}`;
 
@@ -222,7 +226,7 @@ export function Received({ payload }: { payload: string }) {
             <GhostButton onClick={() => push(`r/${payload}/yours`)}>Make it mine</GhostButton>
           </div>
           <div className="flex flex-col">
-            {arc.nodes.map(n => <TalkItem key={n.key} k={n.key} kind={kindOfNode(n)} why={n.evidence?.sentence} />)}
+            {byKind(arc.nodes).map(n => <TalkItem key={n.key} k={n.key} kind={kindOfNode(n)} why={n.evidence?.sentence} />)}
           </div>
         </Page>
       );
@@ -248,7 +252,7 @@ export function Pick({ payload }: { payload: string }) {
             <Lead>Only the talks you tick go to your day.</Lead>
           </div>
           <div className="flex flex-col">
-            {arc.nodes.map(n => <TalkItem key={n.key} k={n.key} kind={kindOfNode(n)}
+            {byKind(arc.nodes).map(n => <TalkItem key={n.key} k={n.key} kind={kindOfNode(n)}
               check={{ on: picked.includes(n.key), toggle: () => setPicked(l => (l.includes(n.key) ? l.filter(k => k !== n.key) : [...l, n.key])) }} />)}
           </div>
           <div className="rise"><PrimaryButton onClick={keep} disabled={!picked.length}>Keep {picked.length || ''} talk{picked.length === 1 ? '' : 's'}</PrimaryButton></div>

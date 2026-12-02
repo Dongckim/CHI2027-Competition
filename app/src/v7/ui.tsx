@@ -257,9 +257,9 @@ export function MiniPlayer({ live, line, title, onOpen, action, onAction }: { li
   return (
     <div className="px-[8px] pb-[8px]">
       <div className={cx('v7-mini flex items-center gap-[10px] rounded-[12px] px-[10px] py-[3px]', live ? 'bg-v7-live text-white' : 'bg-v7-ink text-v7-app')}>
-        <button type="button" onClick={onOpen} className="flex min-h-[44px] min-w-0 flex-1 flex-col justify-center gap-px py-[6px] text-left leading-[1.2]">
+        <button type="button" onClick={onOpen} className="flex min-h-[44px] min-w-0 flex-1 flex-col justify-center gap-px overflow-hidden py-[6px] text-left leading-[1.2]">{/* WebKit: a button does not shrink below its text unless it clips */}
           <span className="flex items-center gap-[6px] text-[12px]">{live && <span aria-hidden="true" className="v7-pulse size-[6px] rounded-full bg-white" />}{line}</span>
-          <span className="t-label-semibold truncate">{title}</span>
+          <span className="t-label-semibold block w-full truncate">{title}</span>
         </button>
         <button type="button" onClick={onAction} className="relative shrink-0 rounded-full border border-current px-[10px] py-[5px] text-[12px] leading-[1.2] before:absolute before:-inset-x-[8px] before:-inset-y-[10px] before:content-['']">{action}</button>
       </div>

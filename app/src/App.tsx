@@ -2,7 +2,6 @@ import { Component, lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { useRoute, go } from './router';
 import { useDevice } from './state/useDevice';
 import { arcOf } from './arc/draft.js';
-import { Start, START_PAGES } from './screens/arc/Start';
 
 // Arc screens (decision 006). 01–06 load with the app (the first screen); every other screen is its own chunk, so the
 // first download does not grow with the app. The planner screens (Legacy) load only when their address is opened.
@@ -32,6 +31,8 @@ const Pick = named(() => import('./screens/arc/Received'), 'Pick');
 const Yours = named(() => import('./screens/arc/Received'), 'Yours');
 const AfterChi = named(() => import('./screens/arc/AfterChi'), 'AfterChi');
 const Legacy = named(() => import('./legacy/Legacy'), 'Legacy');
+const Start = named(() => import('./screens/arc/Start'), 'Start'); // the earlier 01–06: no longer the first screen (v7 is), so its own chunk
+const START_PAGES = ['1', '2', '3', '4', '5', '6', '6b', '6c']; // screens/arc/Start.tsx START_PAGES
 const V7App = named(() => import('./v7/V7App'), 'V7App'); // ARC v7 redesign beside this UI until the switch (docs/stages/B1-v7-plan.md)
 
 const TITLES: Record<string, string> = { start: 'Welcome', ask: 'Ask', paper: 'Your paper', angles: 'Choose your angles', when: 'When and what', building: 'Building your Arc',
