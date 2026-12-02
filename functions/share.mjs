@@ -5,6 +5,7 @@
 // The preview picture is og:image = /api/og?d=<payload> (functions/og.mjs).
 import { readFileSync } from 'node:fs';
 import { decodeLink, angleCounts } from '../app/src/arc/link.js';
+import { isTopic } from '../app/src/arc/topic.js';
 
 // The build-time talk index og.mjs also reads (app/scripts/copy-static.mjs): day per talk. Missing → no day.
 // A literal URL so the deploy's file tracing ships it with this function.
@@ -16,9 +17,11 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 /** "CHI talks that agree, depend or reframe this question · 2 agree · 1 it depends · 2 new angles · Tue 14" (Figma v7 19).
  *  The day only when the index is for the link's edition (ids are fixed within one edition) and knows one of its talks. */
-export function describe(n, edition, talks = TALKS) {
+export function describe(n, edition, talks = TALKS, q = '') {
   const c = angleCounts(n);
   const day = talks?.edition === edition && n.map(([id]) => talks.papers[String(id)]).find(Boolean)?.[0];
+  // a topic asks nothing, so "0 agree · 0 it depends" would read as a verdict (UX review 12/02)
+  if (isTopic(q)) return [`${n.length} CHI talk${n.length === 1 ? '' : 's'} on this topic`, day].filter(Boolean).join(' · ');
   return [`CHI talks that agree, depend or reframe this question · ${c.S} agree · ${c.T} it depends · ${c.R} new angle${c.R === 1 ? '' : 's'}`, day].filter(Boolean).join(' · ');
 }
 
@@ -26,7 +29,7 @@ export function sharePage(payload, origin, talks = TALKS) {
   const d = decodeLink(payload);
   const to = `/#/r/${d.ok || /^[A-Za-z0-9_.-]{1,4000}$/.test(payload) ? payload : ''}`; // a broken link still opens the app, which says why (the payload kept when it is safe to carry)
   const title = d.ok ? d.link.q : 'An Arc for CHI';
-  const desc = d.ok ? describe(d.link.n, d.link.e, talks) : 'ARC finds CHI talks that agree with a question, show where it depends, or look at it from a new angle. Unofficial.';
+  const desc = d.ok ? describe(d.link.n, d.link.e, talks, d.link.q) : 'ARC finds CHI talks that agree with a question, show where it depends, or look at it from a new angle. Unofficial.';
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · ARC</title>

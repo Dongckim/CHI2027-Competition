@@ -9,6 +9,7 @@ import satori from 'satori';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import { decodeLink, angleCounts } from '../app/src/arc/link.js';
 import { TRIBE } from '../app/src/arc/tribes.js';
+import { isTopic } from '../app/src/arc/topic.js';
 
 const file = p => readFile(new URL(p, import.meta.url));
 // Named as literals so the deploy's file tracing ships them (vercel.json includeFiles with a new path failed a build):
@@ -56,7 +57,7 @@ export async function ogPng(payload) {
   const tree = h('div', { display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', width: 1200, height: 630, padding: '64px 72px', backgroundColor: ACCENT, color: '#ffffff', fontFamily: 'Inter' }, [
     h('div', { display: 'flex', fontSize: 22, fontWeight: 600, letterSpacing: 2.2, textTransform: 'uppercase' }, t ? `ARC · ${t.name}` : 'ARC'),
     h('div', { display: 'block', lineClamp: 3, marginTop: 18, fontSize: size, lineHeight: `${lh}px`, fontWeight: 600, letterSpacing: -size * 0.02 }, q),
-    d.ok ? h('div', { display: 'flex', gap: 34, marginTop: 30, fontSize: 28, fontWeight: 500 },
+    d.ok && !isTopic(d.link.q) ? h('div', { display: 'flex', gap: 34, marginTop: 30, fontSize: 28, fontWeight: 500 },
       [count('S', c.S, 'agree'), count('T', c.T, 'it depends'), count('R', c.R, c.R === 1 ? 'new angle' : 'new angles')]) : h('div', { display: 'flex' }, ''),
     d.ok ? h('div', { display: 'flex', marginTop: 22, fontSize: 22, fontWeight: 500 }, talksLine(d.link.n, a.data)) : h('div', { display: 'flex' }, ''),
     h('div', { display: 'flex', marginTop: 34, fontSize: 16, fontWeight: 500 }, 'ARC · arc2027.com · unofficial · programme data © ACM CHI, CC BY-NC-SA 4.0'),
