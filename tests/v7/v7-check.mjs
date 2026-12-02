@@ -293,23 +293,25 @@ try {
   // 31 → 16 Q&A (사용자 12/02 「질문 등록할때도 한번 튕기는 … delete … 모두」): the posted question is on 16 with no
   // "Loading questions…" step, Delete hides it at once with Undo (no confirm()), Report asks in the app's sheet
   if (talkKey) {
+    // a text of its own each run: a question left by an older run (same text, another phone's token) must not pass for this one
+    const QT = `Does this hold for older adults too? (check ${Date.now().toString(36)})`;
     await send('Page.navigate', { url: `${BASE}#/v7/talk/${enc}/ask` });
     await has('Ask the authors');
-    await type('main textarea', 'Does this hold for older adults too?'); await press('Post');
+    await type('main textarea', QT); await press('Post');
     let sawLoading = false;
-    const t0 = Date.now(); while (Date.now() - t0 < 4000) { const s = await text(); if (/Loading questions/.test(s)) sawLoading = true; if (/Does this hold for older adults too\?/.test(s) && /Questions for the authors/i.test(s)) break; await sleep(40); }
-    check('31 → 16: posted question shows at once, no loading step', !sawLoading && await has('Does this hold for older adults too?', 1000), { sawLoading });
+    const t0 = Date.now(); while (Date.now() - t0 < 4000) { const s = await text(); if (/Loading questions/.test(s)) sawLoading = true; if (s.includes(QT) && /Questions for the authors/i.test(s)) break; await sleep(40); }
+    check('31 → 16: posted question shows at once, no loading step', !sawLoading && await has(QT, 1000), { sawLoading });
     await ev(`window.__confirmed = 0; window.confirm = () => (window.__confirmed++, false); true`);
     await press('Delete');
-    const gone = await waitFor(`!document.querySelector('main').innerText.includes('Does this hold for older adults too?')`, 1500) != null;
+    const gone = await waitFor(`!document.querySelector('main').innerText.includes(${JSON.stringify(QT)})`, 1500) != null;
     const undo = await waitFor(`[...document.querySelectorAll('button')].some(b => b.innerText.trim() === 'Undo')`, 1500) != null;
     await pressNow('Undo');
-    const back = await has('Does this hold for older adults too?', 1500);
+    const back = await has(QT, 1500);
     check('16 Delete: gone at once, Undo brings it back, no browser confirm', gone && undo && back && await ev('window.__confirmed') === 0, { gone, undo, back });
     // leave nothing behind (with --url this is the real Q&A store): delete for good and let the 4.5 s Undo run out
     await press('Delete'); await sleep(5500);
     await send('Page.reload'); await has('Questions for the authors');
-    check('16 Delete: the server delete runs after the Undo time', !(await has('Does this hold for older adults too?', 2500)));
+    check('16 Delete: the server delete runs after the Undo time', !(await has(QT, 2500)));
   }
   // 13 reveal: the answer card is its final height from the first frame (it grew ~75 px at the end and pushed the tiles)
   {
