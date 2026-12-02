@@ -16,7 +16,9 @@ const profilesNow = () => { try { return readdirSync(tmpdir()).filter(d => d.sta
 // which now opens only with ?ui=v6) run with --legacy; they were not ported and fail on v7 (docs/stages/B1-v7.md ②).
 const V7 = [
   ['v7', 'tests/v7/v7-check.mjs'], // 01 → 37 in Chrome: every main flow, sideways scroll, 44 px, 12 px, axe serious 0
+  ['v7-motion', 'tests/v7/v7-check.mjs', '--motion'], // the same with motion on: transitions and reveals must not break a step
   ['v7-webkit', 'tests/v7/v7-webkit.mjs'], // the same flow by touch in WebKit (iPhone 14), 390/375/360 wide
+  ['v7-webkit-motion', 'tests/v7/v7-webkit.mjs', '--motion'],
   ['two-tabs', 'tests/qa/two-tabs-check.mjs'],
   ['perf', 'tests/qa/perf-check.mjs'],
   ['requests', 'tests/qa/requests-check.mjs'],

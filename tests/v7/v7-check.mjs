@@ -2,7 +2,7 @@
 // reduced motion. 01 → tour → 05 ask → 09 when → 10 → 11 → 13 Home (mixes) → 15 mix (⋯ swap, Undo) → 16 talk (save, add
 // to day) → 27 My CHI → 25 search → 17 share sheet → 18 QR → link → 20 received → 21 pick → 23 This week → 37 After CHI.
 // Also: no page errors, no horizontal overflow, every button ≥ 44 px tall or wide enough, no text under 12 px.
-//   npm run build && node --experimental-websocket tests/v7/v7-check.mjs [--shots <dir>]
+//   npm run build && node --experimental-websocket tests/v7/v7-check.mjs [--shots <dir>] [--motion]
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tempProfile, portFree, devtools } from '../qa/cdp.mjs';
@@ -18,7 +18,8 @@ await portFree(PORT);
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', detached: true });
 for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE)).ok) break; } catch {} await sleep(250); }
 const PROFILE = tempProfile('arc-v7');
-const chrome = spawn(CHROME, ['--headless=new', '--force-prefers-reduced-motion', '--remote-debugging-port=0', `--user-data-dir=${PROFILE}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const MOTION = process.argv.includes('--motion'); // with motion on: view transitions, reveal, count-ups, sheets all run
+const chrome = spawn(CHROME, ['--headless=new', ...(MOTION ? [] : ['--force-prefers-reduced-motion']), '--remote-debugging-port=0', `--user-data-dir=${PROFILE}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
 let targets;
 const DEVTOOLS = await devtools(PROFILE);
 for (let i = 0; i < 40; i++) { try { targets = await (await fetch(`${DEVTOOLS}/json`)).json(); break; } catch { await sleep(250); } }
@@ -38,8 +39,11 @@ const check = (name, ok, detail) => { out[name] = { ok: !!ok, ...detail }; if (!
   if (!ok && !detail) ev(`location.hash + ' | ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 160)`).then(w => console.log(`     at ${w}`)); };
 const text = () => ev('document.body.innerText');
 const has = async (s, ms) => (await waitFor(`document.body.innerText.toLowerCase().includes(${JSON.stringify(s.toLowerCase())})`, ms)) != null; // eyebrows are uppercased by CSS
+// with motion on, wait until entry animations and view transitions have ended (infinite ones, like a pulse, aside)
+const settle = () => waitFor(`!document.getAnimations().some(a => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity)`, 5000);
 // press a button or link by its visible text (or aria-label), the first one that matches
-const press = label => ev(`(() => { const L = ${JSON.stringify(label)}; const els = [...document.querySelectorAll('button, a, [role=tab], [role=checkbox]')];
+const press = async label => { await settle(); return pressNow(label); };
+const pressNow = label => ev(`(() => { const L = ${JSON.stringify(label)}; const els = [...document.querySelectorAll('button, a, [role=tab], [role=checkbox]')];
   const b = els.find(b => b.innerText.trim() === L || b.getAttribute('aria-label') === L) ?? els.find(b => b.innerText.trim().startsWith(L) || (b.getAttribute('aria-label') ?? '').startsWith(L));
   if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true; })()`);
 const type = (selector, value) => ev(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; el.focus();
@@ -49,6 +53,7 @@ const route = () => ev('location.hash');
 const shot = async name => { if (!shots) return; const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }); writeFileSync(`${shots}/${name}.png`, Buffer.from(r.result.data, 'base64')); };
 // layout rules on the screen as it is now
 const layout = async name => {
+  await settle();
   const r = await ev(`(() => {
     const W = document.documentElement.clientWidth, over = document.documentElement.scrollWidth - W;
     const small = [], tiny = [];
@@ -69,7 +74,8 @@ const layout = async name => {
   check(`${name}: no sideways scroll, 44 px targets, 12 px text`, r && r.over <= 1 && !r.small.length && !r.tiny.length, r);
   // axe (WCAG 2.x A/AA): serious and critical violations fail
   const axe = await ev(`(async () => { if (!window.axe) { ${AXE}\n } const r = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } });
-    return r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => v.id + ': ' + v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(' | ')); })()`);
+    // target-size is left to layout() above (44 px): axe also counts a row scrolled under the sticky tab bar as covered
+    return r.violations.filter(v => (v.impact === 'serious' || v.impact === 'critical') && v.id !== 'target-size').map(v => v.id + ': ' + v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(' | ')); })()`);
   check(`${name}: axe serious 0`, Array.isArray(axe) && !axe.length, { axe: axe?.slice(0, 3) });
   await shot(name);
 };
@@ -82,6 +88,18 @@ try {
   // 01 → tour → 05
   check('01 Welcome', await has('Bring one question'), { hash: await route() });
   await layout('01');
+  await send('Page.navigate', { url: `${BASE}#/v7/home` });
+  check('24 empty Home', await has('Start with one question'));
+  await layout('24');
+  await send('Page.navigate', { url: `${BASE}#/v7/mychi` });
+  check('28 empty My CHI', await has('Nothing here yet'));
+  await layout('28');
+  await send('Page.navigate', { url: `${BASE}#/v7/find` });
+  check('06 find your paper', await has('Find your paper'));
+  await type('input', 'Kim');
+  await layout('06');
+  await send('Page.navigate', { url: `${BASE}#/v7/welcome` });
+  await has('Bring one question');
   await press('New to CHI? 1 min tour'); check('02 tour 1/3', await has('What is CHI?'));
   await press('Next'); check('03 tour 2/3', await has('A day at CHI'));
   await press('Next'); check('04 tour 3/3', await has('How people talk'));
@@ -150,6 +168,43 @@ try {
   await layout('23');
   await press('After CHI'); check('37 after CHI', await has('Your CHI'));
   await layout('37');
+  // the rest of the screens, each opened on its own (state from the run above)
+  const talkKey = await ev(`JSON.parse(localStorage.getItem('arc.device')).v7.day[0] ?? null`);
+  const enc = encodeURIComponent(talkKey ?? '');
+  for (const [name, hash, want, then] of [
+    ['31', `#/v7/talk/${enc}/ask`, 'Ask the authors'],
+    ['32', `#/v7/talk/${enc}/find`, 'Hold your phone up'],
+    ['34', `#/v7/talk/${enc}/translate`, 'Live translation'],
+    ['36', `#/v7/present/${enc}`, 'presenting'],
+    ['08', `#/v7/confirm/${enc}`, 'Your paper'],
+    ['15b', `#/v7/home`, 'Today', async () => {
+      await press('Today'); await has('Made for your question');
+      await ev(`[...document.querySelectorAll('main button')].find(b => /AGREES|Agrees/.test(b.innerText) && b.getBoundingClientRect().height > 150)?.click()`);
+      await has('Not useful?'); await press('+ Add talks'); return (await waitFor(`!!document.querySelector('[role=dialog] input')`)) != null; }],
+    ['19', `#/v7/home`, 'Today', async () => { await press('Today'); await has('Made for your question'); await press('Share'); await has('The link shows'); await press('Preview in a chat'); return has('How it looks in a chat'); }],
+  ]) {
+    await send('Page.navigate', { url: `${BASE}${hash}` });
+    let ok = await has(want);
+    if (ok && then) ok = await then();
+    check(`${name} opens`, ok);
+    if (ok) await layout(name);
+  }
+  // 13b: a topic (a word, not a question) → themes
+  await send('Page.navigate', { url: `${BASE}#/v7/ask` });
+  await has('What do you want to explore at CHI?');
+  await type('textarea', 'Accessibility');
+  await press('Explore');
+  await has('When are you at CHI?');
+  await press('Make my mixes');
+  await has('See my mixes', 60000); await press('See my mixes');
+  check('13b topic home', await has('What CHI talks study about this', 30000));
+  await layout('13b');
+  // 22 make it yours, from a shared link
+  if (link) {
+    await send('Page.navigate', { url: `${BASE}#/v7/r/${link.split('/s/')[1]}/yours` });
+    check('22 make it yours', await has('Make it yours'));
+    await layout('22');
+  }
   check('no page errors', !errors.length, { errors: errors.slice(0, 3) });
 } catch (e) {
   check('ran to the end', false, { error: String(e).slice(0, 200) });

@@ -2,7 +2,7 @@
 // 01 → 05 → 09 → 10 → 11 → 13 → 15 → 16 → My CHI → Search, and on each screen no sideways scroll at 390, 375 and 360 wide
 // (also 664 tall: Safari with its toolbars). Safari draws Google Sans Flex a little wider than Chrome; this is where a
 // label that fits in Chrome breaks. Needs once: npx playwright install webkit.
-// npm run build && node tests/v7/v7-webkit.mjs
+// npm run build && node tests/v7/v7-webkit.mjs [--motion]
 import { webkit, devices } from 'playwright';
 import { startServer, reporter } from '../qa/cdp.mjs';
 
@@ -11,7 +11,7 @@ const server = await startServer(4386);
 let browser, code = 1;
 try {
   browser = await webkit.launch();
-  const ctx = await browser.newContext({ ...devices['iPhone 14'], reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+  const ctx = await browser.newContext({ ...devices['iPhone 14'], reducedMotion: process.argv.includes('--motion') ? 'no-preference' : 'reduce', viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e).slice(0, 160)));
