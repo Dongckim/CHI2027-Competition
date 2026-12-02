@@ -186,7 +186,7 @@ try {
     ['31', `#/v7/talk/${enc}/ask`, 'Ask the authors'],
     ['32', `#/v7/talk/${enc}/find`, 'Hold your phone up'],
     ['34', `#/v7/talk/${enc}/translate`, 'Live translation'],
-    ['36', `#/v7/present/${enc}`, 'presenting'],
+    ['36', `#/v7/present/${enc}`, 'From the abstract'], // 36 hidden: an old presenter link opens the talk
     ['08', `#/v7/confirm/${enc}`, 'Your paper'],
     ['15b', `#/v7/home`, 'Today', async () => {
       await press('Today'); await has('Made for your question');

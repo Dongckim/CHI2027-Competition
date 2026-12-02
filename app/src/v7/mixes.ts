@@ -12,9 +12,9 @@ export type Mix = { id: string; kind: Kind; title: string; sub: string; keys: st
 const KIND_OF: Record<ArcNode['angle'], Kind> = { S: 'agree', T: 'depends', R: 'angle' };
 export const kindOfNode = (n: ArcNode): Kind => KIND_OF[n.angle];
 export const TITLE: Record<Exclude<Kind, 'theme'>, string> = {
-  agree: 'Findings that line up',
-  depends: 'Where it holds, and where not',
-  angle: 'Seen differently',
+  agree: 'Findings that agree',
+  depends: 'Where it depends',
+  angle: 'New angles',
   wild: 'Off your map',
 };
 export const SUB: Record<Kind, string> = {

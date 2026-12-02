@@ -101,7 +101,7 @@ const S = {
   Home: named(() => import('./screens/home'), 'Home'), AllTalks: named(() => import('./screens/home'), 'AllTalks'), MixView: named(() => import('./screens/home'), 'MixView'),
   TalkView: named(() => import('./screens/talk'), 'TalkView'), AskAuthors: named(() => import('./screens/talk'), 'AskAuthors'),
   FindEach: named(() => import('./screens/talk'), 'FindEach'), Translate: named(() => import('./screens/talk'), 'Translate'),
-  Presenting: named(() => import('./screens/talk'), 'Presenting'), Search: named(() => import('./screens/talk'), 'Search'), MyChi: named(() => import('./screens/talk'), 'MyChi'),
+  Search: named(() => import('./screens/talk'), 'Search'), MyChi: named(() => import('./screens/talk'), 'MyChi'),
   Received: named(() => import('./screens/share'), 'Received'), Pick: named(() => import('./screens/share'), 'Pick'), Yours: named(() => import('./screens/share'), 'Yours'),
 };
 const TITLES: Record<string, string> = { welcome: 'Welcome', tour: 'What is CHI?', ask: 'Ask', find: 'Find your paper', papers: 'Which paper', confirm: 'Your paper',
@@ -126,7 +126,7 @@ function Screen({ route }: { route: string }) {
     case 'q': return <S.AllTalks id={a} />;
     case 'mix': return <S.MixView id={a} mix={b} />;
     case 'talk': return b === 'ask' ? <S.AskAuthors k={a} /> : b === 'find' ? <S.FindEach k={a} /> : b === 'translate' ? <S.Translate k={a} /> : <S.TalkView k={a} />;
-    case 'present': return <S.Presenting paper={a} />;
+    case 'present': return <S.TalkView k={a} />; // 36 hidden in the submission (사용자 결정 「36은 앱에서 숨김」): old links open the talk
     case 'r': return b === 'pick' ? <S.Pick payload={a} /> : b === 'yours' ? <S.Yours payload={a} /> : <S.Received payload={a} />;
     default: return <S.Home />;
   }

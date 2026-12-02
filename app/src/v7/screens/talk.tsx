@@ -283,8 +283,7 @@ function useWakeLock() {
 const shapeStyle = (id: TribeId, color: string): React.CSSProperties => ({
   WebkitMask: `url(${TRIBE_ICON[id]}) center / contain no-repeat`, mask: `url(${TRIBE_ICON[id]}) center / contain no-repeat`, background: color,
 });
-// shape colours are made for a dark screen; on a light tint the shape is drawn deeper (the tribe's name is written under it)
-const deep = (c: string) => `color-mix(in oklab, ${c} 72%, #000)`;
+// 색 = 관점, 동네 = 모양 (사용자 결정 「색 = 관점(Agrees/It depends/New angle/Wildcard), 동네 = 모양」): neighbourhoods are drawn in ink
 
 export function FindEach({ k }: { k: string }) {
   const p = useProgramme(), q = useQuestion();
@@ -295,19 +294,19 @@ export function FindEach({ k }: { k: string }) {
   if (!id) return <Page label="Find each other"><Back /><p className="t-body">Make a question first, so ARC knows your shape.</p></Page>;
   const tr = TRIBE[id];
   return (
-    <Page label="Find each other" className="items-center justify-center text-center" bg={`color-mix(in oklab, ${tr.color} 30%, #fff)`}>
+    <Page label="Find each other" className="items-center justify-center text-center" >
       <style>{`
         @keyframes v7-beacon { 0% { transform: scale(.85); opacity: .55; } 100% { transform: scale(1.45); opacity: 0; } }
         .v7 .v7-beacon { animation: v7-beacon 2.4s cubic-bezier(.22,1,.36,1) infinite; }
         @media (prefers-reduced-motion: reduce) { .v7 .v7-beacon { animation: none; opacity: 0; } }
       `}</style>
       <div aria-hidden="true" className="relative my-[24px] size-[210px]">
-        <span className="v7-beacon absolute inset-0" style={shapeStyle(id, tr.color)} />
-        <span className="absolute inset-0" style={shapeStyle(id, deep(tr.color))} />
+        <span className="v7-beacon absolute inset-0" style={shapeStyle(id, 'color-mix(in srgb, var(--v7-ink) 35%, transparent)')} />
+        <span className="absolute inset-0" style={shapeStyle(id, 'var(--v7-ink)')} />
       </div>
       <p className="rise t-label-semibold">{tr.name}</p>
       <h1 className="rise text-[24px] leading-[1.2] font-extrabold">Hold your phone up.</h1>
-      <Lead className="rise max-w-[300px] text-v7-ink">The author sees the same shape on their screen. Walk toward it.</Lead>
+      <Lead className="rise max-w-[300px] text-v7-ink">Hold it up at the front so the author and others with your question can spot you.</Lead>
       <GhostButton className="rise mt-[8px]" onClick={() => back(talkPath(k))}>Done</GhostButton>
     </Page>
   );
@@ -438,27 +437,6 @@ export function Translate({ k }: { k: string }) {
   );
 }
 
-// ── 36 Presenting: the questions people asked about your paper, most “me too” first ──
-export function Presenting({ paper }: { paper: string }) {
-  const p = useProgramme(), qa = useQA(paper);
-  if (!p) return <Loading label="Your talk" />;
-  const t = p.talk(paper);
-  if (!t) return <Missing label="Your talk" />;
-  const n = qa.list?.length;
-  return (
-    <Page label="Your talk" tabs="mychi">
-      <Back />
-      <div className="rise flex flex-col gap-[6px]">
-        <Eyebrow style={{ color: 'var(--v7-agree)' }}>{["You're presenting", t.when, t.room].filter(Boolean).join(' · ')}</Eyebrow>
-        <h1 className="text-[24px] leading-[1.2] font-extrabold">{n == null ? 'Questions' : `${n} ${n === 1 ? 'question' : 'questions'}`}</h1>
-        <p className="t-body-small">{t.title}</p>
-        <Lead>Questions with more “me too” go first.</Lead>
-      </div>
-      <Card><QuestionList qa={qa} /></Card>
-    </Page>
-  );
-}
-
 // ── 25 / 26 Search: titles and first authors at once, then every abstract (one file per day, loaded once) ──
 let everyAbstract: Promise<Record<string, string>> | null = null;
 const abstracts = () => (everyAbstract ??= Promise.all([...DAYS, 'unscheduled'].map(d => loadAbstracts(d))).then(l => Object.assign({}, ...l)).catch(e => { everyAbstract = null; throw e; }));
@@ -517,8 +495,8 @@ export function Search() {
             {TRIBES.map(tr => (
               <li key={tr.id} className="shrink-0">
                 <button type="button" aria-pressed={tribe === tr.id} onClick={() => setTribe(tribe === tr.id ? null : tr.id)}
-                  className={`flex h-[104px] w-[124px] flex-col justify-between rounded-[14px] p-[12px] text-left text-v7-ink ${tribe === tr.id ? 'outline-[3px] outline-offset-2 outline-v7-ink' : ''}`} style={{ background: tr.color }}>
-                  <span aria-hidden="true" className="size-[26px]" style={shapeStyle(tr.id as TribeId, deep(tr.color))} />
+                  className={`flex h-[104px] w-[124px] flex-col justify-between rounded-[14px] border p-[12px] text-left ${tribe === tr.id ? 'border-v7-ink bg-v7-ink text-v7-app' : 'border-v7-line bg-v7-card text-v7-ink'}`}>
+                  <span aria-hidden="true" className="size-[26px]" style={shapeStyle(tr.id as TribeId, 'currentColor')} />
                   <span className="t-label-small">{tr.name}</span>
                 </button>
               </li>
@@ -548,8 +526,8 @@ export function MyChi() {
       <h1 className="rise t-title-page">My CHI</h1>
       {p && <Eyebrow className="rise">Now {weekdayOf(now, p.tz)} {venueClock(now, p.tz)}</Eyebrow>}
       {mine && (
-        <Card onClick={() => push(`present/${enc(mine.key)}`)}>
-          <Eyebrow style={{ color: 'var(--v7-agree)' }}>{["You're presenting", mine.when, mine.room].filter(Boolean).join(' · ')}</Eyebrow>
+        <Card onClick={() => push(talkPath(mine.key))}>
+          <Eyebrow>{["You're presenting", mine.when, mine.room].filter(Boolean).join(' · ')}</Eyebrow>
           <span className="t-title-row">{mine.title}</span>
           <span className="t-label-semibold text-v7-accent">Questions from attendees ›</span>
         </Card>

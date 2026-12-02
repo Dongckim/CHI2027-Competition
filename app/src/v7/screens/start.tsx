@@ -11,7 +11,7 @@ import { TRIBE_ICON } from '../../arc/tribeIcons';
 import { warm, useWarm, useWarmRatio } from '../../arc/live';
 import { saveArc, useArcs } from '../../arc/store';
 import { loadSchedule, loadPeople } from '../../data/load';
-import { Page, Eyebrow, Lead, Fine, Card, CountUp, Credit } from '../shell';
+import { Page, Eyebrow, Lead, Fine, Card, CountUp, Credit, DemoNote } from '../shell';
 import { PrimaryButton, SecondaryButton, PillButton, Back, Chip, Field, Option, Glyph } from '../ui';
 import { push, replace, back } from '../nav';
 import { setV7, setCurrent } from '../state';
@@ -54,6 +54,7 @@ export function Welcome() {
   return (
     <Page label="Welcome" className="pb-[max(var(--safe-bottom),16px)]">
       <Style />
+      <DemoNote />
       <div className="flex flex-1 flex-col items-center justify-center gap-[16px] pb-[48px] text-center">
         <Eyebrow className="rise">CHI 2027</Eyebrow>
         <div className="flex flex-col items-center gap-[12px]">
@@ -472,8 +473,8 @@ export function Hood({ id }: { id: string }) {
     );
   }
   const tribe = arc ? TRIBE[arc.tribe] : null;
-  // the tribe colours are made for a dark ground: a deeper shade reads on the light disc
-  const deep = tribe ? `oklch(from ${tribe.color} calc(l - 0.16) c h)` : 'transparent';
+  // colour means an angle, a neighbourhood is its shape (사용자 결정 「색 = 관점 …, 동네 = 모양」): the shape is drawn in ink
+  const deep = 'var(--v7-ink)';
   const vars = tribe ? { '--tribe': deep, '--tribe-soft': `color-mix(in srgb, ${deep} 40%, transparent)`, '--tribe-disc': `color-mix(in srgb, ${deep} 14%, transparent)` } as React.CSSProperties : undefined;
   return (
     <Page label="Your neighbourhood" className="pb-[max(var(--safe-bottom),16px)]">

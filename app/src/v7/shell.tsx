@@ -20,11 +20,15 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 
 // ── Demo time: outside CHI the clock is the second day 10:00 at the venue (arc/demoClock.ts); every screen that depends on
 // the time says so, as the earlier screens did (CLAUDE.md 데모 시계) ──
-function DemoNote() {
+export function DemoNote() {
   const now = useNow();
-  if (!isAutoDemo()) return null;
+  // 01 says CHI 2027 (사용자 결정 「01 "CHI 2027" 유지. 데모 배너 "Running on the CHI 2026 programme" 보이는지 확인」)
+  if (EDITION === 'chi2027') return null;
+  const year = EDITION.replace(/\D/g, '');
   const day = new Intl.DateTimeFormat('en-GB', { timeZone: DEMO_TZ, weekday: 'short', day: 'numeric', month: 'short' }).format(now);
-  return <p role="note" className="t-fine -mx-[4px] rounded-[10px] border border-v7-line bg-v7-card px-[10px] py-[6px] text-center text-v7-muted">Demo time: {day}, {venueClock(now, DEMO_TZ)} at the venue. CHI 2026 is over.</p>;
+  return <p role="note" className="t-fine -mx-[4px] rounded-[10px] border border-v7-line bg-v7-card px-[10px] py-[6px] text-center text-v7-muted">
+    Running on the CHI {year} programme{isAutoDemo() ? ` · ${day}, ${venueClock(now, DEMO_TZ)}` : ''}
+  </p>;
 }
 
 /** The licence line the programme data needs (CLAUDE.md 출처 표기): under each tab, on 01 and on a talk. */

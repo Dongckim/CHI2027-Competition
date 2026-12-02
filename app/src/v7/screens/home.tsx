@@ -89,7 +89,7 @@ function dayInsights(day: string, list: Talk[], c: Ctx): Insight[] {
     const key = pairKey(pair[0].key, pair[1].key), kept = c.v.choice[key];
     if (kept) {
       const keep = pair.find(t => t.key === kept) ?? pair[0], other = pair.find(t => t !== keep)!;
-      ins.push({ key, k: 'Overlap sorted', color: 'var(--v7-agree)', h: `You chose ${short(keep.title)}`, b: `${short(other.title)} is skipped. Its slides and questions stay on the talk page.`,
+      ins.push({ key, k: 'Overlap sorted', h: `You chose ${short(keep.title)}`, b: `${short(other.title)} is skipped. Its slides and questions stay on the talk page.`,
         acts: [{ label: 'Undo', on: () => unchoose(key) }] });
       continue;
     }
@@ -97,7 +97,7 @@ function dayInsights(day: string, list: Talk[], c: Ctx): Insight[] {
     const [a, b] = s ? [s[0], pair.find(t => t !== s[0])!] : pair;
     const name = (t: Talk) => t.room || short(t.title);
     const keep = (t: Talk) => () => { choose(key, t.key); toast(`Kept ${short(t.title)}`, () => unchoose(key)); };
-    ins.push({ key, k: `Overlap · ${pair[0].clock}`, color: 'var(--v7-depends)', warn: true, h: pair[0].start === pair[1].start ? 'Two of your talks start at the same time' : 'Two of your talks overlap',
+    ins.push({ key, k: `Overlap · ${pair[0].clock}`, warn: true, h: pair[0].start === pair[1].start ? 'Two of your talks start at the same time' : 'Two of your talks overlap',
       b: <><b>{short(a.title)}</b>{a.room && ` (${a.room})`} and <b>{short(b.title)}</b>{b.room && ` (${b.room})`}.{s && ` ARC suggests the first because ${s[1]}.`}</>,
       acts: s ? [{ label: `Keep ${name(a)} (suggested)`, on: keep(a), sug: true }, { label: `Go to ${name(b)} instead`, on: keep(b) }]
         : [{ label: `Keep ${name(a)}`, on: keep(a) }, { label: `Keep ${name(b)}`, on: keep(b) }] });
@@ -114,7 +114,7 @@ function dayInsights(day: string, list: Talk[], c: Ctx): Insight[] {
   for (const t of seated) if (t.room) rooms.set(t.room, [...(rooms.get(t.room) ?? []), t]);
   for (const [r, ts] of rooms) if (ts.length > 1) {
     const times = ts.map(t => t.clock);
-    ins.push({ key: `stay-${r}`, k: 'Stay put', color: 'var(--v7-angle)', h: `${ts.length} talks in ${r}`, b: `${times.slice(0, -1).join(', ')} and ${times.at(-1)}. Keep your seat between them.` });
+    ins.push({ key: `stay-${r}`, k: 'Stay put', h: `${ts.length} talks in ${r}`, b: `${times.slice(0, -1).join(', ')} and ${times.at(-1)}. Keep your seat between them.` });
   }
   for (let i = 1; i < seated.length; i++) {
     const a = seated[i - 1].end!, b = seated[i].start!;
@@ -405,8 +405,8 @@ function Presenting() {
   const t = key ? p?.talk(key) : null;
   if (!key || !t) return null;
   return (
-    <Card onClick={() => push(`present/${encodeURIComponent(key)}`)}>
-      <Eyebrow style={{ color: 'var(--v7-agree)' }}>{['Your talk', t.when, t.room].filter(Boolean).join(' · ')}</Eyebrow>
+    <Card onClick={() => push(`talk/${encodeURIComponent(key)}`)}>
+      <Eyebrow>{['Your talk', t.when, t.room].filter(Boolean).join(' · ')}</Eyebrow>
       <span className="text-[17px] leading-[1.25] font-semibold">{t.title}</span>
       <span className="t-label-small text-v7-accent">{n != null ? `${plural(n, 'question')} from attendees ›` : 'Questions from attendees ›'}</span>
     </Card>
@@ -450,7 +450,7 @@ function Week({ q, p, now, v, over }: { q: Question; p: Programme; now: number; 
               <span aria-hidden="true" className="flex h-[7px] max-w-[44px] flex-wrap items-center justify-center gap-[3px]">
                 {l.slice(0, 6).map(t => { const k = kindOf(t.key); return <i key={t.key} className="size-[6px] rounded-full" style={{ background: k ? KIND[k].color : on ? 'var(--v7-app)' : 'var(--v7-muted)' }} />; })}
               </span>
-              <span aria-hidden="true" className={cx('min-h-[12px] text-[12px] leading-[12px] font-extrabold', on ? '' : 'text-v7-depends')}>{n ? `⚠ ${n}` : ''}</span>
+              <span aria-hidden="true" className={cx('min-h-[12px] text-[12px] leading-[12px] font-extrabold', on ? '' : 'text-v7-ink')}>{n ? `⚠ ${n}` : ''}</span>
               <span className="sr-only">{`, ${longDay(d)}, ${plural(l.length, 'talk')}${n ? `, ${plural(n, 'overlap')}` : ''}`}</span>
             </button>
           );
@@ -476,8 +476,8 @@ function Week({ q, p, now, v, over }: { q: Question; p: Programme; now: number; 
               return (
                 <div key={t.key} className="flex gap-[8px]">
                   <span className="w-[44px] shrink-0 pt-[15px] text-[12px] font-bold text-v7-muted tabular-nums">{t.clock}</span>
-                  <div className={cx('min-w-0 flex-1', isC && 'border-l-[3px] border-v7-depends pt-[8px] pl-[10px]')}>
-                    {(sk || isC) && <span className="t-micro text-v7-depends">{sk ? 'Skipped' : 'Overlaps'}</span>}
+                  <div className={cx('min-w-0 flex-1', isC && 'border-l-[3px] border-v7-ink pt-[8px] pl-[10px]')}>
+                    {(sk || isC) && <span className="t-micro text-v7-ink">{sk ? 'Skipped' : 'Overlaps'}</span>}
                     <TalkItem k={t.key} kind={kindOf(t.key)} />
                   </div>
                 </div>
@@ -492,7 +492,7 @@ function Week({ q, p, now, v, over }: { q: Question; p: Programme; now: number; 
 
 function InsightCard({ i }: { i: Insight }) {
   return (
-    <div className={cx('rise flex flex-col gap-[3px] rounded-[14px] border bg-v7-card px-[14px] py-[12px] text-[13px] leading-[1.45]', i.warn ? 'border-v7-depends' : 'border-v7-line')}>
+    <div className={cx('rise flex flex-col gap-[3px] rounded-[14px] border bg-v7-card px-[14px] py-[12px] text-[13px] leading-[1.45]', i.warn ? 'border-v7-ink' : 'border-v7-line')}>
       <span className="t-eyebrow" style={{ color: i.color ?? 'var(--v7-muted)' }}>{i.k}</span>
       <h3 className="text-[15px] leading-[1.35] font-extrabold">{i.h}</h3>
       <span>{i.b}</span>
@@ -576,7 +576,7 @@ export function AllTalks({ id }: { id: string }) {
   return (
     <Page label="All talks">
       <Back />
-      <TopBar eyebrow={tribe ? <span className="flex items-center gap-[6px]"><span aria-hidden="true" style={{ color: tribe.color }}>{tribe.shape}</span>{tribe.name}</span> : 'Your question'} onShare={() => setShare(true)} />
+      <TopBar eyebrow={tribe ? <span className="flex items-center gap-[6px]"><span aria-hidden="true">{tribe.shape}</span>{tribe.name}</span> : 'Your question'} onShare={() => setShare(true)} />
       <div className="rise flex flex-col gap-[4px]">
         <h1 className="text-[22px] leading-[1.2] font-extrabold">{q.arc.query}</h1>
         <Fine>{[plural(q.keys.length, 'talk'), daysOf(p, q.keys).join(', '), kinds.join(', ')].filter(Boolean).join(' · ')}</Fine>
