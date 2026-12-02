@@ -46,6 +46,8 @@ const ENGLISH_ONLY = { en: "ARC reads English questions for now.", ko: "지금�
 const ACRONYMS = "vr ar xr mr ai llm ui ux hci bci eeg ecg emg gpt vlm nlp iot adhd asd lgbtq hmd gui cscw ml 2d 3d";
 const ACRONYM_RE = new RegExp(`\\b(${ACRONYMS.split(" ").join("|")})(s?)\\b`, "g");
 export const show = (s) => s.replace(ACRONYM_RE, (m, a, z) => a.toUpperCase() + z);
+// the library's tribe shapes as a sentence says them ("Look for the half circle.")
+const SHAPE_WORD = { down: "upside-down triangle", half: "half circle" };
 const COLOR_NAME = { "#9B6BFF": "purple", "#4C7DFF": "blue", "#2FBF71": "green", "#FF6B6B": "coral",
   "#FFC234": "yellow", "#FF7AC6": "pink", "#19C3D6": "teal", "#E6E6E6": "white" };
 const CHIPS_K = 3;
@@ -111,7 +113,7 @@ export const P = { JUDGE_N: 40, POOL: 200, SIZE: 7, MAX_READ: 2, GAP_MIN: 5, CAL
                    THEME_COS: 0.45, CLOSE_COS: 0.50,
                    MATCH: 0.70, STRICT: 0.80, COS_LO: 0.45, COS_HI: 0.80, CLAIM_W: 0.95, GEN_W: 0.95, ABOUT_W: 0.9, UP_W1: 0.8, UP_W2: 0.75,
                    NEAR_SCORE: 1.5, NEAR_TOP: 5, NEAR_CONF: 0.2, TOPIC_CONF: 0.1, COST: true, COST_BOTH: true, COST_TOP: 10,
-                   MINE_K: 8, MINE_Q: 3, BALANCE: true, SUGGEST_K: 3, WARN_WORDS: 3, WARN_MATCH: 5, TRIBE_NB: 0.5, TRIBE_ALSO: 0.5, TRIBE_BLEND: 0.0, PAIR_MIN: 5, PAIR_OUT: 0.6, CARDQ_COS: 0.75, CARDQ_X: 0.40, CQ_ONE: true, CQ_ONE_WORDS: 10, NARROW: true, RING_ANSWERS: 3, RING_WILD: 2, WILD_K: 4,
+                   MINE_K: 8, MINE_Q: 3, BALANCE: true, SUGGEST_K: 3, WARN_WORDS: 3, WARN_MATCH: 5, TRIBE_NB: 0.5, TRIBE_ALSO: 0.5, TRIBE_BLEND: 0.0, LIB_SUB: 0.5, LIB_TOP: 20, LIB_CONF: 0.95, PAIR_MIN: 5, PAIR_OUT: 0.6, CARDQ_COS: 0.75, CARDQ_X: 0.40, CQ_ONE: true, CQ_ONE_WORDS: 10, NARROW: true, RING_ANSWERS: 3, RING_WILD: 2, WILD_K: 4,
                    CQ_SUGGEST: true, CQ_SAME: 0.85, CQ_ONLY: 1, CQ_TOPIC: 0.40, CQ_WORDS: 12 };
 
 const set = (s) => new Set(s.split(/\s+/).filter(Boolean));
@@ -580,6 +582,35 @@ export class Angles {
         if (this.info.has(j)) this.info.set(i, this.info.get(j));
       }
     }
+    // the library (scripts/build_library.py, 12/2): every item shelved in a tribe (main, sub) and a
+    // corner of it; with it the tribes are the library's, and a talk's tribe is its main one
+    this.library = pkg.library || null;
+    this.libOf = new Map();
+    this.corners = new Map();
+    if (this.library) {
+      const L = this.library;
+      this.tribes = L.tribes.map((t) => ({ id: t.id, name: t.name, shape: t.shape, symbol: t.symbol, color: t.color,
+                                           desc: t.desc, subcommittees: t.subcommittees }));
+      const tk = new Map(this.tribes.map((t, k) => [t.id, k]));
+      for (const [xid, rec] of Object.entries(L.items)) {
+        const i = this.pos.get(+xid);
+        if (i !== undefined) this.libOf.set(i, [tk.get(rec[0]), rec[1] === null ? null : tk.get(rec[1]), rec[2]]);
+      }
+      for (const c of L.corners) this.corners.set(c.id, c);
+      // the corners' questions by their text, for an Arc asked with one of them
+      this.libNotes = new Map();
+      for (const c of L.corners) {
+        for (const qq of c.questions || []) {
+          const key = Angles._noteKey(qq.q);
+          if (!this.libNotes.has(key)) this.libNotes.set(key, { q: qq.q, corner: c.id, evidence: qq.evidence });
+        }
+      }
+      for (const [i, rec] of [...this.info.entries()]) {
+        const lb = this.libOf.get(i);
+        this.info.set(i, { ...rec, tribe: lb ? lb[0] : null });
+      }
+      this.tribeWords = this.tribes.map((t) => new Set(t.name.toLowerCase().match(W_RE()) || []));
+    }
     this._abs = new Map();
   }
 
@@ -885,7 +916,7 @@ export class Angles {
     return { ring: key, ring_name: name, tag, tag_label: TAG_LABEL[tag],
              reason: { headline, because: show(because), match, quote },
              mix: { tag: mix, label: MIXES.find(([t]) => t === mix)[2],
-                    why: this._shortWhy(i, v, card, tag), q: quote ? quote.text.trim() : show(because) } };
+                    why: v.lib_why ? show(v.lib_why) : this._shortWhy(i, v, card, tag), q: quote ? quote.text.trim() : show(because) } };
   }
 
   static _mixTag(v) {
@@ -1373,6 +1404,7 @@ export class Angles {
   }
 
   _tribe(score, idx, text = null, guess = false, vec = null) {
+    if (this.library) return this._libTribe(score, idx, guess);
     const w = new Map();
     for (const i of idx.slice(0, 20)) {
       const t = (this.info.get(i) || {}).tribe;
@@ -1417,6 +1449,99 @@ export class Angles {
     tr.also = model && t2 !== null && t2 !== t1 && sc.get(t2) >= P.TRIBE_ALSO * sc.get(t1) ? this.tribes[t2].name : null;
     tr.look_for = `Look for the ${COLOR_NAME[tr.color] ?? "white"} ${tr.shape}.`;
     return tr;
+  }
+
+  // the library's tribe of the first LIB_TOP talks: each talk's main tribe one vote, its sub tribe
+  // LIB_SUB of one; a tie goes to the tribe whose talks rank higher (12/2: count which sections
+  // the 20 books came from)
+  _libTribe(score, idx, guess = false) {
+    const v = new Map(), w = new Map();
+    for (const i of idx.slice(0, P.LIB_TOP)) {
+      const lb = this.libOf.get(i);
+      if (!lb) continue;
+      v.set(lb[0], (v.get(lb[0]) || 0) + 1);
+      w.set(lb[0], (w.get(lb[0]) || 0) + score[i]);
+      if (lb[1] !== null && lb[1] !== undefined) v.set(lb[1], (v.get(lb[1]) || 0) + P.LIB_SUB);
+    }
+    if (!v.size) return null;
+    const s = sortedBy([...v.keys()], (k) => [-v.get(k), -(w.get(k) || 0), k]);
+    const t1 = s[0], t2 = s.length > 1 ? s[1] : null;
+    const v1 = v.get(t1), v2 = t2 === null ? 0 : v.get(t2);
+    const tr = { ...this.tribes[t1] };
+    tr.margin = guess ? 0.0 : pyRound((v1 - v2) / v1, 3);
+    tr.runner_up = t2 !== null ? this.tribes[t2].name : null;
+    tr.also = t2 !== null && v2 >= P.TRIBE_ALSO * v1 ? this.tribes[t2].name : null;
+    tr.votes = s.map((k) => [this.tribes[k].name, v.get(k)]);
+    tr.look_for = `Look for the ${SHAPE_WORD[tr.shape] || tr.shape}.`;
+    return tr;
+  }
+
+  static _noteKey(text) {
+    return (text || "").toLowerCase().split(/\s+/).filter(Boolean).join(" ");
+  }
+
+  // a question from a corner's shelf note, or null
+  _libNote(text) {
+    return this.library ? (this.libNotes.get(Angles._noteKey(text)) || null) : null;
+  }
+
+  // a talk where a shelf note put it: yes an Answer that agrees, no or it depends an Answer that
+  // depends, angle a New angle; the engine's own reading is kept when it already says so
+  _libVerdict(i, q, stance, why) {
+    const v = (q.kind === "relation" ? this.judge(i, q) : null) || this._evidence(i, q, RELATED());
+    let out;
+    if (stance === "yes") out = v.angle === "support" && !v.wild ? v : { ...v, angle: "support", subtype: "evidence", caveat: null, wild: false };
+    else if (stance === "angle") out = Angles._ringKey(v) === "angles" ? v : { ...v, angle: "reframe", subtype: "factor", contrast: null, wild: false };
+    else {
+      const dep = !v.wild && (v.angle === "challenge" || (v.angle === "support" && v.caveat !== null && v.caveat !== undefined));
+      out = dep ? v : { ...v, angle: "challenge", subtype: stance === "no" ? "opposite" : "only_when", caveat: null, wild: false };
+    }
+    return { ...out, conf: Math.max(out.conf || 0, P.LIB_CONF), lib_why: why || null };
+  }
+
+  // the corners the first LIB_TOP talks sit in, most talks first: [[corner id, talks], ...]
+  _libCorners(score, idx) {
+    const n = new Map(), w = new Map();
+    for (const i of idx.slice(0, P.LIB_TOP)) {
+      const lb = this.libOf.get(i);
+      if (!lb || !lb[2]) continue;
+      n.set(lb[2], (n.get(lb[2]) || 0) + 1);
+      w.set(lb[2], (w.get(lb[2]) || 0) + score[i]);
+    }
+    return sortedBy([...n.keys()], (c) => [-n.get(c), -w.get(c), c]).map((c) => [c, n.get(c)]);
+  }
+
+  // the questions on those corners' shelf notes that cite one of the first LIB_TOP talks: the best of
+  // each corner in the corners' order, then the rest by how many of their talks are among the first
+  // LIB_TOP; a question in the typed words' own words goes first; each with how its talks answer it
+  // (yes; it depends, counting "no"; another angle)
+  _libQuestions(score, idx, k = 3, text = "") {
+    const top = new Set(idx.slice(0, P.LIB_TOP));
+    const typed = content(text || "")[0];
+    const per = [];
+    for (const [cid] of this._libCorners(score, idx)) {
+      const c = this.corners.get(cid);
+      const qs = [];
+      (c.questions || []).forEach((qq, j) => {
+        const ev = qq.evidence.filter((e) => this.pos.has(e.id) && this.aliveSet.has(this.pos.get(e.id)));
+        if (ev.length < 2) return;
+        const hits = ev.filter((e) => top.has(this.pos.get(e.id))).length;
+        if (!hits) return;
+        // how many of the typed words it uses (same word, stem or head; "sleep" in "sleepiness")
+        const qw = content(qq.q)[0];
+        const on = typed.filter((w) => qw.some((u) => same(w, u) || (w.length >= 4 && u.startsWith(w)))).length;
+        qs.push({ question: qq.q, corner: cid, corner_name: c.name, hits, j, on,
+                  yes: ev.filter((e) => e.stance === "yes").length,
+                  depends: ev.filter((e) => e.stance === "depends" || e.stance === "no").length,
+                  angle: ev.filter((e) => e.stance === "angle").length, ids: ev.map((e) => e.id) });
+      });
+      per.push(sortedBy(qs, (x) => [-x.on, -x.hits, x.j]));
+    }
+    const first = per.filter((qs) => qs.length).map((qs, r) => [qs[0], r]);
+    const out = sortedBy(first, ([x, r]) => [-x.on, r]).map(([x]) => x).slice(0, k);
+    const rest = sortedBy(per.flatMap((qs) => qs.slice(1)), (x) => [-x.on, -x.hits, x.corner, x.j]);
+    for (const x of rest) if (out.length < k) out.push(x);
+    return out.map(({ hits, j, on, ...x }) => x);
   }
 
   // The tribe of what the person typed, never of the sharpest question a topic is built on (team 11/22)
@@ -1579,7 +1704,11 @@ export class Angles {
     }
     if (q.kind !== "relation") {
       // nothing sharper to offer for a question CHI does not cover
-      out.suggestions = out.warning ? [] : await this._suggest(q, pool, score, types, truthy(req.k) ? pyInt(req.k) : 3);
+      const k = truthy(req.k) ? pyInt(req.k) : 3;
+      out.suggestions = out.warning ? [] : this.library
+        ? this._libQuestions(score, pool, k, q.text).map((x) => ({ question: x.question, x: "", y: "", corner: x.corner,
+            counts: { support: x.yes, reframe: x.angle, challenge: x.depends }, talks: x.ids.length, from_sessions: [] }))
+        : await this._suggest(q, pool, score, types, k);
     }
     out.help = HELP;
     return out;
@@ -1595,6 +1724,15 @@ export class Angles {
 
   // the named sub-cluster most of the first 20 talks sit in (v7 "Your neighbourhood")
   _neighbourhood(score, pool) {
+    if (this.library) {
+      // the library's section (tribe) most of the first talks come from, and its busiest corner
+      const tr = this._libTribe(score, pool);
+      if (!tr) return null;
+      // its busiest corner inside that section
+      const top = this._libCorners(score, pool).find(([cid]) => this.corners.get(cid).tribe === tr.id);
+      const c = top ? this.corners.get(top[0]) : null;
+      return { id: tr.id, name: tr.name, desc: tr.desc, corner: c ? { id: c.id, name: c.name, desc: c.desc } : null };
+    }
     const w = new Map(), sub = new Map();
     for (const i of pool.slice(0, 20)) {
       const sb = this.subOf.get(this.items[i].id);
@@ -1693,9 +1831,21 @@ export class Angles {
         nodes.push(await this._topicNode(i, q.text, "theme", mid));
       }
     };
+    const rank = new Map(pool.map((i, r) => [i, r]));
+    // the library's corners most of the first talks sit in, with their talks on the chosen days in
+    // the search's order; a theme needs 2 talks left
+    if (this.library) {
+      for (const [cid] of this._libCorners(score, pool)) {
+        if (mixes.length === TOPIC_THEMES) break;
+        const c = this.corners.get(cid);
+        let members = c.ids.filter((x) => this.pos.has(x)).map((x) => this.pos.get(x));
+        members = members.filter((i) => this.aliveSet.has(i) && types.has(this.items[i].type) && this._onDays(i, days) && !used.has(i));
+        members = sortedBy(members, (i) => [rank.has(i) ? rank.get(i) : pool.length, i]);
+        if (members.length >= 2) await addTheme(c.name, c.desc, cid, "library", members);
+      }
+    }
     // themes written offline for this word (Opus, 12/2), with the talks on the chosen days, in the
     // search's order; a theme needs 2 talks left
-    const rank = new Map(pool.map((i, r) => [i, r]));
     for (const th of this.topicThemes[Angles._narrowKey(q.x || q.text)] || []) {
       if (mixes.length === TOPIC_THEMES) break;
       let members = th.ids.filter((x) => this.pos.has(x)).map((x) => this.pos.get(x));
@@ -1739,8 +1889,16 @@ export class Angles {
     // what CHI talks study about it: the sharper questions, each with its yes and it-depends counts
     const questions = [];
     if (!warn && q.kind !== "relation") {
-      for (const sg of await this._suggest(q, pool, score, types, truthy(req.k) ? pyInt(req.k) : 3)) {
-        questions.push({ question: sg.question, x: sg.x, y: sg.y, yes: sg.counts.support, depends: sg.counts.challenge });
+      const k = truthy(req.k) ? pyInt(req.k) : 3;
+      if (this.library) {
+        for (const x of this._libQuestions(score, pool, k, q.text)) {
+          questions.push({ question: x.question, x: "", y: "", yes: x.yes, depends: x.depends, angle: x.angle,
+                           corner: x.corner, corner_name: x.corner_name, ids: x.ids });
+        }
+      } else {
+        for (const sg of await this._suggest(q, pool, score, types, k)) {
+          questions.push({ question: sg.question, x: sg.x, y: sg.y, yes: sg.counts.support, depends: sg.counts.challenge });
+        }
       }
     }
     const inThemes = new Set(nodes.filter((nd) => mixes.some((m) => m.ids.includes(nd.id))).map((nd) => nd.id)).size;
@@ -2279,6 +2437,19 @@ export class Angles {
       if (!Array.isArray(picked)) throw new InputError('chips must be a list of chip ids from the "angles" screen');
       const chips = this._chips(judged);
       for (const a of ANGLES) for (const c of chips[a]) if (picked.includes(c.id)) prefer = prefer.concat(c.ids);
+    }
+    // a question from a corner's shelf note (12/2): its talks go in first, each where the note put it
+    const note = this._libNote(typed.text);
+    if (note) {
+      const lv = [];
+      for (const e of note.evidence) {
+        const i = this.pos.get(e.id);
+        if (i === undefined || !this.aliveSet.has(i) || !types.has(this.items[i].type) || mine.has(this.arc._canon(i))) continue;
+        lv.push([i, this._libVerdict(i, q, e.stance, e.why)]);
+      }
+      const have = new Set(lv.map(([i]) => i));
+      judged = lv.concat(judged.filter(([i]) => !have.has(i)));
+      prefer = prefer.concat(lv.map(([i]) => i));
     }
     const st = req.state || {};
     const overrides = new Map();
