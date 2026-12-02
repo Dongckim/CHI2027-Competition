@@ -53,7 +53,7 @@ const type = (selector, value) => ev(`(() => { const el = document.querySelector
   const set = Object.getOwnPropertyDescriptor(el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value').set;
   set.call(el, ${JSON.stringify(value)}); el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
 const route = () => ev('location.hash');
-const shot = async name => { if (!shots) return; const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }); writeFileSync(`${shots}/${name}.png`, Buffer.from(r.result.data, 'base64')); };
+const shot = async name => { if (!shots) return; const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: !process.argv.includes('--fold') }); /* --fold: only what the phone shows first */ writeFileSync(`${shots}/${name}.png`, Buffer.from(r.result.data, 'base64')); };
 // layout rules on the screen as it is now
 const layout = async name => {
   await settle();
