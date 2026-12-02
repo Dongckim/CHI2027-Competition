@@ -20,13 +20,23 @@ function restore(y: number) {
 }
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// The phone's own back gesture (iOS edge swipe, Android predictive back) already animates the page away. Running our slide
+// on top of it made the screen jump back and slide again (the "bounce"). The browser says so on popstate
+// (hasUAVisualTransition, Safari 18 / Chrome 123); older ones: a touch that began at a screen edge just before the history move.
+let uaMoved = false, edgeTouchAt = 0;
+addEventListener('touchstart', e => { const x = e.touches[0]?.clientX ?? 99; if (x < 28 || x > innerWidth - 28) edgeTouchAt = performance.now(); }, { passive: true, capture: true });
+addEventListener('popstate', e => { uaMoved = (e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition === true || performance.now() - edgeTouchAt < 1200; });
+
 function apply(next: string, dir: Dir) {
   // the new screen starts at its top; scrolling inside the swap keeps the old screen where it was in the snapshot (a push
   // from far down a list no longer shows the old screen jumping up first). Back keeps the browser's own scroll restore.
   const swap = () => { route = next; listeners.forEach(l => l()); if (dir !== 'pop') window.scrollTo(0, 0); else restore(scrolls.get(depth) ?? 0); };
   type VT = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> };
   const doc = document as Document & { startViewTransition?: (cb: () => void) => VT };
-  if (!doc.startViewTransition || reduced() || next === route) { swap(); return; }
+  const byGesture = uaMoved; uaMoved = false;
+  if (!doc.startViewTransition || reduced() || next === route || byGesture) { if (byGesture) document.documentElement.dataset.nav = 'pop'; swap(); return; }
+  // going back, a mix cover slides away with its page: it does not fly to a tile that is not there any more
+  if (dir === 'pop') document.querySelectorAll<HTMLElement>('[style*="mix-cover"]').forEach(el => { el.style.viewTransitionName = ''; });
   document.documentElement.dataset.nav = dir;
   const t = doc.startViewTransition(() => flushSync(swap));
   // a quick second tap skips the first transition: its promises reject, which is expected, not an error

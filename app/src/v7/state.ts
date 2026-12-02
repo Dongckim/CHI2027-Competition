@@ -15,8 +15,9 @@ export type V7 = {
   presenting: string | null;         // paper key when started from "I have a paper at CHI"
   welcomed: boolean;                 // 01 seen: opening the app goes Home
   asked: string[];                   // ids of questions this phone posted to authors (37 "questions asked"; the server keeps no name)
+  anyway: Record<string, string>;    // "arcId|talk" → the angle ARC read for a talk put in another mix with Add anyway (15 shows only that tag)
 };
-const EMPTY: V7 = { current: null, saved: [], day: [], choice: {}, skip: [], wild: {}, friends: [], consent: false, presenting: null, welcomed: false, asked: [] };
+const EMPTY: V7 = { current: null, saved: [], day: [], choice: {}, skip: [], wild: {}, friends: [], consent: false, presenting: null, welcomed: false, asked: [], anyway: {} };
 
 export const v7Of = (s: DeviceState): V7 => ({ ...EMPTY, ...((s as DeviceState & { v7?: Partial<V7> }).v7 ?? {}) });
 export const useV7 = () => v7Of(useDevice());
