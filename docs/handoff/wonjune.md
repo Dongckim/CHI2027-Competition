@@ -56,3 +56,10 @@
 4. **"asdf" → corrected "asd"** 로 읽어 자폐 관련 질문 3개를 냄. 짧은 무의미 문자열은 고치지 않는 편이 나아 보임
 5. **CHI에 없는 말도 동네가 생긴다**: "pizza" → Haptics & the Body, "블록체인" → Devices, Robots & Making. warning은 나옴. 앱은 주제 화면에 "No talk at CHI uses “pizza”. These are the nearest themes ARC found."를 붙임
 6. 계약: Arc 0.3.0 `tribe` 12개(+예전 `design`은 읽기만), 엔진 인터페이스 `buildArc`가 주제일 때 `themes`·`wild`를 같이 돌려줌(Arc 밖, 폰에만)
+
+### 12/02 독립 검토에서 본 모델 쪽 (프로덕션, 한 번씩 돌림)
+1. how 질문("How do blind people navigate indoor spaces with smartphones?")의 New angle 6개 중 관련 1개(CoBRA, Social VR 아바타 등). 비슷함 하한 아래는 채우지 말고 빼는 쪽이 나음
+2. Agrees 방향: "Do avatars increase presence in VR?"의 Agrees 인용이 "presence … enhanced perspective-taking"(presence가 원인, 결과가 아님)
+3. 드문 주제("phenomenology")에 무관한 라이브러리 테마(Social robots, AI agents oversight). 앱은 1–2개면 안내 줄을 붙임
+4. 낱말로 맞춤: "Do beekeepers benefit from haptic smart hives?" → smart garments·car cabins("benefit", "smart")
+5. Agrees 인용이 방법 문장("serves as a technology probe to explore…", SocialCue)
