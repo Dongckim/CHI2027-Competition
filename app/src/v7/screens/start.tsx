@@ -411,9 +411,11 @@ export function Building() {
     if (!query) { replace('ask'); return; }
     let live = true;
     setStep(0);
-    const started = Date.now();
-    const tick = setInterval(() => setStep(s => Math.min(s + 1, 3)), MIN_MS / 4); // the last step waits for the save
-    warm().then(() => engine.buildArc(query, opts), e => { if (live) setStuck(true); throw e; }).then(async ({ themes, wild, ...arc }: Arc & { themes?: Theme[]; wild?: string[] }) => {
+    let started = Date.now(); // reset when the engine is ready, so the steps get their time after a download
+    // the steps tick only once the engine is ready: while the model downloads, "Getting ARC ready… N%" is the honest
+    // state and step one stays in progress (review 12/02: steps showed "done" at 79%). The last step waits for the save.
+    let tick = 0 as ReturnType<typeof setInterval> | 0;
+    warm().then(() => { started = Date.now(); if (live) tick = setInterval(() => setStep(s => Math.min(s + 1, 3)), MIN_MS / 4); return engine.buildArc(query, opts); }, e => { if (live) setStuck(true); throw e; }).then(async ({ themes, wild, ...arc }: Arc & { themes?: Theme[]; wild?: string[] }) => {
       if (!live) return;
       await new Promise(r => setTimeout(r, Math.max(0, MIN_MS - (Date.now() - started))));
       if (!live) return; // Back during 10 cancels: nothing saved

@@ -78,3 +78,15 @@
 - "How do blind people …?"처럼 예/아니오가 없는 질문에 "One talk says yes" → how·what·why…로 시작하면 "answers it head-on", 개수 줄 "answer it"
 - 받는 화면: 맨 위가 ARC 설명 상자였음 → 보낸 질문이 맨 위, 설명은 버튼 아래 "New to ARC?"
 - OG 그림(해석(확인 전), 디자이너 확인 전): 파란 면 아래쪽 글자(위 절반이 빔) → 흰 카드 + 위 파란 띠, ARC·동네 모양 배지·CHI 2026, QUESTION/TOPIC 라벨, 큰 질문, 앱의 세 색 막대 + 개수, 아래 발표·방·날짜와 arc2027.com. 주제는 막대 없이 "N CHI talks on this topic". 앱 안 "How it looks in a chat"도 같은 모양(다크 모드에서도 그림 색 그대로)
+
+## ⑨ 독립 검토(교차검증)에서 고친 것 (12/02, fix/b8-review)
+독립 검토 에이전트 1명이 프로덕션을 처음 쓰는 사람으로 돌아봄(질문 3·주제 3·믹스·발표·공유·받기·OG). 제품 쪽은 고치고 모델 쪽은 원준에게.
+- 공유 시트 미리보기의 세 색 막대가 회색만 나옴(내 실수: 색 값을 문자열로 넣음) → 고침
+- "2 of 7"이 "By count, mostly yes" → 바로 답한 발표가 정리한 것의 절반 미만이면 "Only 2 of 7 talks say yes. The rest look at it from a new angle."
+- how·what·why 질문: 믹스 제목도 "Findings that answer it"(답 문장·개수 줄은 ⑧)
+- 주제가 프로그램에 1–2번만 나오면("phenomenology", "about 1 at CHI") "Only 1 talk at CHI uses …. Most themes below are the nearest ARC found."
+- Live now 카드에 wildcard(일부러 질문 밖) 올리지 않음(내 하루에 넣은 것은 예외)
+- 만들기 단계 체크: 모델 받는 동안("Getting ARC ready… 79%")에는 단계가 "done"으로 넘어가지 않음
+- 공유 날짜: 첫 발표 요일만("Mon 13", 대부분 화요일인데) → 기간 "Mon 13–Thu 16". "1 rooms"·"1 talks"·"1 wildcards" 단수. OG 주소 v=3
+- 받는 화면: 세 버튼 차이 한 줄(Add·Pick some·Make it mine), 발표 화면 "Why it's here" → "About this mix"(믹스 설명이지 이 발표만의 이유가 아님), 주제 모드 "People near this topic"
+- 남김: 받는 화면의 세 버튼 자체(디자인), 발표 화면에서 3초 늦게 붙는 Starting soon 블록(아래로만 자람, 10px 이동)

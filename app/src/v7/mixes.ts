@@ -34,6 +34,11 @@ export const WHAT: Record<Kind, string> = {
   theme: 'ARC grouped these talks because they study the same part of the topic.',
 };
 export const PLAIN: Record<Kind, string> = { agree: 'say yes', depends: 'say it depends', angle: 'new angles', wild: 'wildcards', theme: 'themes' };
+const ONE: Record<Kind, string> = { agree: 'says yes', depends: 'says it depends', angle: 'new angle', wild: 'wildcard', theme: 'theme' };
+// "How do blind people use …?" has no yes or no: the Agrees talks answer it head-on (UX review 12/02, production)
+export const isOpenQuestion = (q: string) => /^\s*(how|what|why|which|who|whom|where|when|in what|to what)\b/i.test(q);
+/** "1 says yes", "2 say yes", "1 wildcard"; an open question's Agrees "answer it" (review 12/02: "1 wildcards"). */
+export const plainOf = (k: Kind, n: number, query = '') => (k === 'agree' && isOpenQuestion(query) ? (n === 1 ? 'answers it' : 'answer it') : n === 1 ? ONE[k] : PLAIN[k]);
 
 export const modeOf = (arc: Pick<Arc, 'query'>) => (isTopic(arc.query) ? 'topic' : 'question') as 'topic' | 'question';
 
@@ -53,7 +58,10 @@ export function mixesOf(arc: Arc, wild: string[], p: Programme | null, themes?: 
   }
   const of = (a: ArcNode['angle']) => arc.nodes.filter(n => n.angle === a).map(n => n.key);
   return ([['S', 'agree'], ['T', 'depends'], ['R', 'angle']] as const)
-    .map(([a, kind]): Mix => ({ id: a, kind, title: TITLE[kind], sub: SUB[kind], keys: of(a) }))
+    // an open question (how, what, why…): "agree" has nothing to agree with; these talks answer it (review 12/02)
+    .map(([a, kind]): Mix => (kind === 'agree' && isOpenQuestion(arc.query)
+      ? { id: a, kind, title: 'Findings that answer it', sub: 'Results that answer your question', keys: of(a) }
+      : { id: a, kind, title: TITLE[kind], sub: SUB[kind], keys: of(a) }))
     .concat(wildMix);
 }
 

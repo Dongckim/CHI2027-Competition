@@ -2,9 +2,9 @@
 // messengers read (Figma v7 19: title = the question, description "CHI talks that agree, depend or reframe this question · 2 agree ·
 // Tue 14" from the link's real counts and its first talk's day, site "arc2027.com"), which sends people straight on to the app's
 // #/r/<payload> (18). Stateless and silent: nothing is stored or logged; the payload is checked, never trusted.
-// The preview picture is og:image = /api/og?d=<payload>&v=2 (functions/og.mjs; v = the card design: it is cached a year, so a new design gets a new address).
+// The preview picture is og:image = /api/og?d=<payload>&v=3 (functions/og.mjs; v = the card design: it is cached a year, so a new design gets a new address).
 import { readFileSync } from 'node:fs';
-import { decodeLink, angleCounts } from '../app/src/arc/link.js';
+import { decodeLink, angleCounts, dayRange } from '../app/src/arc/link.js';
 import { isTopic } from '../app/src/arc/topic.js';
 
 // The build-time talk index og.mjs also reads (app/scripts/copy-static.mjs): day per talk. Missing → no day.
@@ -19,7 +19,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
  *  The day only when the index is for the link's edition (ids are fixed within one edition) and knows one of its talks. */
 export function describe(n, edition, talks = TALKS, q = '') {
   const c = angleCounts(n);
-  const day = talks?.edition === edition && n.map(([id]) => talks.papers[String(id)]).find(Boolean)?.[0];
+  const day = talks?.edition === edition ? dayRange(n.map(([id]) => talks.papers[String(id)]?.[0])) : null;
   // a topic asks nothing, so "0 agree · 0 it depends" would read as a verdict (UX review 12/02)
   if (isTopic(q)) return [`${n.length} CHI talk${n.length === 1 ? '' : 's'} on this topic`, day].filter(Boolean).join(' · ');
   return [`CHI talks that agree, depend or reframe this question · ${c.S} agree · ${c.T} it depends · ${c.R} new angle${c.R === 1 ? '' : 's'}`, day].filter(Boolean).join(' · ');
@@ -38,7 +38,7 @@ export function sharePage(payload, origin, talks = TALKS) {
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
 <meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(`${origin}/s/${d.ok ? payload : ''}`)}">
-${d.ok ? `<meta property="og:image" content="${esc(`${origin}/api/og?d=${payload}&v=2`)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(`${title}: ${desc}`)}">
+${d.ok ? `<meta property="og:image" content="${esc(`${origin}/api/og?d=${payload}&v=3`)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(`${title}: ${desc}`)}">
 <meta name="twitter:card" content="summary_large_image">` : '<meta name="twitter:card" content="summary">'}
 <meta name="robots" content="noindex">
 <meta http-equiv="refresh" content="0;url=${esc(to)}">

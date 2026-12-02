@@ -97,3 +97,10 @@ export function receivedArc(link, ctx) {
 
 /** Counts per angle, for the link preview text (↑ n · ↻ n · ⊣ n). */
 export const angleCounts = n => ({ S: n.filter(x => x[1] === 'S').length, R: n.filter(x => x[1] === 'R').length, T: n.filter(x => x[1] === 'T').length });
+
+/** "Mon 13–Thu 16" from the talks' days ("Tue 14" for one day). It was the first talk's day only, which read as "all on
+ *  Monday" when most were on Tuesday (review 12/02). Days sort by their date number (one conference week). */
+export const dayRange = days => {
+  const d = [...new Set(days.filter(Boolean))].sort((a, b) => parseInt(a.split(' ')[1]) - parseInt(b.split(' ')[1]));
+  return !d.length ? null : d.length === 1 ? d[0] : `${d[0]}–${d[d.length - 1]}`;
+};

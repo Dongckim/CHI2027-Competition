@@ -2,27 +2,27 @@
   "_": "tests/qa/perf-check.mjs writes this: per target (local vite preview, deploy), the current and the previous run",
   "local": {
     "current": {
-      "at": "2026-12-02T18:59",
-      "commit": "c9148db",
+      "at": "2026-12-02T19:36",
+      "commit": "e6ec3b7",
       "target": "local vite preview (gzip)",
       "firstScreenKB": 87.9,
-      "shown01Ms": 1333,
+      "shown01Ms": 1319,
       "bytesUntil01KB": 130,
       "pageBytesKB": 467,
       "pageRequests": 46,
-      "workerCacheKB": 7917,
+      "workerCacheKB": 7918,
       "network": "Slow 4G (150 ms, 1.6 Mbps down, 750 kbps up), CPU 4×"
     },
     "previous": {
-      "at": "2026-12-02T18:53",
-      "commit": "b939e2d",
+      "at": "2026-12-02T19:29",
+      "commit": "e6ec3b7",
       "target": "local vite preview (gzip)",
       "firstScreenKB": 87.9,
-      "shown01Ms": 1325,
+      "shown01Ms": 1323,
       "bytesUntil01KB": 130,
       "pageBytesKB": 458,
       "pageRequests": 46,
-      "workerCacheKB": 7917,
+      "workerCacheKB": 7918,
       "network": "Slow 4G (150 ms, 1.6 Mbps down, 750 kbps up), CPU 4×"
     }
   },

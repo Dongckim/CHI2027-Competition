@@ -34,3 +34,10 @@ test('share page: a topic link gives no agree/depends counts (UX review 12/02: t
   assert.equal(describe([[1, 'R'], [2, 'R']], 'chi2026', null, 'VR'), '2 CHI talks on this topic');
   assert.match(describe([[1, 'S']], 'chi2026', null, 'Does VR help?'), /1 agree/);
 });
+
+test('share: the day is the span of the talks\' days, not the first talk\'s (review 12/02)', async () => {
+  const { dayRange } = await import('../../app/src/arc/link.js');
+  assert.equal(dayRange(['Tue 14', 'Mon 13', 'Thu 16', 'Tue 14']), 'Mon 13–Thu 16');
+  assert.equal(dayRange(['Wed 15', null]), 'Wed 15');
+  assert.equal(dayRange([]), null);
+});
