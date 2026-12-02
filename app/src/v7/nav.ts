@@ -13,10 +13,13 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function apply(next: string, dir: Dir) {
   const swap = () => { route = next; listeners.forEach(l => l()); };
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  type VT = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> };
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => VT };
   if (!doc.startViewTransition || reduced() || next === route) { swap(); return; }
   document.documentElement.dataset.nav = dir;
-  doc.startViewTransition(() => flushSync(swap));
+  const t = doc.startViewTransition(() => flushSync(swap));
+  // a quick second tap skips the first transition: its promises reject, which is expected, not an error
+  for (const p of [t.ready, t.finished, t.updateCallbackDone]) p.catch(() => {});
 }
 
 addEventListener('hashchange', () => {

@@ -1,9 +1,284 @@
-// Owner: sharing (17–22). STUB — replaced by the screen implementation.
-import type { Arc } from '../../engine';
-import { Page, Sheet } from '../shell';
-/** 17 share sheet, opening 18 QR and 19 chat preview from inside. */
-export const ShareSheet = ({ arc, open, onClose }: { arc: Arc | null; open: boolean; onClose: () => void }) =>
-  <Sheet open={open} onClose={onClose} label="Share"><p>{arc?.query}</p></Sheet>;
-export const Received = ({ payload }: { payload: string }) => <Page label="Shared question"><p>{payload.slice(0, 10)}</p></Page>;
-export const Pick = ({ payload }: { payload: string }) => <Page label="Pick some"><p>{payload.slice(0, 10)}</p></Page>;
-export const Yours = ({ payload }: { payload: string }) => <Page label="Make it yours"><p>{payload.slice(0, 10)}</p></Page>;
+// Owner: sharing (17–22). 17 share sheet → 18 QR · 19 how the link looks in a chat; 20 a received question (#/v7/r/<payload>),
+// 21 pick some for My day, 22 make it yours. The link (arc/link.js) carries the question, the neighbourhood and the talks with
+// their angles, never a name. Only "Send a copy" exists: the prototype's "Follow along" (live changes) needs a server we do
+// not have, so it is not offered.
+import { useEffect, useMemo, useState } from 'react';
+import { encode } from 'uqr';
+import { encodeLink, decodeLink, receivedArc, angleCounts, MAX_NODES } from '../../arc/link.js';
+import { TRIBE } from '../../arc/tribes.js';
+import { labelOf } from '../../arc/label.js';
+import { saveArc, useArcs } from '../../arc/store';
+import { warm } from '../../arc/live';
+import { lockScreenPng, saveLockScreen } from '../../arc/lockscreen';
+import { setOnboarded, setQuery, QUERY_MAX } from '../../arc/draft.js';
+import { engine, type Arc } from '../../engine';
+import { update } from '../../state/useDevice';
+import { loadSchedule, loadAbstracts, loadDebut } from '../../data/load';
+import { abstractFileDay } from '../../explore/format';
+import { now as nowMs } from '../../clock.js';
+import { PrimaryButton, GhostButton, Back, TextLink, Field } from '../ui';
+import { Page, Eyebrow, Lead, Fine, Sheet, FullOverlay, toast, TalkItem } from '../shell';
+import { setV7, addToDay } from '../state';
+import { push, back } from '../nav';
+import { kindOfNode } from '../mixes';
+import { useProgramme, shortDay, dateNum, type Programme } from '../programme';
+
+const tribeName = (t: string) => (TRIBE as Record<string, { name: string }>)[t]?.name ?? '';
+export const shareUrl = (arc: Arc) => `${location.origin}/s/${encodeLink(arc)}`;
+
+// ── 17 share sheet · 18 QR · 19 chat preview ──
+export function ShareSheet({ arc, open, onClose }: { arc: Arc | null; open: boolean; onClose: () => void }) {
+  const [view, setView] = useState<'share' | 'qr' | 'preview'>('share');
+  useEffect(() => { if (open) setView('share'); }, [open]);
+  if (!arc) return null;
+  const url = shareUrl(arc);
+  const q = arc.query.length > 40 ? `${arc.query.slice(0, 40)}…` : arc.query;
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(url); toast('Link copied'); return; } catch { /* no clipboard (http, old browser): the system sheet */ }
+    if (navigator.share) { try { await navigator.share({ title: arc.query, url }); } catch { /* closed by the person */ } return; }
+    toast(url); // neither: show it to copy by hand
+  };
+  return (
+    <>
+      <Sheet open={open && view === 'share'} onClose={onClose} label="Share">
+        <div className="flex flex-col gap-[4px]">
+          <h2 className="text-[17px] leading-[1.25] font-extrabold break-words">Share “{q}”</h2>
+          <Fine>The link shows your question and talks. Nothing else.</Fine>
+        </div>
+        <div className="flex flex-wrap gap-[8px]">
+          <PrimaryButton size="small" onClick={copy} data-share-url={url}>Copy link</PrimaryButton>
+          <GhostButton onClick={() => setView('qr')}>Show QR</GhostButton>
+          <GhostButton onClick={() => setView('preview')}>Preview in a chat</GhostButton>
+        </div>
+      </Sheet>
+      {open && view === 'qr' && <QrOverlay arc={arc} url={url} onClose={onClose} />}
+      <Sheet open={open && view === 'preview'} onClose={onClose} label="How it looks in a chat">
+        <h2 className="text-[17px] leading-[1.25] font-extrabold">How it looks in a chat</h2>
+        <ChatPreview arc={arc} />
+        <div><GhostButton onClick={onClose}>Close</GhostButton></div>
+      </Sheet>
+    </>
+  );
+}
+
+/** QR modules as squares (each pops in, nearest the centre first) and as one path (the lock-screen picture). Level Q as 17 had. */
+function qrOf(url: string) {
+  const q = encode(url, { ecc: 'Q', border: 0 });
+  const cells: [number, number][] = [];
+  q.data.forEach((row, y) => row.forEach((dark, x) => { if (dark) cells.push([x, y]); }));
+  return { size: q.size, cells, d: cells.map(([x, y]) => `M${x} ${y}h1v1h-1z`).join('') };
+}
+
+function QrOverlay({ arc, url, onClose }: { arc: Arc; url: string; onClose: () => void }) {
+  const qr = useMemo(() => qrOf(url), [url]);
+  const [saving, setSaving] = useState(false);
+  const half = qr.size / 2;
+  const px = Math.max(1, Math.floor(220 / qr.size)) * qr.size; // whole pixels per module: no seams between squares
+  const lockScreen = async (e: React.MouseEvent) => {
+    e.stopPropagation(); // the overlay closes on any other tap
+    setSaving(true);
+    try { await saveLockScreen(await lockScreenPng(arc, qr), `arc-${arc.tribe}.png`); toast('Image ready to save'); }
+    catch { toast("Couldn't make the image. Try again."); }
+    setSaving(false);
+  };
+  return (
+    <FullOverlay open onClose={onClose} label="QR code">
+      <style>{'@media (prefers-reduced-motion: no-preference) { .v7-qrm { transform-box: fill-box; transform-origin: center; animation: v7-qr .5s cubic-bezier(.22,1,.36,1) both; } }'}</style>
+      <Eyebrow>Scan to open</Eyebrow>
+      <h1 className="t-title-page mb-[6px] max-w-[340px] break-words">{arc.query}</h1>
+      <div className="rounded-[16px] bg-white p-[12px]">
+        <svg role="img" aria-label={`QR code for the link to: ${arc.query}`} width={px} height={px} viewBox={`0 0 ${qr.size} ${qr.size}`} shapeRendering="crispEdges" fill="#111">
+          {qr.cells.map(([x, y]) => <rect key={`${x}.${y}`} className="v7-qrm" x={x} y={y} width={1} height={1} style={{ animationDelay: `${Math.round(Math.hypot(x - half, y - half) / half * 520)}ms` }} />)}
+        </svg>
+      </div>
+      <Fine className="max-w-[300px]">Put it on your lock screen or badge. Tap anywhere to close.</Fine>
+      {/* not in Figma: the old 17's lock-screen picture, so "put it on your lock screen" is one tap */}
+      <GhostButton onClick={lockScreen} disabled={saving}>Save as lock screen image</GhostButton>
+    </FullOverlay>
+  );
+}
+
+/** What /s/<payload> (functions/share.mjs) and /api/og (functions/og.mjs) really show, from this phone's programme. */
+function chatText(arc: Arc, p: Programme | null) {
+  const n = arc.nodes.slice(0, MAX_NODES);
+  const c = angleCounts(n.map(x => [x.key, x.angle]));
+  const talks = p ? n.map(x => p.talk(x.key)).filter(t => t?.day) : [];
+  const first = talks[0]?.day ? `${shortDay(talks[0].day)} ${dateNum(talks[0].day)}` : null;
+  const rooms = new Set(talks.filter(t => t!.kind !== 'Interactive Demos').map(t => t!.roomKey)).size, demos = talks.some(t => t!.kind === 'Interactive Demos');
+  return {
+    desc: [`ARC finds CHI talks for a question · ↑ ${c.S} support · ↻ ${c.R} reframe · ⊣ ${c.T} challenge`, first].filter(Boolean).join(' · '),
+    counts: c,
+    line: [`${n.length} talks`, p ? `${rooms} rooms${demos ? ' + demos' : ''}` : null, first, `CHI ${arc.edition.replace(/\D/g, '')}`].filter(Boolean).join(' · '),
+  };
+}
+function ChatPreview({ arc }: { arc: Arc }) {
+  const p = useProgramme();
+  const t = chatText(arc, p);
+  return (
+    <div className="flex flex-col overflow-hidden rounded-[16px] border border-v7-line bg-v7-card">
+      {/* the og:image is dark (og.mjs), not Figma's blue: drawn here in its words */}
+      <div className="flex min-h-[186px] flex-col justify-end gap-[6px] bg-[#121119] p-[18px] text-[#f4f6ff]">
+        <span className="t-micro opacity-80">{tribeName(arc.tribe)}</span>
+        <span className="line-clamp-3 text-[19px] leading-[1.25] font-bold break-words">{arc.query}</span>
+        <span className="t-fine opacity-80">↑ {t.counts.S} support · ↻ {t.counts.R} reframe · ⊣ {t.counts.T} challenge</span>
+        <span className="t-fine opacity-70">{t.line}</span>
+      </div>
+      <div className="flex flex-col gap-[2px] px-[12px] py-[10px]">
+        <span className="t-label-small">arc2027.com</span>
+        <span className="t-fine text-v7-ink">{arc.query}</span>
+        <span className="t-fine text-v7-muted">{t.desc}</span>
+      </div>
+    </div>
+  );
+}
+
+// ── 20–22: a link someone sent ──
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+type Built = { arc: Arc; missing: number } | { error: string };
+// One received Arc per link while 20 ⇄ 21 ⇄ 22 are open (abstracts checked, id made once).
+const built = new Map<string, Promise<Built>>();
+function build(payload: string): Promise<Built> {
+  if (!built.has(payload)) built.set(payload, (async (): Promise<Built> => {
+    const d = decodeLink(payload);
+    if (!d.ok) return { error: d.why };
+    const [schedule, debut] = await Promise.all([loadSchedule(), loadDebut()]);
+    if (d.link.e !== schedule.meta.edition) return { error: `made for another CHI (${d.link.e})` };
+    type Paper = { title: string; authors: string[]; slots: never };
+    const paper = (k: string) => schedule.index.papers.get(k) as Paper | undefined;
+    const days = [...new Set(d.link.n.map(([id]) => paper(`${d.link.e}:${id}`)).filter(Boolean).map(p => abstractFileDay(p!.slots, schedule.meta.timeZone)))];
+    const abstracts: Record<string, string> = Object.assign({}, ...(await Promise.all(days.map(day => loadAbstracts(day)))));
+    const debutSet = new Set(debut);
+    const r = receivedArc(d.link, { edition: schedule.meta.edition, title: k => paper(k)?.title, abstract: k => abstracts[k], label: labelOf,
+      firstAuthorNew: k => !!paper(k) && debutSet.has(paper(k)!.authors[0]), id: newId(), createdAt: nowMs() });
+    const arc = r.arc as Arc;
+    // v2 links carry no quote places: this phone's engine finds each talk's sentence again (as the old 18), up to 4 s
+    const bare = arc.nodes.filter(n => !n.evidence);
+    if (bare.length) {
+      const fill = warm().then(() => engine.judge(arc.query, bare.map(n => n.key))).then(l => l.forEach((j, i) => { if (j?.evidence) bare[i].evidence = j.evidence; }), () => {});
+      await Promise.race([fill, new Promise(res => setTimeout(res, 4000))]);
+    }
+    return { arc, missing: r.missing };
+  })().catch(() => { built.delete(payload); return { error: 'could not load the programme' }; }));
+  return built.get(payload)!;
+}
+function useReceived(payload: string) {
+  const [r, setR] = useState<Built | null>(null);
+  useEffect(() => { let live = true; setR(null); build(payload).then(x => live && setR(x)); return () => { live = false; }; }, [payload]);
+  return r;
+}
+
+const brokenText = (why: string) => why === 'not a share link' ? 'Part of the link is missing or changed (a chat may have cut it short). Ask for the link again.'
+  : why === 'made by another version of ARC' ? 'It was made by another version of ARC. Ask for a new link.'
+  : why.startsWith('made for another CHI') ? `It was ${why}.`
+  : why === 'could not load the programme' ? "The CHI programme couldn't load. Check your connection and open the link again."
+  : 'Something in the link is broken. Ask for the link again.';
+
+/** Loading and broken states shared by 20–22; renders `ok` with the Arc otherwise. */
+function WithReceived({ payload, label, children }: { payload: string; label: string; children: (arc: Arc, missing: number) => React.ReactNode }) {
+  const r = useReceived(payload);
+  if (!r) return <Page label={label}><p role="status" className="t-body pt-[40px] text-v7-muted">Opening the shared question…</p></Page>;
+  if ('error' in r) {
+    return (
+      <Page label={label}>
+        <h1 className="rise t-title-page pt-[40px]">This link can't be opened</h1>
+        <Lead className="rise">{brokenText(r.error)}</Lead>
+        <div className="rise"><PrimaryButton onClick={() => push('ask')}>Make your own</PrimaryButton></div>
+      </Page>
+    );
+  }
+  return <>{children(r.arc, r.missing)}</>;
+}
+
+// 20
+export function Received({ payload }: { payload: string }) {
+  const mine = useArcs();
+  return (
+    <WithReceived payload={payload} label="Shared question">{(arc, missing) => {
+      // the same link opened again: it is already in the library (same question and talks)
+      const keys = arc.nodes.map(n => n.key).sort().join();
+      const kept = mine?.find(a => a.query === arc.query && a.nodes.map(n => n.key).sort().join() === keys);
+      const add = async () => {
+        await saveArc(arc);
+        update(setOnboarded);
+        setV7(v => ({ friends: v.friends.includes(arc.id) ? v.friends : [...v.friends, arc.id] }));
+        toast('Added. Find it in My CHI under From friends');
+      };
+      const none = !arc.nodes.length;
+      return (
+        <Page label="Shared question">
+          <div className="rise t-body-small flex flex-col gap-[4px] rounded-[14px] border border-v7-line bg-v7-card px-[14px] py-[12px]">
+            <span><b>ARC</b> finds CHI talks that agree with a question, show where it depends, or look at it from a new angle.</span>
+            <div><TextLink onClick={() => push('ask')}>Make your own</TextLink></div>
+          </div>
+          <div className="rise flex flex-col gap-[4px] pt-[6px]">
+            <Eyebrow>A friend shared a question</Eyebrow>
+            <h1 className="t-title-page break-words">{arc.query}</h1>
+            <Fine>{[`${arc.nodes.length} talk${arc.nodes.length === 1 ? '' : 's'}`, tribeName(arc.tribe)].filter(Boolean).join(' · ')}</Fine>
+            {missing > 0 && <Fine>{missing} {missing === 1 ? 'talk is' : 'talks are'} not in this programme and were left out.</Fine>}
+          </div>
+          <div className="rise flex flex-wrap gap-[8px]">
+            <PrimaryButton size="small" onClick={add} disabled={!!kept || none}>{kept ? 'In your library ✓' : 'Add to my library'}</PrimaryButton>
+            <GhostButton onClick={() => push(`r/${payload}/pick`)} disabled={none}>Pick some</GhostButton>
+            <GhostButton onClick={() => push(`r/${payload}/yours`)}>Make it mine</GhostButton>
+          </div>
+          <div className="flex flex-col">
+            {arc.nodes.map(n => <TalkItem key={n.key} k={n.key} kind={kindOfNode(n)} why={n.evidence?.sentence} />)}
+          </div>
+        </Page>
+      );
+    }}</WithReceived>
+  );
+}
+
+// 21
+export function Pick({ payload }: { payload: string }) {
+  const [picked, setPicked] = useState<string[]>([]);
+  return (
+    <WithReceived payload={payload} label="Pick some">{arc => {
+      const keep = () => {
+        addToDay(picked);
+        back(`r/${payload}`);
+        toast(`Kept ${picked.length} talk${picked.length === 1 ? '' : 's'} in your day`);
+      };
+      return (
+        <Page label="Pick some">
+          <div className="rise"><Back onClick={() => back(`r/${payload}`)} /></div>
+          <div className="rise flex flex-col gap-[8px] pt-[8px]">
+            <h1 className="t-title-page">Pick what to keep</h1>
+            <Lead>Only the talks you tick go to your day.</Lead>
+          </div>
+          <div className="flex flex-col">
+            {arc.nodes.map(n => <TalkItem key={n.key} k={n.key} kind={kindOfNode(n)}
+              check={{ on: picked.includes(n.key), toggle: () => setPicked(l => (l.includes(n.key) ? l.filter(k => k !== n.key) : [...l, n.key])) }} />)}
+          </div>
+          <div className="rise"><PrimaryButton onClick={keep} disabled={!picked.length}>Keep {picked.length || ''} talk{picked.length === 1 ? '' : 's'}</PrimaryButton></div>
+        </Page>
+      );
+    }}</WithReceived>
+  );
+}
+
+// 22
+export function Yours({ payload }: { payload: string }) {
+  const [text, setText] = useState<string | null>(null);
+  return (
+    <WithReceived payload={payload} label="Make it yours">{arc => {
+      const q = text ?? arc.query;
+      const go = () => { const t = q.trim().slice(0, QUERY_MAX); if (!t) return; update(s => setQuery(s, t)); push('when'); };
+      return (
+        <Page label="Make it yours">
+          <div className="rise"><Back onClick={() => back(`r/${payload}`)} /></div>
+          <div className="rise flex flex-col gap-[8px] pt-[8px]">
+            <h1 className="t-title-page">Make it yours</h1>
+            <Lead>Change the question a little and ARC rebuilds the mixes for you. Their version stays as it was.</Lead>
+          </div>
+          <div className="rise flex flex-col gap-[6px]">
+            <Eyebrow>Your version</Eyebrow>
+            <Field label="Your version" multi value={q} onChange={setText} onEnter={go} />
+          </div>
+          <div className="rise"><PrimaryButton onClick={go} disabled={!q.trim()}>Make my mixes</PrimaryButton></div>
+        </Page>
+      );
+    }}</WithReceived>
+  );
+}

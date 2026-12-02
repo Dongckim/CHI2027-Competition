@@ -1,12 +1,508 @@
-// Owner: start flow (01–11). STUB — replaced by the screen implementation.
-import { Page } from '../shell';
-const Stub = ({ n }: { n: string }) => <Page label={n}><p>{n}</p></Page>;
-export const Welcome = () => <Stub n="01 Welcome" />;
-export const Tour = ({ i }: { i: number }) => <Stub n={`Tour ${i}`} />;
-export const Ask = () => <Stub n="05 Ask" />;
-export const FindPaper = () => <Stub n="06 Find your paper" />;
-export const Papers = ({ person }: { person: string }) => <Stub n={`07 ${person}`} />;
-export const ConfirmPaper = ({ paper }: { paper: string }) => <Stub n={`08 ${paper}`} />;
-export const When = () => <Stub n="09 When" />;
-export const Building = () => <Stub n="10 Building" />;
-export const Hood = ({ id }: { id: string }) => <Stub n={`11 ${id}`} />;
+// Start flow (01–11): welcome, the CHI tour, the question (or a paper), days and kinds, building, the neighbourhood.
+// Logic ported from the old screens (screens/arc/Ask, Paper, When, Building): the same draft (arc/draft.js), engine and store.
+import { useEffect, useMemo, useState } from 'react';
+import { update, useDevice } from '../../state/useDevice';
+import { arcOf, setQuery, setPaperStart, setWhen, toggleWhat, buildOptions, whenDays, walkOf } from '../../arc/draft.js';
+import { engine, topicHelp, type Arc } from '../../engine';
+import { isTopic, topicOf, questionOf } from '../../arc/topic.js';
+import { fold, sameName, findAuthors, type Author } from '../../arc/authors.js';
+import { TRIBE } from '../../arc/tribes.js';
+import { TRIBE_ICON } from '../../arc/tribeIcons';
+import { warm, useWarm, useWarmRatio } from '../../arc/live';
+import { saveArc, useArcs } from '../../arc/store';
+import { loadSchedule, loadPeople } from '../../data/load';
+import { Page, Eyebrow, Lead, Fine, Card, CountUp } from '../shell';
+import { PrimaryButton, SecondaryButton, PillButton, Back, Chip, Field, Option, Glyph } from '../ui';
+import { push, replace, back } from '../nav';
+import { setV7, setCurrent } from '../state';
+import { useProgramme, DAYS, shortDay } from '../programme';
+
+const BIG = 'text-[30px] leading-[1.12] font-bold tracking-[-0.01em]'; // prototype .t-big
+const MID = 'text-[25px] leading-[1.15] font-bold tracking-[-0.01em]'; // prototype .t-mid
+const hasWords = (q: string) => /[\p{L}\p{N}]/u.test(q);
+const welcomed = () => setV7(() => ({ welcomed: true }));
+
+// Prototype keyframes not in v7.css (hero lines, step dots, the neighbourhood stamp). All still under reduced motion.
+const CSS = `
+.v7 .s7-ln{display:block;animation:v7-rise .7s var(--out) both}.v7 .s7-ln+.s7-ln{animation-delay:.16s}
+.v7 .s7-dot{width:16px;height:16px;flex:none;border-radius:50%;border:2px solid var(--v7-line);display:grid;place-items:center;transition:background-color .3s,border-color .3s}
+.v7 .s7-dot svg{transform:scale(0);transition:transform .4s var(--out)}
+.v7 .s7-doing .s7-dot{border-color:var(--v7-accent);border-top-color:transparent;animation:v7-spin .8s linear infinite}
+.v7 .s7-done .s7-dot{background:var(--v7-accent);border-color:var(--v7-accent)}.v7 .s7-done .s7-dot svg{transform:scale(1)}
+.v7 .nh-stage{position:relative;width:100%;max-width:354px;height:230px}.v7 .nh-stage>*{position:absolute;left:50%;top:50%}
+.v7 .nh-wave{width:204px;height:204px;margin:-102px 0 0 -102px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--tribe-soft);opacity:0;animation:nhwave 3.4s cubic-bezier(.2,.6,.35,1) 1.7s infinite}
+.v7 .nh-wave.w2{animation-delay:3.4s}
+.v7 .nh-core{width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;display:grid;place-items:center}.v7 .nh-core>*{grid-area:1/1}
+.v7 .nh-disc{width:150px;height:150px;border-radius:50%;background:var(--tribe-disc);animation:v7-ringin .6s var(--out) both .05s,nhsquash .55s var(--out) .78s,v7-breathe 5s ease-in-out 2.4s infinite}
+.v7 .nh-shock{width:150px;height:150px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--tribe);opacity:0;animation:nhshock .85s var(--out) .78s}
+.v7 .nh-bits{width:0;height:0;position:relative}
+.v7 .nh-bit{position:absolute;left:0;top:0;transform:translate(-50%,-50%);opacity:0;animation:nhbit 1s var(--out) .8s}
+.v7 .nh-shape{animation:nhstamp .78s both .22s}
+@keyframes nhwave{0%{opacity:.9;transform:scale(.74)}100%{opacity:0;transform:scale(1.5)}}
+@keyframes nhstamp{0%{opacity:0;transform:translateY(-26px) scale(2.3);animation-timing-function:cubic-bezier(.55,0,.85,.35)}10%{opacity:1}72%{transform:scale(.86);animation-timing-function:cubic-bezier(.22,1,.36,1)}86%{transform:scale(1.07)}100%{opacity:1;transform:none}}
+@keyframes nhsquash{30%{transform:scale(.92)}70%{transform:scale(1.04)}}
+@keyframes nhshock{0%{opacity:.75;transform:scale(1)}100%{opacity:0;transform:scale(1.8)}}
+@keyframes nhbit{0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--a)) translateX(46px) rotate(calc(-1 * var(--a))) scale(.3)}15%{opacity:1}55%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--a)) translateX(var(--r)) rotate(calc(-1 * var(--a) + var(--rot))) scale(1)}}
+@media (prefers-reduced-motion: reduce){.v7 .s7-ln,.v7 .s7-doing .s7-dot,.v7 .nh-wave,.v7 .nh-disc,.v7 .nh-shock,.v7 .nh-bit,.v7 .nh-shape{animation:none}.v7 .nh-bit{display:none}}
+`;
+const Style = () => <style>{CSS}</style>;
+
+// ── 01 Welcome ──
+export function Welcome() {
+  useEffect(() => { warm().catch(() => {}); }, []); // the on-device engine downloads while the person reads (old 01)
+  const go = (path: string) => { welcomed(); push(path); };
+  return (
+    <Page label="Welcome" className="pb-[max(env(safe-area-inset-bottom,0px),16px)]">
+      <Style />
+      <div className="flex flex-1 flex-col items-center justify-center gap-[16px] pb-[48px] text-center">
+        <Eyebrow className="rise">CHI 2027</Eyebrow>
+        <div className="flex flex-col items-center gap-[12px]">
+          <h1 className="text-[36px] leading-[1.12] font-bold tracking-[-0.01em]"><span className="s7-ln">Bring one question.</span><span className="s7-ln">Leave with answers.</span></h1>
+          <Lead className="rise">ARC reads every CHI talk<br />and makes mixes for your week.</Lead>
+        </div>
+      </div>
+      <div className="flex flex-col items-center gap-[12px]">
+        <PrimaryButton className="rise" onClick={() => go('ask')}>Get started</PrimaryButton>
+        <SecondaryButton className="rise" onClick={() => go('find')}>I have a paper at CHI</SecondaryButton>
+        <PillButton className="rise" onClick={() => go('tour/0')}>New to CHI? 1 min tour</PillButton>
+      </div>
+    </Page>
+  );
+}
+
+// ── 02–04 Tour (about CHI in general; copy and numbers as the prototype TOUR) ──
+const TOUR: [string, string, [string, string][]][] = [
+  ['What is CHI?', 'The biggest meeting for human–computer interaction.', [['4,000', 'people'], ['10+', 'rooms at once'], ['5', 'days']]],
+  ['A day at CHI', 'Short talks run in parallel. You pick, walk, and listen. Posters and demos fill the breaks.', [['15', 'min a talk'], ['~5', 'talks a session'], ['90', 'min a session']]],
+  ['How people talk', 'Ask at the end of a talk, or catch authors after. A good question is the easiest way to meet someone.', [['1', 'question'], ['2', 'minutes'], ['1', 'new contact']]],
+];
+function Stat({ value }: { value: string }) {
+  const [, pre, num, post] = value.match(/^(\D*)([\d,]+)(\D*)$/) ?? ['', '', '0', ''];
+  return <b className="text-[30px] leading-[1.1] font-bold tabular-nums"><span className="sr-only">{value}</span><span aria-hidden="true">{pre}<CountUp value={Number(num.replace(/,/g, ''))} />{post}</span></b>;
+}
+export function Tour({ i }: { i: number }) {
+  const [h, p, stats] = TOUR[i];
+  return (
+    <Page label={h}>
+      <div className="rise"><Back onClick={() => back('welcome')} /></div>
+      <div className="rise flex flex-col gap-[10px] pt-[18px]">
+        <Eyebrow>{i + 1} of 3</Eyebrow>
+        <h1 className={BIG}>{h}</h1>
+        <Lead>{p}</Lead>
+      </div>
+      <ul className="grid grid-cols-3 gap-[8px]">
+        {stats.map(([v, s]) => (
+          <li key={s} className="rise flex flex-col items-center gap-[2px] rounded-[14px] border border-v7-line bg-v7-card p-[12px] text-center">
+            <Stat value={v} /><span className="t-fine text-v7-muted">{s}</span>
+          </li>
+        ))}
+      </ul>
+      {i < 2
+        ? <PrimaryButton className="rise" onClick={() => push(`tour/${i + 1}`)}>Next</PrimaryButton>
+        : <PrimaryButton className="rise" onClick={() => push('ask')}>Ask my first question</PrimaryButton>}
+    </Page>
+  );
+}
+
+// ── Authors of the programme (06, and a name typed on 05), matched on this phone only ──
+type RawPaper = { key: string; title: string; authors: string[] };
+let authorsOnce: Promise<Author[]> | null = null;
+const authorsOf = () => (authorsOnce ??= Promise.all([loadSchedule(), loadPeople()]).then(([s, people]) => {
+  const byPerson = new Map<string, string[]>();
+  for (const p of s.index.papers.values() as Iterable<RawPaper>) for (const k of p.authors) (byPerson.get(k) ?? byPerson.set(k, []).get(k)!).push(p.key);
+  return [...byPerson].filter(([k]) => people[k]?.name).map(([k, papers]) => ({ key: k, name: people[k].name, institution: people[k].affiliations[0]?.institution ?? '', papers }));
+}).catch(e => { authorsOnce = null; throw e; }));
+function useAuthors(want = true) {
+  const [list, setList] = useState<Author[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { if (want && !list) authorsOf().then(setList, () => setFailed(true)); }, [want, list]);
+  return { list, failed };
+}
+// The author picked on 06/07, so 08 can leave out all of their talks (08's route carries only the paper).
+// shortcut: lost on a reload of 08 (then only that paper is left out); put the person in the route if that matters.
+let pickedAuthor: Author | null = null;
+const openAuthor = (a: Author) => { pickedAuthor = a; push(a.papers.length === 1 ? `confirm/${encodeURIComponent(a.papers[0])}` : `papers/${encodeURIComponent(a.key)}`); };
+const paperCount = (n: number) => `${n} paper${n === 1 ? '' : 's'} at CHI`;
+
+// ── 05 / 05b / 05c Ask ──
+const EXAMPLES = ['AI explanations', 'Accessibility', 'Do AI explanations increase user trust?'];
+type Help = { topic: string; count: number; questions: string[] };
+// 05b: the topic's talk count and up to three of the engine's questions whose Arc is not empty (old 07b, one at a time).
+async function helpFor(topic: string, live: () => boolean): Promise<Help | null> {
+  const m = await topicHelp();
+  const { count, questions } = await m.topicQuestions(topic);
+  const out: string[] = [];
+  for (const q of questions.slice(0, 8)) {
+    if (out.length === 3 || !live()) break;
+    await new Promise(r => setTimeout(r)); // typing stays smooth
+    if ((await m.questionArc(q.text)).nodes.length) out.push(q.text);
+  }
+  return live() ? { topic, count, questions: out } : null;
+}
+
+export function Ask() {
+  const { draft } = arcOf(useDevice());
+  const q = draft.query as string, d = q.trim();
+  useEffect(() => { warm().catch(() => {}); }, []);
+  const topic = d && isTopic(d) && topicOf(d) ? (topicOf(d) as string) : null;
+  const [help, setHelp] = useState<Help | null>(null);
+  useEffect(() => { // half a second after typing stops
+    if (!topic) { setHelp(null); return; }
+    let live = true;
+    const t = setTimeout(() => helpFor(topic, () => live).then(h => { if (h) setHelp(h); }, () => {}), 500);
+    return () => { live = false; clearTimeout(t); };
+  }, [topic]);
+  const shown = help && help.topic === topic ? help : null;
+  // a CHI author's name typed here offers the paper flow: the engine would read the name as a question (old 07)
+  const { list: authors } = useAuthors(fold(d).length >= 2);
+  const named = useMemo(() => {
+    if (!authors || !hasWords(d) || /\?/.test(d)) return [] as Author[];
+    const exact = sameName(d, authors) as Author[];
+    if (exact.length || fold(d).length < 2) return exact;
+    const f = findAuthors(d, authors, 3);
+    return f.hits.length === 1 && !f.more ? f.hits : [];
+  }, [authors, d]);
+  const ready = hasWords(d);
+  const set = (text: string) => update(s => setQuery(s, text.replace(/\n/g, ' ')));
+  const asTopic = topic && !named.length ? topic : null; // a name is not a topic: the paper option above is the offer
+  const next = () => { if (!ready) return; if (asTopic) set(asTopic); push('when'); };
+  const label = !ready || !asTopic ? 'Next' : `Explore “${asTopic.length > 24 ? `${asTopic.slice(0, 22)}…` : asTopic}”`;
+
+  return (
+    <Page label="Ask">
+      <div className="rise"><Back onClick={() => back('welcome')} /></div>
+      <div className="rise flex flex-col gap-[10px] pt-[12px]">
+        <h1 className={BIG}>What do you want to explore at CHI?</h1>
+        <Lead>A word or a question. Both work.</Lead>
+      </div>
+      <div className="rise flex flex-col gap-[6px]">
+        <Eyebrow>Topic or question</Eyebrow>
+        <Field multi label="Topic or question" value={q} onChange={set} placeholder="e.g. AI explanations" onEnter={next} />
+        {ready && !/[A-Za-z]/.test(d) && <Fine>ARC reads questions in English for now.</Fine>}
+      </div>
+      <div aria-live="polite" className="flex flex-col gap-[8px]">
+        {named.length > 0 && (
+          <Option title={`Start from ${named[0].name}’s paper`}
+            sub={named.length === 1 ? [named[0].institution, paperCount(named[0].papers.length)].filter(Boolean).join(' · ') : `${named.length} authors at CHI have this name`}
+            onClick={() => (named.length === 1 ? openAuthor(named[0]) : push('find'))} />
+        )}
+        {!d ? (
+          <div className="flex flex-wrap gap-[8px]">
+            {EXAMPLES.map(x => <Chip key={x} selected={false} onClick={() => set(x)}>{x}</Chip>)}
+          </div>
+        ) : topic && !named.length ? (
+          <Card className="gap-[8px] px-[14px] pt-[12px] pb-[10px]">
+            <Eyebrow>Explore a topic</Eyebrow>
+            <button type="button" onClick={next} className="flex w-full flex-col items-start gap-[4px] rounded-[12px] border border-v7-line bg-v7-card px-[14px] py-[12px] text-left">
+              <Glyph kind="theme" size={16} />
+              <span className="t-body font-semibold">“{topic}”</span>
+              {shown && shown.count > 0 && <span className="t-fine text-v7-muted">About {shown.count.toLocaleString('en')} talks, grouped into themes</span>}
+            </button>
+            {shown && shown.questions.length > 0 && <>
+              <Eyebrow className="pt-[4px]">Or ask a question</Eyebrow>
+              {shown.questions.map(x => <Option key={x} title={x} onClick={() => set(x)} />)}
+            </>}
+            {shown && shown.count === 0 && <Fine>No talk at CHI uses this word. Try another word or a question.</Fine>}
+          </Card>
+        ) : null}
+      </div>
+      <div className="rise flex flex-col items-center gap-[12px]">
+        <PrimaryButton disabled={!ready} onClick={next}>{label}</PrimaryButton>
+        <SecondaryButton onClick={() => push('find')}>I have a paper at CHI</SecondaryButton>
+      </div>
+    </Page>
+  );
+}
+
+// ── 06 / 06b Find your paper ──
+export function FindPaper() {
+  const [typed, setTyped] = useState('');
+  const { list, failed } = useAuthors();
+  const found = useMemo(() => (list ? findAuthors(typed, list) : { hits: [] as Author[], more: 0 }), [typed, list]);
+  const enough = fold(typed).join('').length >= 2;
+  return (
+    <Page label="Find your paper">
+      <div className="rise"><Back /></div>
+      <div className="rise flex flex-col gap-[8px] pt-[8px]">
+        <h1 className={MID}>Find your paper</h1>
+        <Lead>Type your name as it appears on your paper.</Lead>
+      </div>
+      <div className="rise flex flex-col gap-[6px]">
+        <Eyebrow>Your name</Eyebrow>
+        <Field label="Your name" value={typed} onChange={setTyped} placeholder="Your name as on your paper" autoFocus />
+      </div>
+      <div aria-live="polite" className="flex flex-col gap-[8px]">
+        {failed ? <p className="t-body text-v7-muted">Could not load the programme. Connect to the internet once and try again.</p>
+          : !enough ? null
+          : !list ? <p className="t-body text-v7-muted">Loading the programme…</p>
+          : !found.hits.length ? (
+            <p className="t-body text-v7-muted">No author named “{typed.trim()}” at CHI.{' '}
+              <button type="button" onClick={() => replace('ask', 'push')} className="t-label-semibold min-h-[44px] text-v7-accent">Start from a question</button></p>
+          ) : <>
+            {found.hits.map(a => <Option key={a.key} title={a.name} sub={[a.institution, paperCount(a.papers.length)].filter(Boolean).join(' · ')} onClick={() => openAuthor(a)} />)}
+            {found.more > 0 && <Fine>{found.more} more · type more of your name</Fine>}
+          </>}
+      </div>
+      <Fine className="rise">ARC searches the CHI programme on this phone. Your name isn't sent anywhere.</Fine>
+    </Page>
+  );
+}
+
+const presentLine = (t: { when: string; room: string; start: number | null } | null) => (t && t.start != null ? ['You present', `${t.when}${t.room ? ` · ${t.room}` : ''}`].join(' ') : null);
+
+// ── 07 Which paper? ──
+export function Papers({ person }: { person: string }) {
+  const { list, failed } = useAuthors();
+  const p = useProgramme();
+  const a = list?.find(x => x.key === person) ?? null;
+  const [sel, setSel] = useState<string | null>(null);
+  const chosen = sel ?? a?.papers[0] ?? null;
+  return (
+    <Page label="Which paper">
+      <div className="rise"><Back /></div>
+      {failed ? <Lead>Could not load the programme. Connect to the internet once and try again.</Lead>
+        : !list ? <Lead>Loading the programme…</Lead>
+        : !a ? <><Lead>This author is not in the programme.</Lead><SecondaryButton onClick={() => replace('find', 'pop')}>Search again</SecondaryButton></>
+        : <>
+          <div className="rise flex flex-col gap-[8px] pt-[8px]">
+            <h1 className={MID}>Which paper?</h1>
+            <Lead>{a.name} has {a.papers.length} paper{a.papers.length === 1 ? '' : 's'} at CHI.</Lead>
+          </div>
+          <div role="radiogroup" aria-label="Your papers" className="flex flex-col gap-[8px]">
+            {a.papers.map(k => {
+              const t = p?.talk(k), on = k === chosen;
+              return (
+                <button key={k} type="button" role="radio" aria-checked={on} onClick={() => setSel(k)}
+                  className={`rise flex w-full flex-col gap-[4px] rounded-[12px] bg-v7-card px-[14px] py-[12px] text-left ${on ? 'border-2 border-v7-accent' : 'border border-v7-line'}`}>
+                  <span className="t-title-row">{t?.title ?? '…'}</span>
+                  {presentLine(t ?? null) && <span className="t-fine text-v7-muted">{presentLine(t ?? null)}</span>}
+                </button>
+              );
+            })}
+          </div>
+          <PrimaryButton className="rise" disabled={!chosen} onClick={() => { pickedAuthor = a; push(`confirm/${encodeURIComponent(chosen!)}`); }}>Continue</PrimaryButton>
+        </>}
+    </Page>
+  );
+}
+
+// ── 08 Your paper: questions from its abstract (engine.paperQuestions), editable ──
+export function ConfirmPaper({ paper }: { paper: string }) {
+  const p = useProgramme();
+  const t = p?.talk(paper) ?? null;
+  const [qs, setQs] = useState<string[] | null>(null);
+  const [pick, setPick] = useState(0);
+  const [text, setText] = useState('');
+  useEffect(() => {
+    if (!t) return;
+    let live = true;
+    const fallback = [questionOf(t.title) ?? t.title];
+    engine.paperQuestions(paper).then(list => list.slice(0, 3), () => fallback).then(list => {
+      if (!live) return;
+      const l = list.length ? list : fallback;
+      setQs(l); setPick(0); setText(l[0]);
+    });
+    return () => { live = false; };
+  }, [paper, !!t]); // eslint-disable-line react-hooks/exhaustive-deps
+  const next = () => {
+    const q = text.trim();
+    if (!q) return;
+    const mine = pickedAuthor?.papers.includes(paper) ? pickedAuthor.papers : [paper];
+    update(s => setPaperStart(s, q, mine));
+    setV7(() => ({ presenting: paper }));
+    push('when');
+  };
+  return (
+    <Page label="Your paper">
+      <div className="rise"><Back /></div>
+      {!p ? <Lead>Loading the programme…</Lead>
+        : !t ? <><Lead>This paper is not in the programme.</Lead><SecondaryButton onClick={() => replace('find', 'pop')}>Search again</SecondaryButton></>
+        : <>
+          <div className="rise flex flex-col gap-[4px] pt-[8px]">
+            <Eyebrow>Your paper</Eyebrow>
+            <span className="text-[20px] leading-[1.25] font-bold">{t.title}</span>
+            {presentLine(t) && <Fine>{presentLine(t)}</Fine>}
+          </div>
+          <h2 className="rise pt-[4px] text-[17px] leading-[1.25] font-extrabold">ARC read your abstract. What do you want to explore?</h2>
+          {!qs ? <p role="status" className="t-body text-v7-muted">Reading your paper…</p> : <>
+            <div className="flex flex-col gap-[8px]">
+              {qs.map((x, i) => <div key={x} className="rise"><Option title={x} selected={i === pick} onClick={() => { setPick(i); setText(x); }} /></div>)}
+            </div>
+            <div className="rise flex flex-col gap-[6px]">
+              <Eyebrow>Edit if you like</Eyebrow>
+              <Field multi label="Your question" value={text} onChange={v => setText(v.replace(/\n/g, ' '))} onEnter={next} />
+            </div>
+            <PrimaryButton className="rise" disabled={!text.trim()} onClick={next}>Next</PrimaryButton>
+            <Fine className="rise">Your own talks are left out of your mixes.</Fine>
+          </>}
+        </>}
+    </Page>
+  );
+}
+
+// ── 09 When are you at CHI? ──
+const KINDS = [['talks', 'Talks'], ['posters', 'Posters'], ['demos', 'Demos']] as const;
+export function When() {
+  const { draft } = arcOf(useDevice());
+  const [none, setNone] = useState(false); // no day picked: draft.when has no "none" ('' / all = every day), so it lives here
+  const chosen = none ? [] : (whenDays(draft.when, DAYS) as string[]).length ? whenDays(draft.when, DAYS) as string[] : DAYS;
+  const toggleDay = (day: string) => {
+    const list = chosen.includes(day) ? chosen.filter(x => x !== day) : DAYS.filter(x => x === day || chosen.includes(x));
+    setNone(!list.length);
+    if (list.length) update(s => setWhen(s, list.length === DAYS.length ? 'all' : list.join(',')));
+  };
+  const kinds = KINDS.filter(([k]) => (draft.what as string[]).includes(k));
+  const ok = chosen.length > 0 && kinds.length > 0;
+  return (
+    <Page label="When are you at CHI">
+      <div className="rise"><Back /></div>
+      <div className="rise flex flex-col gap-[8px] pt-[8px]">
+        <h1 className={MID}>When are you at CHI?</h1>
+        <Lead>ARC only picks talks you can go to.</Lead>
+      </div>
+      <div className="rise flex flex-col gap-[10px]" role="group" aria-labelledby="w-days">
+        <Eyebrow><span id="w-days">Days</span></Eyebrow>
+        <div className="flex flex-wrap gap-[8px]">
+          {DAYS.map(day => <Chip key={day} selected={chosen.includes(day)} onClick={() => toggleDay(day)}>{shortDay(day)}</Chip>)}
+        </div>
+      </div>
+      <div className="rise flex flex-col gap-[10px] py-[4px]" role="group" aria-labelledby="w-what">
+        <Eyebrow><span id="w-what">What to include</span></Eyebrow>
+        <div className="flex flex-wrap gap-[8px]">
+          {KINDS.map(([k, name]) => <Chip key={k} selected={(draft.what as string[]).includes(k)} onClick={() => update(s => toggleWhat(s, k))}>{name}</Chip>)}
+        </div>
+      </div>
+      <PrimaryButton className="rise" disabled={!ok} onClick={() => replace('building')}>Make my mixes</PrimaryButton>
+      {!ok && <Fine className="rise" >{!chosen.length ? 'Pick at least one day.' : 'Pick at least one kind of talk.'}</Fine>}
+      {/* Figma says the question goes to a server and Claude; today the engine runs on the phone, so this says that */}
+      <Fine className="rise">ARC builds your mixes on this phone. Your question, saves and schedule stay here.</Fine>
+    </Page>
+  );
+}
+
+// ── 10 / 10b Building ──
+const MIN_MS = 3300, STALL_MS = 30000;
+const CHECK = <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 5.2 4.1 7.3 8 3" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+export function Building() {
+  const device = useDevice(), { draft } = arcOf(device), walk = walkOf(device) as string[];
+  const query = (draft.query as string).trim(), topic = isTopic(query);
+  const p = useProgramme();
+  const [step, setStep] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [stuck, setStuck] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const warmState = useWarm(), ratio = useWarmRatio();
+  const opts = useMemo(() => ({ ...buildOptions(draft, whenDays(draft.when, DAYS)), walk }) as Parameters<typeof engine.buildArc>[1] & { days: string[]; types: string[] }, [draft, walk]);
+  // the real count: talks of the chosen kinds on the chosen days
+  const count = useMemo(() => (p ? p.keys().filter(k => { const t = p.talk(k); return !!t && opts.types.includes(t.kind) && (!opts.days.length || (!!t.day && opts.days.includes(t.day))); }).length : null), [p, opts]);
+  const steps = topic
+    ? ['Finding talks about this topic', 'Grouping them into themes', 'Finding the questions CHI is asking', 'Adding wildcards']
+    : [count != null ? `Reading ${count.toLocaleString('en')} CHI talks` : 'Reading CHI talks', 'Finding talks that agree', 'Finding where it depends', 'Looking for new angles and wildcards'];
+  useEffect(() => { // 30 s without progress, or offline, while the engine is still getting ready
+    if (warmState === 'ready' || stuck) return;
+    if (!navigator.onLine) { setStuck(true); return; }
+    const t = setTimeout(() => setStuck(true), STALL_MS);
+    const off = () => setStuck(true);
+    addEventListener('offline', off);
+    return () => { clearTimeout(t); removeEventListener('offline', off); };
+  }, [ratio, warmState, stuck, attempt]);
+  useEffect(() => {
+    if (!query) { replace('ask'); return; }
+    let live = true;
+    setStep(0);
+    const started = Date.now();
+    const tick = setInterval(() => setStep(s => Math.min(s + 1, 3)), MIN_MS / 4); // the last step waits for the save
+    warm().then(() => engine.buildArc(query, opts), e => { if (live) setStuck(true); throw e; }).then(async (arc: Arc) => {
+      if (!live) return;
+      await new Promise(r => setTimeout(r, Math.max(0, MIN_MS - (Date.now() - started))));
+      if (!live) return; // Back during 10 cancels: nothing saved
+      await saveArc(arc);
+      clearInterval(tick); setStep(4);
+      setCurrent(arc.id);
+      setTimeout(() => { if (live) replace(`hood/${encodeURIComponent(arc.id)}`); }, 450);
+    }).catch(() => { if (live) { clearInterval(tick); setFailed(true); } });
+    return () => { live = false; clearInterval(tick); };
+  }, [attempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  const retry = () => { setStuck(false); setFailed(false); setAttempt(a => a + 1); };
+  const setup = stuck && warmState !== 'ready';
+  const status = setup ? 'Connect to the internet to finish setting up ARC.'
+    : failed ? 'Could not make your mixes. Check the connection and try again.'
+    : warmState !== 'ready' ? `Getting ARC ready… ${Math.round(ratio * 100)}%` : null;
+  return (
+    <Page label="Making your mixes">
+      <Style />
+      <div className="rise"><Back onClick={() => replace('when', 'pop')} /></div>
+      <div className="rise flex flex-col gap-[8px] pt-[8px]">
+        <Eyebrow>{topic ? 'Exploring a topic' : 'Making your mixes'}</Eyebrow>
+        <h1 className={MID}>“{query}”</h1>
+      </div>
+      <ul className="rise py-[6px]" aria-label="Progress">
+        {steps.map((s, i) => {
+          const st = i < step ? 'done' : i === step && !failed && !setup ? 'doing' : '';
+          return (
+            <li key={i} className={`flex items-center gap-[10px] py-[9px] text-[14px] transition-colors ${st ? `s7-${st}` : ''} ${st === 'done' ? 'text-v7-ink' : 'text-v7-muted'}`}>
+              <span className="s7-dot">{CHECK}</span>{s}<span className="sr-only">{st === 'done' ? ', done' : st === 'doing' ? ', in progress' : ''}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p role="status" className="t-body text-v7-muted">{status}</p>
+      {(setup || failed) && <PrimaryButton onClick={retry}>Try again</PrimaryButton>}
+    </Page>
+  );
+}
+
+// ── 11 Your neighbourhood: the tribe's shape stamps in ──
+const BITS: [number, number, number, number, boolean][] = [[-90, 132, 14, -150, true], [-42, 118, 11, 210, false], [-2, 140, 13, -190, true], [44, 122, 11, 160, false], [92, 134, 14, -220, true], [138, 120, 11, 180, false], [184, 138, 13, -170, true], [232, 124, 11, 200, false]];
+function Shape({ src, size, color, className, style }: { src: string; size: number; color: string; className?: string; style?: React.CSSProperties }) {
+  const mask = `url(${src}) center / contain no-repeat`;
+  return <span aria-hidden="true" className={`block ${className ?? ''}`} style={{ width: size, height: size, background: color, WebkitMask: mask, mask, ...style }} />;
+}
+export function Hood({ id }: { id: string }) {
+  const arcs = useArcs();
+  const arc = arcs?.find(a => a.id === id);
+  const [run, setRun] = useState(0);
+  if (arcs && !arc) {
+    return (
+      <Page label="Your neighbourhood">
+        <h1 className={`${MID} pt-[60px] text-center`}>This question is no longer on this phone.</h1>
+        <PrimaryButton onClick={() => replace('home')}>Go home</PrimaryButton>
+      </Page>
+    );
+  }
+  const tribe = arc ? TRIBE[arc.tribe] : null;
+  // the tribe colours are made for a dark ground: a deeper shade reads on the light disc
+  const deep = tribe ? `oklch(from ${tribe.color} calc(l - 0.16) c h)` : 'transparent';
+  const vars = tribe ? { '--tribe': deep, '--tribe-soft': `color-mix(in srgb, ${deep} 40%, transparent)`, '--tribe-disc': `color-mix(in srgb, ${deep} 14%, transparent)` } as React.CSSProperties : undefined;
+  return (
+    <Page label="Your neighbourhood" className="pb-[max(env(safe-area-inset-bottom,0px),16px)]">
+      <Style />
+      <Eyebrow className="rise self-center pt-[22px]">Your neighbourhood</Eyebrow>
+      {tribe && arc && <>
+        <div className="flex flex-1 flex-col items-center justify-center gap-[18px]" style={vars}>
+          <div className="nh-stage" key={run}>
+            <span className="nh-wave" /><span className="nh-wave w2" />
+            <button type="button" className="nh-core" aria-label={`Your shape, ${tribe.look}. Tap to replay`} onClick={() => setRun(r => r + 1)}>
+              <span className="nh-disc" /><span className="nh-shock" />
+              <span className="nh-bits">
+                {BITS.map(([a, r, sz, rot, own], i) => (
+                  <Shape key={i} src={TRIBE_ICON[arc.tribe]} size={sz} color={own ? 'var(--tribe)' : 'var(--tribe-soft)'} className="nh-bit"
+                    style={{ '--a': `${a}deg`, '--r': `${r}px`, '--rot': `${rot}deg` } as React.CSSProperties} />
+                ))}
+              </span>
+              <Shape src={TRIBE_ICON[arc.tribe]} size={84} color="var(--tribe)" className="nh-shape" />
+            </button>
+          </div>
+          <div className="flex flex-col items-center gap-[10px] text-center">
+            <h1 className={`${MID} rise`} style={{ animationDelay: '.9s' }}>{tribe.name}</h1>
+            <Lead className="rise">People with questions like yours get this shape too.<br />Spot it on badges and screens to find them.</Lead>
+          </div>
+        </div>
+        <PrimaryButton className="rise" onClick={() => {
+          try { sessionStorage.setItem('v7.reveal', arc.id); } catch { /* private mode: Home just shows the mixes */ }
+          replace('home');
+        }}>See my mixes</PrimaryButton>
+      </>}
+    </Page>
+  );
+}
