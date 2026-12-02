@@ -15,7 +15,7 @@ import { loadSchedule, loadPeople } from '../../data/load';
 import { Page, Eyebrow, Lead, Fine, Card, CountUp, Credit, BottomAction } from '../shell';
 import { PrimaryButton, SecondaryButton, PillButton, Back, Chip, Field, Option, Glyph } from '../ui';
 import { push, replace, back } from '../nav';
-import { setV7, setCurrent, setWild, setThemes } from '../state';
+import { setV7, setCurrent, setWild, setThemes, setAlso, useV7 } from '../state';
 import { useProgramme, DAYS, shortDay } from '../programme';
 
 const BIG = 'text-[30px] leading-[1.12] font-bold tracking-[-0.01em]'; // prototype .t-big
@@ -179,7 +179,7 @@ export function Ask() {
       </div>
       <div className="rise flex flex-col gap-[6px]">
         <Eyebrow>Topic or question</Eyebrow>
-        <Field multi label="Topic or question" value={q} onChange={set} placeholder="e.g. AI explanations" onEnter={next} />
+        <Field multi label="Topic or question" value={q} onChange={set} placeholder="Works best as: Does X increase Y?" onEnter={next} />
         {ready && !/[A-Za-z]/.test(d) && <Fine>ARC reads questions in English for now.</Fine>}
       </div>
       <div aria-live="polite" className="flex flex-col gap-[8px]">
@@ -420,13 +420,14 @@ export function Building() {
     // the steps tick only once the engine is ready: while the model downloads, "Getting ARC ready… N%" is the honest
     // state and step one stays in progress (review 12/02: steps showed "done" at 79%). The last step waits for the save.
     let tick = 0 as ReturnType<typeof setInterval> | 0;
-    warm().then(() => { started = Date.now(); if (live) tick = setInterval(() => setStep(s => Math.min(s + 1, 3)), MIN_MS / 4); return engine.buildArc(query, opts); }, e => { if (live) setStuck(!navigator.onLine || /fetch|network|load failed/i.test(String(e?.message ?? e)) ? 'net' : 'start'); throw e; }).then(async ({ themes, wild, ...arc }: Arc & { themes?: Theme[]; wild?: string[] }) => {
+    warm().then(() => { started = Date.now(); if (live) tick = setInterval(() => setStep(s => Math.min(s + 1, 3)), MIN_MS / 4); return engine.buildArc(query, opts); }, e => { if (live) setStuck(!navigator.onLine || /fetch|network|load failed/i.test(String(e?.message ?? e)) ? 'net' : 'start'); throw e; }).then(async ({ themes, wild, also, ...arc }: Arc & { themes?: Theme[]; wild?: string[]; also?: string }) => {
       if (!live) return;
       await new Promise(r => setTimeout(r, Math.max(0, MIN_MS - (Date.now() - started))));
       if (!live) return; // Back during 10 cancels: nothing saved
       await saveArc(arc);
       if (themes?.length) setThemes(arc.id, themes); // a topic: the library's themes (model 12/02d)
       if (wild) setWild(arc.id, wild.filter(k => !arc.nodes.some(n => n.key === k)));
+      if (also && also !== arc.tribe) setAlso(arc.id, also); // not in the Arc: the contract keeps one tribe (사용자 결정 「A로 가」)
       clearInterval(tick); setStep(4);
       setCurrent(arc.id);
       setTimeout(() => { if (live) replace(`hood/${encodeURIComponent(arc.id)}`); }, 450);
@@ -472,6 +473,7 @@ export function Hood({ id }: { id: string }) {
   const arcs = useArcs();
   const arc = arcs?.find(a => a.id === id);
   const [run, setRun] = useState(0);
+  const also = TRIBE[useV7().also[id] as keyof typeof TRIBE];
   if (arcs && !arc) {
     return (
       <Page label="Your neighbourhood">
@@ -506,6 +508,8 @@ export function Hood({ id }: { id: string }) {
           </div>
           <div className="flex flex-col items-center gap-[10px] text-center">
             <h1 className={`${MID} rise`} style={{ animationDelay: '.9s' }}>{tribe.name}</h1>
+            {/* why this neighbourhood, and a second one only when it is nearly as close (사용자 결정 12/02, 70%) */}
+            <Lead className="rise">Most of the talks closest to your {isTopic(arc.query) ? 'topic' : 'question'} are in {tribe.name}.{also ? <><br />Also close to {also.name}.</> : null}</Lead>
             <Lead className="rise">People with questions like yours get this shape too.<br />Spot it on badges and screens to find them.</Lead>
           </div>
         </div>

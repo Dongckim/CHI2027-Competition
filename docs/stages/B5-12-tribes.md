@@ -90,3 +90,20 @@
 - 공유 날짜: 첫 발표 요일만("Mon 13", 대부분 화요일인데) → 기간 "Mon 13–Thu 16". "1 rooms"·"1 talks"·"1 wildcards" 단수. OG 주소 v=3
 - 받는 화면: 세 버튼 차이 한 줄(Add·Pick some·Make it mine), 발표 화면 "Why it's here" → "About this mix"(믹스 설명이지 이 발표만의 이유가 아님), 주제 모드 "People near this topic"
 - 남김: 받는 화면의 세 버튼 자체(디자인), 발표 화면에서 3초 늦게 붙는 Starting soon 블록(아래로만 자람, 10px 이동)
+
+## ⑩ 제출 전 마지막 PR: 모델 결과 거르기·두 동네 (12/02, fix/final-model-guards)
+사용자 결정 「제출 전 마지막 PR에 넣을 것: 1. 신뢰도 0.3 이하 또는 이유가 빈 발표 숨기기. 2. Wildcard에서 … 제목에 들어간 발표 제외 … 3. "Works best as: Does X increase Y?" 4. 11번 이유 한 줄 … 70% 이상이면 "Also close to …" (폰에만 저장, 계약 그대로) 5. 테마 억지로 안 채우기」, 「copy link 버튼 누르면 copy 완료! 이런거 뜨게」
+- 엔진 연결부(`app/src/engine/ondevice-map.js`·worker)에서만 거름. 엔진 기준(둘째 동네 50%)은 그대로, 앱이 70%로 다시 거름. 계약 안 바꿈
+  - 1: 질문 Arc와 Add 후보에서 `confidence ≤ 0.3` 또는 인용 문장 없음 → 뺌 (16문항 112개 중 16개였음)
+  - 2: 질문은 엔진이 읽은 원인·결과(x·y)의 낱말, 단어는 그 단어. 제목에 있으면 와일드카드에서 뺌(복수 -s 같이 봄). 질문은 3배 받아서 자름
+  - 4: 둘째 동네는 DeviceState v7 `also`(테마·와일드카드처럼). 11번 「Most of the talks closest to your question are in …」(단어면 topic, 해석(확인 전)) + 「Also close to …」. 디자이너 확인 전
+  - 5: 단어가 쓰인 발표(엔진 `_shared`, 제목·초록)가 하나도 없는 테마는 뺌, CHI에 0편이면 테마 없이 안내만. 13b 문구에서 "nearest themes" 뺌. `_shared`는 엔진 내부 함수라 원준 확인 필요
+  - Copy link: 시트 위 토스트가 시트 뒤에 가려 안 보였음 → 버튼 글자가 2초 「Copied ✓」(스크린리더는 "Link copied")
+- 로컬 모델(c5886d53)로 확인: chatbots for loneliness 12.5:9.5 → Also close to Health & Wellbeing, smart home 9.5:8 → Devices, trust 12:3 → 없음
+
+### 제출 뒤 (결선 전): 두 동네 중 고르기 (B)
+사용자 「B(사용자가 두 모양 중 고르기)는 결선 전 작업으로 docs에 적어 둬. 화면은 내가 정할게.」
+- 11번에서 둘째 동네가 있을 때(70% 이상) 두 모양을 보여 주고 기본은 표가 많은 쪽, 고르면 Arc의 `tribe`를 바꿈(계약 그대로, 종족 하나). 화면·동작은 사용자가 정함
+- 이미 있는 것: 엔진 `tribe.also`·`votes`, 폰의 `v7.also`. 바꿀 때 공유 링크·OG 배지·테두리도 새 종족을 따름(`arc.tribe`만 읽음)
+- 겹침 카드: 사용자 「이부분은 진짜 팝업처럼 해줘 … 내가 해야하는 건지 몰랐어」 → 겹침(warn)만 강조색 2px 테두리·옅은 강조색 바탕·그림자, 「! Choose one · 09:00」, 버튼 44px 꽉 찬 강조색(추천이 있으면 추천만 꽉 참). 색은 관점용이라 경고에 관점 색(주황)을 쓰지 않고 강조색. 해석(확인 전), 디자이너 확인 전
+- 확인: npm test 187/187, typecheck, contracts:check, qa:auto 10/10. 모델 넣은 로컬 빌드(ondevice)에서 smart home·chatbots for loneliness → Also close to, beekeeping → 테마 0개·안내만·둘째 동네 없음(엔진 warning이면 안 보임), 질문 11번 이유 줄, 입력칸 힌트, Copy link → 「Copied ✓」 2초 뒤 되돌아옴·클립보드에 링크

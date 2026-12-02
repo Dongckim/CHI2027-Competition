@@ -399,9 +399,9 @@ function TopicBlock({ q, onShare }: { q: Question; onShare: () => void }) {
       <div className="flex flex-col gap-[3px]">
         <Eyebrow>Topic</Eyebrow><span className="text-[19px] leading-[1.25] font-semibold">{q.arc.query}</span>
         <Fine>{plural(n, 'talk')} in your themes{count ? ` · about ${count} at CHI` : ''}</Fine>
-        {count === 0 && <p className="t-body-small">No talk at CHI uses “{q.arc.query}”. These are the nearest themes ARC found.</p>}
+        {count === 0 && <p className="t-body-small">No talk at CHI uses “{q.arc.query}”. Try another word or a question.</p>}
         {/* "about 1 at CHI" under themes about something else read as a match (review 12/02, "phenomenology") */}
-        {count != null && count > 0 && count <= 2 && <p className="t-body-small">Only {plural(count, 'talk')} at CHI {count === 1 ? 'uses' : 'use'} “{q.arc.query}”. Most themes below are the nearest ARC found.</p>}
+        {count != null && count > 0 && count <= 2 && <p className="t-body-small">Only {plural(count, 'talk')} at CHI {count === 1 ? 'uses' : 'use'} “{q.arc.query}”.</p>}
       </div>
       <div className="flex flex-col gap-[2px] pt-[4px]">
         <h2 className="text-[15px] leading-[1.35] font-extrabold">What CHI talks study about this</h2>
@@ -534,16 +534,28 @@ function Week({ q, p, now, v, over }: { q: Question; p: Programme; now: number; 
 }
 
 function InsightCard({ i }: { i: Insight }) {
+  // an overlap needs the person to choose: it lifts off the page like an alert, with solid buttons (user 12/02 「진짜 팝업처럼 … 내가
+  // 해야하는 건지 몰랐어」; 해석(확인 전), 디자이너 확인 전). Accent, not an angle colour: colour means an angle.
+  const warn = !!i.warn;
   return (
-    <div className={cx('rise flex flex-col gap-[3px] rounded-[14px] border bg-v7-card px-[14px] py-[12px] text-[13px] leading-[1.45]', i.warn ? 'border-v7-ink' : 'border-v7-line')}>
-      <span className="t-eyebrow" style={{ color: i.color ?? 'var(--v7-muted)' }}>{i.k}</span>
+    <div role={warn ? 'group' : undefined} aria-label={warn ? 'Choose one talk' : undefined}
+      className={cx('rise flex flex-col gap-[3px] rounded-[14px] px-[14px] py-[12px] text-[13px] leading-[1.45]',
+        warn ? 'border-2 border-v7-accent shadow-[0_8px_24px_rgba(20,22,27,0.14)]' : 'border border-v7-line bg-v7-card')}
+      style={warn ? { background: 'color-mix(in srgb, var(--v7-accent) 7%, var(--v7-card))' } : undefined}>
+      <span className="t-eyebrow flex items-center gap-[6px]" style={{ color: warn ? 'var(--v7-accent)' : i.color ?? 'var(--v7-muted)' }}>
+        {warn && <span aria-hidden="true" className="grid size-[18px] place-items-center rounded-full bg-v7-accent text-[12px] leading-none font-extrabold text-white">!</span>}
+        {warn ? `Choose one · ${i.k.replace(/^Overlap · /, '')}` : i.k}
+      </span>
       <h3 className="text-[15px] leading-[1.35] font-extrabold">{i.h}</h3>
       <span>{i.b}</span>
       {i.acts && (
-        <div className="flex flex-wrap gap-[6px] pt-[6px]">
+        <div className={cx('flex flex-wrap pt-[6px]', warn ? 'gap-[8px] pt-[10px]' : 'gap-[6px]')}>
           {i.acts.map(a => (
             <button key={a.label} type="button" onClick={a.on}
-              className={cx('relative min-h-[32px] rounded-full border bg-v7-app px-[11px] py-[7px] text-left text-[12px] font-bold before:absolute before:-inset-y-[6px] before:inset-x-0 before:content-[""]', a.sug ? 'border-v7-accent text-v7-accent' : 'border-v7-line text-v7-ink')}>{a.label}</button>
+              className={cx('relative rounded-full border text-left font-bold',
+                // with a suggestion, only it is solid; the other stays an outline
+                warn ? cx('min-h-[44px] border-v7-accent px-[16px] py-[10px] text-[14px]', a.sug || !i.acts!.some(x => x.sug) ? 'bg-v7-accent text-white' : 'bg-v7-card text-v7-accent')
+                  : cx('min-h-[32px] bg-v7-app px-[11px] py-[7px] text-[12px] before:absolute before:-inset-y-[6px] before:inset-x-0 before:content-[""]', a.sug ? 'border-v7-accent text-v7-accent' : 'border-v7-line text-v7-ink'))}>{a.label}</button>
           ))}
         </div>
       )}
