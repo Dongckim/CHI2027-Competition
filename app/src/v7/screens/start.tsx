@@ -382,7 +382,7 @@ export function When() {
 }
 
 // ── 10 / 10b Building ──
-const MIN_MS = 3300, STALL_MS = 30000;
+const MIN_MS = 3300, STALL_MS = 30000, SETUP_MS = 90000;
 const CHECK = <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 5.2 4.1 7.3 8 3" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 export function Building() {
   const device = useDevice(), { draft } = arcOf(device), walk = walkOf(device) as string[];
@@ -390,7 +390,8 @@ export function Building() {
   const p = useProgramme();
   const [step, setStep] = useState(0);
   const [failed, setFailed] = useState(false);
-  const [stuck, setStuck] = useState(false);
+  // why the engine is not ready: no connection, or the phone could not set it up (the download finished, then it stopped)
+  const [stuck, setStuck] = useState<false | 'net' | 'start'>(false);
   const [attempt, setAttempt] = useState(0);
   const warmState = useWarm(), ratio = useWarmRatio();
   const opts = useMemo(() => ({ ...buildOptions(draft, whenDays(draft.when, DAYS)), walk }) as Parameters<typeof engine.buildArc>[1] & { days: string[]; types: string[] }, [draft, walk]);
@@ -399,14 +400,18 @@ export function Building() {
   const steps = topic
     ? ['Finding talks about this topic', 'Grouping them into themes', 'Finding the questions CHI is asking', 'Adding wildcards']
     : [count != null ? `Reading ${count.toLocaleString('en')} CHI talks` : 'Reading CHI talks', 'Finding talks that agree', 'Finding where it depends', 'Looking for new angles and wildcards'];
-  useEffect(() => { // 30 s without progress, or offline, while the engine is still getting ready
+  // 30 s without download progress, or offline, while the engine is still getting ready. Once the model is in (99%) the
+  // phone reads it, with no progress to show and no connection needed: that is not "connect to the internet" (user 12/02
+  // screenshot); only if it never finishes is it the phone (a worker crash rejects warm() sooner).
+  const downloaded = ratio >= 0.99;
+  useEffect(() => {
     if (warmState === 'ready' || stuck) return;
-    if (!navigator.onLine) { setStuck(true); return; }
-    const t = setTimeout(() => setStuck(true), STALL_MS);
-    const off = () => setStuck(true);
+    if (!navigator.onLine && !downloaded) { setStuck('net'); return; }
+    const t = setTimeout(() => setStuck(downloaded ? 'start' : 'net'), downloaded ? SETUP_MS : STALL_MS);
+    const off = () => { if (!downloaded) setStuck('net'); };
     addEventListener('offline', off);
     return () => { clearTimeout(t); removeEventListener('offline', off); };
-  }, [ratio, warmState, stuck, attempt]);
+  }, [ratio, warmState, stuck, attempt, downloaded]);
   useEffect(() => {
     if (!query) { replace('ask'); return; }
     let live = true;
@@ -415,7 +420,7 @@ export function Building() {
     // the steps tick only once the engine is ready: while the model downloads, "Getting ARC ready… N%" is the honest
     // state and step one stays in progress (review 12/02: steps showed "done" at 79%). The last step waits for the save.
     let tick = 0 as ReturnType<typeof setInterval> | 0;
-    warm().then(() => { started = Date.now(); if (live) tick = setInterval(() => setStep(s => Math.min(s + 1, 3)), MIN_MS / 4); return engine.buildArc(query, opts); }, e => { if (live) setStuck(true); throw e; }).then(async ({ themes, wild, ...arc }: Arc & { themes?: Theme[]; wild?: string[] }) => {
+    warm().then(() => { started = Date.now(); if (live) tick = setInterval(() => setStep(s => Math.min(s + 1, 3)), MIN_MS / 4); return engine.buildArc(query, opts); }, e => { if (live) setStuck(!navigator.onLine || /fetch|network|load failed/i.test(String(e?.message ?? e)) ? 'net' : 'start'); throw e; }).then(async ({ themes, wild, ...arc }: Arc & { themes?: Theme[]; wild?: string[] }) => {
       if (!live) return;
       await new Promise(r => setTimeout(r, Math.max(0, MIN_MS - (Date.now() - started))));
       if (!live) return; // Back during 10 cancels: nothing saved
@@ -430,9 +435,9 @@ export function Building() {
   }, [attempt]); // eslint-disable-line react-hooks/exhaustive-deps
   const retry = () => { setStuck(false); setFailed(false); setAttempt(a => a + 1); };
   const setup = stuck && warmState !== 'ready';
-  const status = setup ? 'Connect to the internet to finish setting up ARC.'
+  const status = setup ? (stuck === 'net' ? 'Connect to the internet to finish setting up ARC.' : 'ARC could not finish setting up on this phone. Try again.')
     : failed ? 'Could not make your mixes. Check the connection and try again.'
-    : warmState !== 'ready' ? `Getting ARC ready… ${Math.round(ratio * 100)}%` : null;
+    : warmState !== 'ready' ? (downloaded ? 'Setting up ARC on this phone…' : `Getting ARC ready… ${Math.round(ratio * 100)}%`) : null;
   return (
     <Page label="Making your mixes">
       <Style />
