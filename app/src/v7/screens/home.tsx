@@ -286,7 +286,7 @@ function AnswerBlock({ q, revealed, done }: { q: Question; revealed?: number; do
           const m = mixOf(k), on = shownKind(k) && !!m?.keys.length;
           const body = <><Glyph kind={k} size={14} /><span><b className="tabular-nums">{shownKind(k) ? c[k] : '–'}</b> {PLAIN[k]}</span></>;
           return on
-            ? <button key={k} type="button" onClick={() => push(`mix/${q.arc.id}/${m!.id}`)} aria-label={`${c[k]} talks ${PLAIN[k]}`} className="t-body-small flex min-h-[44px] items-center gap-[6px] text-left">{body}</button>
+            ? <button key={k} type="button" onClick={() => push(`mix/${q.arc.id}/${m!.id}`)} className="t-body-small flex min-h-[44px] items-center gap-[6px] text-left">{body}</button>
             : <span key={k} className={cx('t-body-small flex min-h-[44px] items-center gap-[6px]', !shownKind(k) && 'opacity-40')}>{body}</span>;
         })}
       </div>
@@ -429,7 +429,7 @@ function Week({ q, p, now, v, over }: { q: Question; p: Programme; now: number; 
         {DAYS.map((d, i) => {
           const l = per[i], n = open(l), on = d === day;
           return (
-            <button key={d} type="button" aria-pressed={on} aria-label={`${longDay(d)}: ${plural(l.length, 'talk')}${n ? `, ${plural(n, 'overlap')}` : ''}`} onClick={() => setDay(d)}
+            <button key={d} type="button" aria-pressed={on} onClick={() => setDay(d)}
               className={cx('flex min-h-[44px] flex-col items-center gap-[3px] rounded-[14px] border px-[2px] pt-[8px] pb-[9px]', on ? 'border-v7-ink bg-v7-ink text-v7-app' : 'border-v7-line bg-v7-card text-v7-ink')}>
               <span className={cx('text-[12px] font-bold', on ? 'opacity-80' : 'text-v7-muted')}>{shortDay(d)}</span>
               <span className="text-[20px] leading-none font-bold">{dateNum(d)}</span>
@@ -437,6 +437,7 @@ function Week({ q, p, now, v, over }: { q: Question; p: Programme; now: number; 
                 {l.slice(0, 6).map(t => { const k = kindOf(t.key); return <i key={t.key} className="size-[6px] rounded-full" style={{ background: k ? KIND[k].color : on ? 'var(--v7-app)' : 'var(--v7-muted)' }} />; })}
               </span>
               <span aria-hidden="true" className={cx('min-h-[12px] text-[12px] leading-[12px] font-extrabold', on ? '' : 'text-v7-depends')}>{n ? `⚠ ${n}` : ''}</span>
+              <span className="sr-only">{`, ${longDay(d)}, ${plural(l.length, 'talk')}${n ? `, ${plural(n, 'overlap')}` : ''}`}</span>
             </button>
           );
         })}

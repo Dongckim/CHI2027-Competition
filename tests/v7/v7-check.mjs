@@ -34,12 +34,13 @@ const send = (method, params = {}) => new Promise(r => { const i = ++id; pending
 const ev = async expr => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); return !r.result || r.result.exceptionDetails ? undefined : r.result.result?.value; };
 const waitFor = async (expr, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await ev(expr).catch(() => false)) return Date.now() - t; await sleep(120); } return null; };
 const out = {}, fails = [];
-const check = (name, ok, detail) => { out[name] = { ok: !!ok, ...detail }; if (!ok) fails.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? '  ' + JSON.stringify(detail).slice(0, 200) : ''}`); };
+const check = (name, ok, detail) => { out[name] = { ok: !!ok, ...detail }; if (!ok) fails.push(name); console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? '  ' + JSON.stringify(detail).slice(0, 200) : ''}`);
+  if (!ok && !detail) ev(`location.hash + ' | ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 160)`).then(w => console.log(`     at ${w}`)); };
 const text = () => ev('document.body.innerText');
-const has = s => waitFor(`document.body.innerText.includes(${JSON.stringify(s)})`);
+const has = async (s, ms) => (await waitFor(`document.body.innerText.toLowerCase().includes(${JSON.stringify(s.toLowerCase())})`, ms)) != null; // eyebrows are uppercased by CSS
 // press a button or link by its visible text (or aria-label), the first one that matches
 const press = label => ev(`(() => { const L = ${JSON.stringify(label)}; const els = [...document.querySelectorAll('button, a, [role=tab], [role=checkbox]')];
-  const b = els.find(b => b.innerText.trim() === L || b.getAttribute('aria-label') === L) ?? els.find(b => b.innerText.trim().startsWith(L));
+  const b = els.find(b => b.innerText.trim() === L || b.getAttribute('aria-label') === L) ?? els.find(b => b.innerText.trim().startsWith(L) || (b.getAttribute('aria-label') ?? '').startsWith(L));
   if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true; })()`);
 const type = (selector, value) => ev(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; el.focus();
   const set = Object.getOwnPropertyDescriptor(el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value').set;
@@ -53,8 +54,11 @@ const layout = async name => {
     const small = [], tiny = [];
     for (const el of document.querySelectorAll('.v7 button, .v7 a, .v7 [role=checkbox], .v7 input, .v7 textarea')) {
       const b = el.getBoundingClientRect(); if (!b.width || !b.height || getComputedStyle(el).visibility === 'hidden') continue;
-      const hit = Math.max(b.height, parseFloat(getComputedStyle(el, '::before').height) || 0);
-      if (hit < 44 && b.width < 44 && !el.closest('[aria-hidden=true]')) small.push((el.innerText || el.getAttribute('aria-label') || el.tagName).trim().slice(0, 30));
+      // a ::before laid over the control with negative insets widens what a finger can press (Figma's shape stays)
+      const bs = getComputedStyle(el, '::before'), pad = bs.content !== 'none' && bs.position === 'absolute';
+      const px = v => (pad ? -Math.min(0, parseFloat(v) || 0) : 0);
+      const hitH = b.height + px(bs.top) + px(bs.bottom), hitW = b.width + px(bs.left) + px(bs.right);
+      if ((hitH < 44 || hitW < 44) && !el.closest('[aria-hidden=true]')) small.push((el.innerText || el.getAttribute('aria-label') || el.tagName).trim().slice(0, 30) + ' ' + Math.round(hitW) + '×' + Math.round(hitH));
     }
     for (const el of document.querySelectorAll('.v7 *')) {
       if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
@@ -87,7 +91,7 @@ try {
   await press('Next'); check('09 when', await has('When are you at CHI?'));
   await layout('09');
   await press('Make my mixes');
-  check('10 building', await has('Making your mixes'));
+  check('10 building (or already past it)', await waitFor(`/making your mixes|your neighbourhood/i.test(document.body.innerText)`) != null);
   check('11 neighbourhood', await waitFor(`document.body.innerText.includes('Your neighbourhood') || /neighbourhood/i.test(document.body.innerText)`, 60000) != null);
   await layout('11');
   await press('See my mixes');
@@ -126,12 +130,10 @@ try {
   // 17 share → 18 QR, then the link opens 20 → 21
   await press('Share'); check('17 share sheet', await has('The link shows your question and talks'));
   await layout('17');
-  await press('Show QR'); check('18 QR', await has('Scan to open'));
+  const link = await ev(`document.querySelector('[data-share-url]')?.getAttribute('data-share-url') ?? null`);
+  check('17 share link is a /s/ link', /\/s\/[A-Za-z0-9_.-]+$/.test(link ?? ''), { link: link?.slice(0, 60) });
+  await press('Show QR'); check('18 QR', await has('Scan to open') && await waitFor(`!!document.querySelector('[role=dialog] svg, [role=dialog] canvas, [role=dialog] img')`) != null);
   await press('Close');
-  const arcId = await ev(`JSON.parse(localStorage.getItem('arc.device')).v7.current`);
-  const payload = await ev(`import('/src/arc/link.js').then(() => null).catch(() => null)`); // (built app: payload comes from the share sheet's link)
-  const link = await ev(`(() => { const a = [...document.querySelectorAll('[data-share-url]')][0]; return a?.getAttribute('data-share-url') ?? null; })()`);
-  check('17 share link present', !!link, { link: link?.slice(0, 60), arcId, payload });
   if (link) {
     const hash = '#/v7/r/' + link.split('/s/')[1];
     await send('Page.navigate', { url: `${BASE}${hash}` });

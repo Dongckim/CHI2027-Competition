@@ -11,11 +11,15 @@ import { MiniPlayer, TabBar, TalkRow, type TabId } from './ui';
 import { useV7, setWild, toggleSaved } from './state';
 import { useProgramme, type Programme, type Talk } from './programme';
 import { mixesOf, modeOf, type Mix } from './mixes';
-import { push } from './nav';
+import { push, useV7Route } from './nav';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
 // ── Page ──
+// Screens opened from a tab keep the tab bar and the mini player under them (prototype inApp); the tab they came from stays lit.
+// Find each other and live translation are full-screen moments, so they have none.
+const IN_APP = /^(q|mix|r)\/|^talk\/[^/]+(\/ask)?$/;
+let lastTab: TabId = 'home';
 /** A screen. Children marked `rise` come in one after another (prototype .rise, 45 ms apart; still with reduced motion). */
 export function Page({ children, className, label, tabs, bg }: { children: ReactNode; className?: string; label: string; tabs?: TabId; bg?: string }) {
   const ref = useRef<HTMLElement>(null);
@@ -25,8 +29,11 @@ export function Page({ children, className, label, tabs, bg }: { children: React
       {children}
     </main>
   );
-  if (!tabs) return <div className="flex min-h-dvh flex-col">{main}</div>;
-  return <div className="flex min-h-dvh flex-col">{main}<TabChrome active={tabs} /></div>;
+  const route = useV7Route(), head = route.split('/')[0];
+  if (tabs) lastTab = tabs;
+  const inApp = tabs ?? (IN_APP.test(route) || head === 'present' ? lastTab : null);
+  if (!inApp) return <div className="flex min-h-dvh flex-col">{main}</div>;
+  return <div className="flex min-h-dvh flex-col">{main}<TabChrome active={inApp} /></div>;
 }
 
 export const Eyebrow = ({ children, className, style }: { children: ReactNode; className?: string; style?: React.CSSProperties }) =>
@@ -102,7 +109,7 @@ export function Toaster() {
       {t && (
         <div key={t.id} role="status" className="v7-toast pointer-events-auto t-body-small flex items-center gap-[10px] rounded-[12px] bg-v7-ink px-[14px] text-v7-app shadow-[0_12px_34px_rgba(20,25,40,.14)]">
           <span className="min-w-0 flex-1 py-[11px]">{t.text}</span>
-          {t.undo && <button type="button" className="t-label-small min-h-[44px] shrink-0 underline" onClick={() => { t.undo!(); toastNow = null; emitToast(); }}>Undo</button>}
+          {t.undo && <button type="button" className="t-label-small min-h-[44px] min-w-[44px] shrink-0 underline" onClick={() => { t.undo!(); toastNow = null; emitToast(); }}>Undo</button>}
         </div>
       )}
     </div>

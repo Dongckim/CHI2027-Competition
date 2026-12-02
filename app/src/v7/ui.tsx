@@ -83,7 +83,7 @@ export function TextLink({ onClick, children, arrow = true }: { onClick: () => v
 // Chip (Body/Small) and Segment (Label/Semibold) look alike; Segment is one choice of a few, Chip toggles.
 export function Chip({ selected, children, ...p }: Btn & { selected: boolean }) {
   return (
-    <button type="button" aria-pressed={selected} {...p} className={cx('t-body-small relative inline-flex min-h-[35px] items-center rounded-full border px-[12px] py-[7px] before:absolute before:-inset-y-[5px] before:inset-x-0 before:content-[""]',
+    <button type="button" aria-pressed={selected} {...p} className={cx('t-body-small relative inline-flex min-h-[35px] min-w-[44px] items-center justify-center rounded-full border px-[12px] py-[7px] before:absolute before:-inset-y-[5px] before:inset-x-0 before:content-[""]',
       selected ? 'border-v7-ink bg-v7-ink text-v7-app' : 'border-v7-line bg-v7-card text-v7-ink')}>{children}</button>
   );
 }
@@ -130,7 +130,7 @@ export function Toast({ children, action, onAction }: { children: ReactNode; act
   return (
     <div role="status" className="t-body-small flex w-full items-center gap-[10px] rounded-[12px] bg-v7-ink px-[14px] py-[2px] text-v7-app shadow-[0_12px_17px_rgba(20,25,40,0.14)]">
       <p className="min-w-0 flex-1 py-[9px]">{children}</p>
-      {action && <button type="button" onClick={onAction} className="t-label-small min-h-[44px] shrink-0 underline">{action}</button>}
+      {action && <button type="button" onClick={onAction} className="t-label-small min-h-[44px] min-w-[44px] shrink-0 underline">{action}</button>}
     </div>
   );
 }
@@ -163,7 +163,7 @@ export function Avatars({ initials, onCover = true }: { initials: string[]; onCo
     <span aria-hidden="true" className="flex">
       {initials.slice(0, 3).map((t, i) => (
         <span key={i} className={cx('-mr-[5px] inline-flex size-[24px] items-center justify-center rounded-full border-[1.5px] text-[12px] leading-none font-extrabold last:mr-0',
-          onCover ? 'border-[var(--v7-white-55)] bg-[var(--v7-white-28)] text-white' : 'border-v7-card bg-v7-line text-v7-ink')}>{t}</span>
+          onCover ? 'border-[var(--v7-white-55)] bg-[rgba(0,0,0,0.28)] text-white' : 'border-v7-card bg-v7-line text-v7-ink')}>{t}</span>
       ))}
     </span>
   );
@@ -257,11 +257,11 @@ export function MiniPlayer({ live, line, title, onOpen, action, onAction }: { li
   return (
     <div className="px-[8px] pb-[8px]">
       <div className={cx('v7-mini flex items-center gap-[10px] rounded-[12px] px-[10px] py-[3px]', live ? 'bg-v7-live text-white' : 'bg-v7-ink text-v7-app')}>
-        <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col gap-px py-[6px] text-left leading-[1.2]">
+        <button type="button" onClick={onOpen} className="flex min-h-[44px] min-w-0 flex-1 flex-col justify-center gap-px py-[6px] text-left leading-[1.2]">
           <span className="flex items-center gap-[6px] text-[12px]">{live && <span aria-hidden="true" className="v7-pulse size-[6px] rounded-full bg-white" />}{line}</span>
           <span className="t-label-semibold truncate">{title}</span>
         </button>
-        <button type="button" onClick={onAction} className="relative shrink-0 rounded-full border border-current px-[10px] py-[5px] text-[12px] leading-[1.2] before:absolute before:-inset-[8px] before:content-['']">{action}</button>
+        <button type="button" onClick={onAction} className="relative shrink-0 rounded-full border border-current px-[10px] py-[5px] text-[12px] leading-[1.2] before:absolute before:-inset-x-[8px] before:-inset-y-[10px] before:content-['']">{action}</button>
       </div>
     </div>
   );
