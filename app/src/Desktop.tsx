@@ -6,6 +6,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { qrPath } from './screens/arc/Share';
 
+// v7 (the default) is light: the drawn status bar and home indicator are ink; the earlier screens (?ui=v6) were dark
+const LEGACY = (() => { try { return new URLSearchParams(location.search).get('ui') === 'v6' || sessionStorage.getItem('arc.ui') === 'v6'; } catch { return false; } })();
+const INK = LEGACY ? 'text-white' : 'text-[#14161b]', INK_BG = LEGACY ? 'bg-white' : 'bg-[#14161b]';
+
 const W = 390, H = 844, GAP = 48, SIDE = 300;
 
 /** The address a phone should open: a received Arc's short share link, else this page as it is. */
@@ -48,21 +52,21 @@ export function Desktop() {
           <iframe ref={frame} src={location.pathname + location.search + location.hash} title="ARC on a phone" allow="microphone; clipboard-write" className="block border-0" style={{ width: W, height: H }} />
           {/* user 11/28 「아이폰 노치랑 하단 메뉴 영역까지」: the status bar with the Dynamic Island (54 high) and the home indicator
               (34) drawn over the frame; the app inside leaves exactly that room (:root[data-framed] in tokens.css) */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 flex h-[54px] items-center justify-between px-[34px] pt-[3px] text-[17px] font-semibold text-white">
+          <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 flex h-[54px] items-center justify-between px-[34px] pt-[3px] text-[17px] font-semibold ${INK}`}>
             <span className="w-[54px] text-center">{clock}</span>
             <span className="absolute top-[11px] left-1/2 h-[37px] w-[126px] -translate-x-1/2 rounded-full bg-black" />
-            <svg width="78" height="13" viewBox="0 0 78 13" fill="#fff">
+            <svg width="78" height="13" viewBox="0 0 78 13" fill="currentColor">
               <rect x="0" y="8" width="3.2" height="4.5" rx="1" /><rect x="5" y="5.5" width="3.2" height="7" rx="1" /><rect x="10" y="3" width="3.2" height="9.5" rx="1" /><rect x="15" y="0.5" width="3.2" height="12" rx="1" />
               <path d="M30.5 3.2a9.6 9.6 0 0 1 12.9 0l-1.3 1.4a7.7 7.7 0 0 0-10.3 0zM33 6a5.9 5.9 0 0 1 7.9 0l-1.3 1.4a4 4 0 0 0-5.3 0zM35.5 8.8a2.2 2.2 0 0 1 2.9 0L37 10.3z" />
-              <rect x="51.5" y="0.5" width="23" height="12" rx="3.6" fill="none" stroke="#fff" strokeOpacity=".4" /><rect x="53.5" y="2.5" width="16" height="8" rx="2" /><path d="M76 4.5v4a2 2 0 0 0 0-4z" fillOpacity=".4" />
+              <rect x="51.5" y="0.5" width="23" height="12" rx="3.6" fill="none" stroke="currentColor" strokeOpacity=".4" /><rect x="53.5" y="2.5" width="16" height="8" rx="2" /><path d="M76 4.5v4a2 2 0 0 0 0-4z" fillOpacity=".4" />
             </svg>
           </div>
-          <span aria-hidden="true" className="pointer-events-none absolute bottom-[8px] left-1/2 h-[5px] w-[134px] -translate-x-1/2 rounded-full bg-white" />
+          <span aria-hidden="true" className={`pointer-events-none absolute bottom-[8px] left-1/2 h-[5px] w-[134px] -translate-x-1/2 rounded-full ${INK_BG}`} />
         </div>
       </div>
       {side && (
         <aside className="flex flex-col gap-5" style={{ width: SIDE }}>
-          <p className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">ARC finds CHI talks that support, challenge or reframe your question.</p>
+          <p className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">ARC finds CHI talks that agree with your question, show where it depends, or look at it from a new angle.</p>
           <p className="text-[15px] leading-[22px] text-arc-text-2">It is made for your phone at the conference. This is the same app, framed.</p>
           <div className="flex items-center gap-4">
             <svg role="img" aria-label="QR code: open this page on your phone" viewBox={`-2 -2 ${qr.size + 4} ${qr.size + 4}`} width={132} height={132} className="shrink-0 rounded-xl bg-white" shapeRendering="crispEdges">

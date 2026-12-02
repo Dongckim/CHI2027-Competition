@@ -1,6 +1,6 @@
 // npm run qa:auto — every headless check in one command (build first). A check passes when each failure it prints is in
 // tests/qa/known-failures.json; anything else fails qa:auto with the screen and value the check printed.
-//   npm run qa:auto [-- --no-build] [--only two-tabs,perf] [--deploy https://…]   (deploy: preview-check --public --expect-upstash)
+//   npm run qa:auto [-- --no-build] [--only two-tabs,perf] [--deploy https://…] [--legacy]   (deploy: preview-check --public --expect-upstash)
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,25 +12,28 @@ const arg = k => (args.includes(k) ? args[args.indexOf(k) + 1] : null);
 const only = arg('--only')?.split(',');
 const deploy = arg('--deploy');
 const profilesNow = () => { try { return readdirSync(tmpdir()).filter(d => d.startsWith('arc-')); } catch { return []; } };
-const CHECKS = [
+// v7 is the app (docs/decisions/008): these are its checks. The earlier screens' checks (they walk 01–25 of the A-stage UI,
+// which now opens only with ?ui=v6) run with --legacy; they were not ported and fail on v7 (docs/stages/B1-v7.md ②).
+const V7 = [
+  ['v7', 'tests/v7/v7-check.mjs'], // 01 → 37 in Chrome: every main flow, sideways scroll, 44 px, 12 px, axe serious 0
+  ['v7-motion', 'tests/v7/v7-check.mjs', '--motion'], // the same with motion on: transitions and reveals must not break a step
+  ['v7-webkit', 'tests/v7/v7-webkit.mjs'], // the same flow by touch in WebKit (iPhone 14), 390/375/360 wide
+  ['v7-webkit-motion', 'tests/v7/v7-webkit.mjs', '--motion'],
   ['two-tabs', 'tests/qa/two-tabs-check.mjs'],
   ['perf', 'tests/qa/perf-check.mjs'],
   ['requests', 'tests/qa/requests-check.mjs'],
-  ['link', 'tests/qa/link-check.mjs'],
-  ['press', 'tests/qa/press-check.mjs'],
-  ['orb', 'tests/qa/orb-check.mjs'],
-  ['webkit', 'tests/qa/webkit-check.mjs'], // Playwright WebKit (npx playwright install webkit once)
-  ['height', 'tests/qa/height-check.mjs'], // short screens do not scroll (safe area 54/34)
+  ['link', 'tests/qa/link-check.mjs'], // share link round trip on v7 20
   ['desktop', 'tests/qa/desktop-check.mjs'], // user 11/28: the phone frame at 1440×900 and 1280×720
-  ['cards', 'tests/qa/cards-check.mjs'], // 16 card paging: dots, arrow keys, WebKit touch swipe, desktop drag
-  ['flow', 'tests/qa/flow-check.mjs'], // every prototype link lands where it should; motion ends where the still screen is
-  ['yours', 'tests/qa/yours-check.mjs'], // 19b Make it yours (keep, add, save) and 20b After CHI (numbers, .txt / .bib)
-  ['swap', 'tests/qa/swap-check.mjs'], // 12b hold a stop · swap (pointer, Undo, keyboard) and 07b make it a question
-  ['a11y', 'tests/arc/a11y-check.mjs'],
-  ['create', 'tests/arc/create-check.mjs'],
-  ['arc', 'tests/arc/arc-check.mjs'],
-  ['share', 'tests/arc/share-check.mjs'],
-  ['offline', 'tests/arc/offline-check.mjs'],
+  ['offline', 'tests/arc/offline-check.mjs'], // v7 01 → 13 → 16 with the server off
+];
+const LEGACY = [
+  ['press', 'tests/qa/press-check.mjs'], ['orb', 'tests/qa/orb-check.mjs'], ['webkit', 'tests/qa/webkit-check.mjs'],
+  ['height', 'tests/qa/height-check.mjs'], ['cards', 'tests/qa/cards-check.mjs'], ['flow', 'tests/qa/flow-check.mjs'],
+  ['yours', 'tests/qa/yours-check.mjs'], ['swap', 'tests/qa/swap-check.mjs'], ['a11y', 'tests/arc/a11y-check.mjs'],
+  ['create', 'tests/arc/create-check.mjs'], ['arc', 'tests/arc/arc-check.mjs'], ['share', 'tests/arc/share-check.mjs'],
+];
+const CHECKS = [
+  ...(args.includes('--legacy') ? LEGACY : V7),
   ...(deploy ? [['deploy', 'tests/arc/preview-check.mjs', deploy, '--public', '--expect-upstash']] : []),
 ].filter(([n]) => !only || only.includes(n));
 const known = JSON.parse(readFileSync(new URL('known-failures.json', import.meta.url), 'utf8')).known;

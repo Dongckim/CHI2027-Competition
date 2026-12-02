@@ -16,9 +16,16 @@ try {
     await p.goto(`${server.base}#/start/1`);
     await p.evaluate(`localStorage.setItem('arc.device', ${JSON.stringify(device(true))}); true`);
     await p.evaluate(seedArcs([ARC]));
-    await p.goto(`${server.base}#/arc/${ARC.id}`);
+    // a first visit: the root address shows v7's 01 inside the frame
+    const first = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'reduce' });
+    const fp = await first.newPage();
+    await fp.goto(server.base);
+    const welcome = await fp.frameLocator('iframe[title="ARC on a phone"]').getByText('Bring one question').first().waitFor({ timeout: 20000 }).then(() => true, () => false);
+    R.check(`${w}×${h}: a first visit shows 01 in the frame`, welcome, {});
+    await first.close();
+    await p.goto(`${server.base}#/v7/home`);
     const f = p.frameLocator('iframe[title="ARC on a phone"]');
-    await f.locator('[data-arc-map]').waitFor({ timeout: 20000 });
+    await f.getByText('Made for your question').waitFor({ timeout: 20000 });
     await sleep(800);
     const out = await p.evaluate(() => {
       const r = document.querySelector('[data-phone-frame]').getBoundingClientRect();
@@ -33,8 +40,8 @@ try {
     R.check(`${w}×${h}: the app in a 390×844 frame inside the window, nothing outside it, a QR beside it`,
       out.inside && !out.pageScroll && out.frameW === 390 && out.frameH === 844 && !out.frameScroll && out.wide.length === 0 && out.qr, out);
     // the address follows the frame: open the list inside, the page's hash says so
-    await f.locator('a[href$="/list"]').first().click();
-    const followed = await p.waitForFunction(id => location.hash === `#/arc/${id}/list`, ARC.id, { timeout: 5000 }).then(() => true, () => false);
+    await f.getByRole('button', { name: 'All talks' }).first().click();
+    const followed = await p.waitForFunction(id => location.hash === `#/v7/q/${id}`, ARC.id, { timeout: 5000 }).then(() => true, () => false);
     R.check(`${w}×${h}: the address follows the frame`, followed, { hash: await p.evaluate(() => location.hash) });
     await ctx.close();
   }

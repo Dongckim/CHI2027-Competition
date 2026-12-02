@@ -1,0 +1,268 @@
+// ARC v7 parts (Figma "ARC v7 · Components" 1119:446). Screens compose these; none of them reads data or the engine.
+// Sizes follow Figma; where Figma is under the 44 px touch rule only the pressable area grows (shape unchanged).
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { back } from './nav';
+import agreeSvg from './icons/glyph-agree.svg?raw';
+import dependsSvg from './icons/glyph-depends.svg?raw';
+import angleSvg from './icons/glyph-angle.svg?raw';
+import wildSvg from './icons/glyph-wild.svg?raw';
+import themeSvg from './icons/glyph-theme.svg?raw';
+import heartSvg from './icons/heart.svg?raw';
+import heartFilledSvg from './icons/heart-filled.svg?raw';
+import moreSvg from './icons/more.svg?raw';
+import shareSvg from './icons/share.svg?raw';
+import tabHomeSvg from './icons/tab-home.svg?raw';
+import tabSearchSvg from './icons/tab-search.svg?raw';
+import tabMyChiSvg from './icons/tab-mychi.svg?raw';
+
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
+
+// The icons are Figma's own SVGs with their colour set to currentColor, so one file serves the coloured and white tones.
+function Svg({ svg, size, className }: { svg: string; size: number; className?: string }) {
+  const sized = svg.replace(/width="\d+" height="\d+"/, `width="${size}" height="${size}"`);
+  return <span aria-hidden="true" className={cx('v7-icon inline-flex shrink-0', className)} dangerouslySetInnerHTML={{ __html: sized }} />;
+}
+
+// ── Kinds: the four mixes and a theme. Colour + glyph + name always together (never colour alone) ──
+export type Kind = 'agree' | 'depends' | 'angle' | 'wild' | 'theme';
+export const KIND: Record<Kind, { name: string; svg: string; color: string; sub: string }> = {
+  agree: { name: 'Agrees', svg: agreeSvg, color: 'var(--v7-agree)', sub: 'Results that support your question' },
+  depends: { name: 'It depends', svg: dependsSvg, color: 'var(--v7-depends)', sub: 'Results that hold only sometimes' },
+  angle: { name: 'New angle', svg: angleSvg, color: 'var(--v7-angle)', sub: 'Different people, measures or settings' },
+  wild: { name: 'Wildcard', svg: wildSvg, color: 'var(--v7-wild)', sub: 'Outside your question, worth a look' },
+  theme: { name: 'Theme', svg: themeSvg, color: 'var(--v7-accent)', sub: '' }, // tag and glyph blue (Figma 1119:632); the tile cover is slate
+};
+const THEME_COVER = ['var(--v7-theme-1)', 'var(--v7-theme-2)', 'var(--v7-theme-3)'];
+
+export function Glyph({ kind, tone = 'color', size = 24 }: { kind: Kind; tone?: 'color' | 'white'; size?: number }) {
+  return <span className="inline-flex" style={{ color: tone === 'white' ? '#fff' : KIND[kind].color }}><Svg svg={KIND[kind].svg} size={size} /></span>;
+}
+
+export function Tag({ kind }: { kind: Kind }) {
+  return (
+    <span className="t-label-tag inline-flex items-center gap-[5px]" style={{ color: KIND[kind].color }}>
+      <Glyph kind={kind} size={12} />{KIND[kind].name}
+    </span>
+  );
+}
+
+// ── Actions ──
+type Btn = ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode };
+
+export function PrimaryButton({ size = 'large', className, ...p }: Btn & { size?: 'large' | 'small' }) {
+  return (
+    <button type="button" {...p} className={cx('inline-flex items-center justify-center gap-[6px] rounded-full bg-v7-accent text-v7-on-accent disabled:opacity-45',
+      size === 'large' ? 't-label-button min-h-[46px] w-full p-[14px]' : 't-label-action min-h-[44px] px-[18px] py-[11px]', className)} />
+  );
+}
+
+export function SecondaryButton({ className, ...p }: Btn) {
+  return <button type="button" {...p} className={cx('t-label-button inline-flex min-h-[46px] w-full items-center justify-center rounded-full border border-v7-line bg-v7-card p-[14px] text-v7-ink', className)} />;
+}
+
+export function GhostButton({ className, ...p }: Btn) {
+  return <button type="button" {...p} className={cx('t-label-small inline-flex min-h-[44px] items-center justify-center rounded-full border border-v7-line bg-v7-card px-[14px] py-[10px] text-v7-ink', className)} />;
+}
+
+export function PillButton({ className, ...p }: Btn) {
+  return <button type="button" {...p} className={cx('t-label-semibold inline-flex min-h-[44px] items-center justify-center rounded-full px-[16px] py-[10px] text-v7-muted', className)} />;
+}
+
+export function Back({ onClick, label = 'Back' }: { onClick?: () => void; label?: string }) {
+  return (
+    <button type="button" onClick={onClick ?? (() => back())} className="t-label-semibold -ml-[10px] inline-flex min-h-[44px] items-center px-[10px] text-v7-accent">
+      ‹ {label}
+    </button>
+  );
+}
+
+export function TextLink({ onClick, children, arrow = true }: { onClick: () => void; children: ReactNode; arrow?: boolean }) {
+  return <button type="button" onClick={onClick} className="t-label-semibold inline-flex min-h-[44px] items-center text-left text-v7-accent">{children}{arrow && ' ›'}</button>;
+}
+
+// Chip (Body/Small) and Segment (Label/Semibold) look alike; Segment is one choice of a few, Chip toggles.
+export function Chip({ selected, children, ...p }: Btn & { selected: boolean }) {
+  return (
+    <button type="button" aria-pressed={selected} {...p} className={cx('t-body-small relative inline-flex min-h-[35px] min-w-[44px] items-center justify-center rounded-full border px-[12px] py-[7px] before:absolute before:-inset-y-[5px] before:inset-x-0 before:content-[""]',
+      selected ? 'border-v7-ink bg-v7-ink text-v7-app' : 'border-v7-line bg-v7-card text-v7-ink')}>{children}</button>
+  );
+}
+
+export function Segments<T extends string>({ options, value, onChange, label }: { options: { id: T; name: string }[]; value: T; onChange: (v: T) => void; label: string }) {
+  return (
+    <div role="tablist" aria-label={label} className="flex gap-[6px]">
+      {options.map(o => (
+        <button key={o.id} type="button" role="tab" aria-selected={o.id === value} onClick={() => onChange(o.id)}
+          className={cx('t-label-semibold relative inline-flex min-h-[32px] items-center rounded-full border px-[13px] py-[7px] before:absolute before:-inset-y-[6px] before:inset-x-0 before:content-[""]',
+            o.id === value ? 'border-v7-ink bg-v7-ink text-v7-app' : 'border-v7-line bg-v7-card text-v7-ink')}>{o.name}</button>
+      ))}
+    </div>
+  );
+}
+
+const ICON = { heart: heartSvg, 'heart-filled': heartFilledSvg, more: moreSvg, share: shareSvg };
+export function IconButton({ icon, label, className, ...p }: Omit<Btn, 'children'> & { icon: keyof typeof ICON; label: string }) {
+  return (
+    <button type="button" aria-label={label} {...p} className={cx('inline-flex size-[44px] shrink-0 items-center justify-center rounded-[8px]', icon === 'heart-filled' ? 'text-v7-accent' : 'text-v7-ink', className)}>
+      <Svg svg={ICON[icon]} size={20} />
+    </button>
+  );
+}
+
+export function SaveButton({ saved, onToggle, title }: { saved: boolean; onToggle: () => void; title: string }) {
+  return <IconButton icon={saved ? 'heart-filled' : 'heart'} label={saved ? `Saved: ${title}` : `Save ${title}`} aria-pressed={saved} onClick={onToggle} />;
+}
+
+export function Checkbox({ checked }: { checked: boolean }) {
+  return (
+    <span aria-hidden="true" className={cx('inline-flex size-[20px] shrink-0 items-center justify-center rounded-[5px] border-[1.5px]', checked ? 'border-v7-accent bg-v7-accent text-white' : 'border-v7-muted bg-v7-card')}>
+      {checked && <Glyph kind="agree" tone="white" size={14} />}
+    </span>
+  );
+}
+
+// ── Content ──
+export function LiveBadge() {
+  return <span className="t-micro inline-flex items-center gap-[4px] rounded-full bg-v7-live px-[7px] py-[2px] text-white"><span className="size-[6px] rounded-full bg-white" />Live</span>;
+}
+
+export function Toast({ children, action, onAction }: { children: ReactNode; action?: string; onAction?: () => void }) {
+  return (
+    <div role="status" className="t-body-small flex w-full items-center gap-[10px] rounded-[12px] bg-v7-ink px-[14px] py-[2px] text-v7-app shadow-[0_12px_17px_rgba(20,25,40,0.14)]">
+      <p className="min-w-0 flex-1 py-[9px]">{children}</p>
+      {action && <button type="button" onClick={onAction} className="t-label-small min-h-[44px] min-w-[44px] shrink-0 underline">{action}</button>}
+    </div>
+  );
+}
+
+// Input: Single (48 px) or Multi (88 px). Body/Input 16 px so iOS does not zoom.
+export function Field({ label, multi, value, onChange, placeholder, onEnter, autoFocus }: {
+  label: string; multi?: boolean; value: string; onChange: (v: string) => void; placeholder?: string; onEnter?: () => void; autoFocus?: boolean;
+}) {
+  const cls = 't-body-input w-full rounded-[14px] border border-v7-line bg-v7-card px-[14px] py-[12px] text-v7-ink placeholder:text-v7-muted focus:border-v7-accent focus:outline-none';
+  return multi
+    ? <textarea aria-label={label} value={value} placeholder={placeholder} autoFocus={autoFocus} rows={3} onChange={e => onChange(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && onEnter) { e.preventDefault(); onEnter(); } }} className={cx(cls, 'min-h-[88px] resize-none')} />
+    : <input aria-label={label} value={value} placeholder={placeholder} autoFocus={autoFocus} onChange={e => onChange(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter' && onEnter) onEnter(); }} className={cx(cls, 'h-[48px]')} />;
+}
+
+// ── Lists ──
+export function Option({ title, sub, selected, onClick }: { title: string; sub?: string; selected?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" aria-pressed={selected} onClick={onClick}
+      className={cx('flex w-full flex-col gap-[4px] rounded-[12px] bg-v7-card px-[14px] py-[12px] text-left', selected ? 'border-2 border-v7-accent' : 'border border-v7-line')}>
+      <span className="t-body text-v7-ink">{title}</span>
+      {sub && <span className="t-fine text-v7-muted">{sub}</span>}
+    </button>
+  );
+}
+
+export function Avatars({ initials, onCover = true }: { initials: string[]; onCover?: boolean }) {
+  return (
+    <span aria-hidden="true" className="flex">
+      {initials.slice(0, 3).map((t, i) => (
+        <span key={i} className={cx('-mr-[5px] inline-flex size-[24px] items-center justify-center rounded-full border-[1.5px] text-[12px] leading-none font-extrabold last:mr-0',
+          onCover ? 'border-[var(--v7-white-55)] bg-[rgba(0,0,0,0.28)] text-white' : 'border-v7-card bg-v7-line text-v7-ink')}>{t}</span>
+      ))}
+    </span>
+  );
+}
+
+// Mix tile (172 × 196 at 390 wide): coloured cover, glyph, kind, title, line, avatars and when. Pending = grey placeholder.
+// Opening it names this tile `mix-cover` for the View Transition, so it grows into the mix's cover (15).
+export function MixTile({ kind, title, sub, initials, when, onOpen, themeIndex = 0, className }: {
+  kind: Kind; title: string; sub?: string; initials: string[]; when: string; onOpen: () => void; themeIndex?: number; className?: string;
+}) {
+  const cover = kind === 'theme' ? THEME_COVER[themeIndex % 3] : KIND[kind].color;
+  return (
+    <button type="button" onClick={e => { (e.currentTarget as HTMLElement).style.viewTransitionName = 'mix-cover'; onOpen(); }}
+      className={cx('flex min-h-[196px] flex-col justify-between rounded-[16px] p-[12px] text-left text-white', className)} style={{ background: cover }}>
+      <span className="flex flex-col gap-[4px]">
+        <span className="mb-[4px] inline-flex size-[34px] items-center justify-center rounded-[10px] bg-[var(--v7-white-18)]"><Glyph kind={kind} tone="white" size={20} /></span>
+        <span className="t-micro">{KIND[kind].name}</span>
+        <span className="t-title-tile">{title}</span>
+        {(sub ?? KIND[kind].sub) && <span className="t-fine">{sub ?? KIND[kind].sub}</span>}
+      </span>
+      <span className="mt-[8px] flex items-center gap-[6px]">
+        <Avatars initials={initials} />
+        <span className="t-label-meta min-w-0 flex-1">{when}</span>
+      </span>
+    </button>
+  );
+}
+
+export function PendingTile() {
+  return <div aria-hidden="true" className="min-h-[196px] rounded-[16px] bg-v7-line" />;
+}
+
+// Talk row: tag, title (Title/Row), when · room · walk, one line why. Trailing: save, save + more, or a checkbox (21 Pick).
+export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, onMore, checked, onCheck, live }: {
+  kind?: Kind; title: string; meta: string; why?: string; onOpen?: () => void; live?: boolean;
+  saved?: boolean; onSave?: () => void; onMore?: () => void; checked?: boolean; onCheck?: () => void;
+}) {
+  const body = (
+    <>
+      {(kind || live) && <span className="flex items-center gap-[6px]">{live && <LiveBadge />}{kind && <Tag kind={kind} />}</span>}
+      <span className="t-title-row text-v7-ink">{title}</span>
+      <span className="t-fine text-v7-muted">{meta}</span>
+      {why && <span className="t-fine line-clamp-2 text-v7-ink">{why}</span>}
+    </>
+  );
+  if (onCheck) {
+    return (
+      <button type="button" role="checkbox" aria-checked={!!checked} onClick={onCheck} className="flex w-full items-start gap-[10px] border-b border-v7-line py-[12px] text-left">
+        <span className="pt-[2px]"><Checkbox checked={!!checked} /></span>
+        <span className="flex min-w-0 flex-1 flex-col gap-[4px]">{body}</span>
+      </button>
+    );
+  }
+  return (
+    <div className="flex items-start gap-[4px] border-b border-v7-line py-[12px]">
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col gap-[4px] text-left">{body}</button>
+      {onSave && <SaveButton saved={!!saved} onToggle={onSave} title={title} />}
+      {onMore && <IconButton icon="more" label={`More for ${title}`} onClick={onMore} />}
+    </div>
+  );
+}
+
+// ── Chrome ──
+export type TabId = 'home' | 'search' | 'mychi';
+const TABS: { id: TabId; name: string; svg: string; href: string }[] = [
+  { id: 'home', name: 'Home', svg: tabHomeSvg, href: '#/v7/home' },
+  { id: 'search', name: 'Search', svg: tabSearchSvg, href: '#/v7/search' },
+  { id: 'mychi', name: 'My CHI', svg: tabMyChiSvg, href: '#/v7/mychi' },
+];
+
+export function TabBar({ active }: { active: TabId }) {
+  return (
+    <nav aria-label="Main" className="border-t border-v7-line bg-v7-card pb-[var(--safe-bottom)]">
+      <ul className="flex">
+        {TABS.map(t => (
+          <li key={t.id} className="flex-1">
+            <a href={t.href} aria-current={t.id === active ? 'page' : undefined}
+              className={cx('flex min-h-[54px] flex-col items-center gap-[3px] pt-[9px] pb-[11px]', t.id === active ? 'text-v7-ink' : 'text-v7-muted')}>
+              <Svg svg={t.svg} size={22} />
+              <span className={cx('t-label-tab', t.id === active && 'font-bold')}>{t.name}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+// Mini player above the tab bar: the next talk in My day, or the one on now (red, Ask).
+export function MiniPlayer({ live, line, title, onOpen, action, onAction }: { live?: boolean; line: string; title: string; onOpen: () => void; action: string; onAction: () => void }) {
+  return (
+    <div className="px-[8px] pb-[8px]">
+      <div className={cx('v7-mini flex items-center gap-[10px] rounded-[12px] px-[10px] py-[3px]', live ? 'bg-v7-live text-white' : 'bg-v7-ink text-v7-app')}>
+        <button type="button" onClick={onOpen} className="flex min-h-[44px] min-w-0 flex-1 flex-col justify-center gap-px overflow-hidden py-[6px] text-left leading-[1.2]">{/* WebKit: a button does not shrink below its text unless it clips */}
+          <span className="flex items-center gap-[6px] text-[12px]">{live && <span aria-hidden="true" className="v7-pulse size-[6px] rounded-full bg-white" />}{line}</span>
+          <span className="t-label-semibold block w-full truncate">{title}</span>
+        </button>
+        <button type="button" onClick={onAction} className="relative shrink-0 rounded-full border border-current px-[10px] py-[5px] text-[12px] leading-[1.2] before:absolute before:-inset-x-[8px] before:-inset-y-[10px] before:content-['']">{action}</button>
+      </div>
+    </div>
+  );
+}

@@ -470,3 +470,22 @@ Figma 갱신: 07p "Do you have a paper at CHI?"(950:2182)와 07r "Is this your p
 - 검사: qa:auto `desktop`(1440×900, 1280×720): 틀이 창 안, 페이지 스크롤 없음, 틀 안이 390×844이고 가로 스크롤 없음, 틀 밖으로 보이는 요소 없음(일부러 번지는 지도 배경·잘리는 한 줄은 제외), 주소가 틀을 따라감, 폰 크기·터치 화면은 틀 없음.
 - (11/28 추가) 사용자 「모바일 화면을 아이폰 노치랑 하단 메뉴 영역까지」: 틀 위에 상태 표시줄(시계·다이내믹 아일랜드·신호·배터리, 54px)과 홈 인디케이터(134×5, 아래 8px)를 그림. 틀 안의 앱은 `:root[data-framed]`로 위 54·아래 34px 안전 영역을 받아 실제 아이폰처럼 그 자리를 비움(앱은 `env(safe-area-inset-top)` 대신 `--safe-top` 한 변수로 읽음).
 - 배지 뜻 자리: ↑는 오른쪽, ↻ ⊣는 개수 **위**(아래 두면 아이폰에서 카드에 가려지고, 옆에 두면 발표 이름과 겹침).
+
+## 39. v7 결정 14개 (2026-12-02)
+사용자 결정(12/02, B1-v7.md "확인 필요" 14개에 대한 답). 원문을 줄마다 인용.
+1. 「Wildcard: 폰에만 저장 유지. 공유 링크 제외. 계약 반영은 결선 전(원준 확인 후).」 — 지금 그대로(`DeviceState.v7.wild`).
+2. 「색 규칙 변경 승인: 색 = 관점(Agrees/It depends/New angle/Wildcard), 동네 = 모양. 색만으로 구분되는 곳 없는지 확인.」
+   - 동네(종족)는 잉크색 모양으로만: 26 Browse neighbourhoods 타일(흰 카드 + 모양, 고르면 잉크 바탕), 11 모양·원, 32 모양·배경, 14 머리 모양. 종족 색은 v7 화면에서 안 씀.
+   - 사용자 결정 「관점 색을 다른 뜻에서 뺀 것(겹침 경고, Overlap sorted, Stay put, 내 발표 카드)도 승인」(12/02, 처음엔 해석(확인 전)): 관점 색을 관점이 아닌 뜻으로 쓰던 곳도 뺌 — 23 "Overlap sorted"·"Stay put" 머리(초록·보라 → 회색), 겹침 경고(It depends 색 → 잉크 테두리 + ⚠), 내 발표 카드 머리(Agrees 초록 → 회색). "Both sides, one day"는 Agrees·It depends 개수를 말하는 카드라 관점 색 그대로.
+   - 색만으로 구분되는 곳: 없음. 관점은 늘 기호(✓ 모양 등 4가지) + 이름(Agrees/It depends/New angle/Wildcard)이 같이, 동네는 모양 + 이름, 겹침은 ⚠ + "Overlaps".
+   - 남은 곳: 공유용 잠금화면 그림(arc/lockscreen.ts, 예전 화면과 같이 씀)은 종족 색 빛이 남음(모양·이름도 있어 색만은 아님). 예전 화면을 지울 때 v7 그림으로.
+3. 「동네 이름: 지금 종족 이름 유지.」
+4. 「믹스 제목: "Findings that agree" / "Where it depends" / "New angles" / "Off your map".」 — mixes.ts TITLE.
+5. 「Add anyway: 사용자가 고른 믹스에 넣기 (11/25 결정 대체).」 — 지금 그대로.
+6. 「01 "CHI 2027" 유지. 데모 배너 "Running on the CHI 2026 programme" 보이는지 확인.」 — 01 맨 위와 앱 안 화면마다 "Running on the CHI 2026 programme · Tue 14 Apr, 10:00"(데모 시계일 때 시각까지). chi2027 데이터면 안 보임.
+7. 「09 "폰에서 만든다" 유지. LLM 붙일 때 되돌림.」
+8. 「Claude API·발표자 질문 묶기(36): 제출판 제외. 36은 앱에서 숨김.」 — 내 발표 카드(홈·My CHI)는 그 발표 페이지(16, Q&A 포함)로, 예전 `#/v7/present/…` 주소도 16으로.
+9. 「32 문구 → "Hold it up at the front so the author and others with your question can spot you."」
+10. 「질문 바꾸기 칩 승인.」 11. 「겹침 규칙 승인.」 12. 「Follow along 제외 승인.」
+13. 「예전 화면 ?ui=v6로 12/10까지 유지, 그 뒤 삭제.」 — 12/10 뒤 `app/src/screens/arc/`·components/arc.tsx·`--legacy` 검사 12개 같이 삭제.
+14. 「머지 전에: 바꾼 검사 기준을 항목별로 "무엇을 / 왜 / 낮춘 건지 바꾼 건지" 한 줄씩 알려 줘. 확인 후 내가 OK하면 머지 → 배포 확인 7/7. 문제 생기면 Vercel 이전 배포로 롤백.」

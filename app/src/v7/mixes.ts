@@ -1,0 +1,58 @@
+// A question's Arc as v7 shows it: four mixes (Agrees = S, It depends = T, New angle = R, Wildcard = the engine's
+// wildcards kept on this phone). A topic (a word, not a question) shows themes instead: the programme's own sessions the
+// talks come from, largest first, plus the wildcards. Titles are fixed per kind until Claude names mixes
+// (docs/handoff/claude-api-plan.md); nothing here is made up per question.
+import type { Arc, ArcNode } from '../engine';
+import { isTopic } from '../arc/topic.js';
+import type { Kind } from './ui';
+import type { Programme } from './programme';
+
+export type Mix = { id: string; kind: Kind; title: string; sub: string; keys: string[] };
+
+const KIND_OF: Record<ArcNode['angle'], Kind> = { S: 'agree', T: 'depends', R: 'angle' };
+export const kindOfNode = (n: ArcNode): Kind => KIND_OF[n.angle];
+export const TITLE: Record<Exclude<Kind, 'theme'>, string> = {
+  agree: 'Findings that agree',
+  depends: 'Where it depends',
+  angle: 'New angles',
+  wild: 'Off your map',
+};
+export const SUB: Record<Kind, string> = {
+  agree: 'Results that support your question',
+  depends: 'Results that hold only sometimes',
+  angle: 'Different people, measures or settings',
+  wild: 'Outside your question, worth a look',
+  theme: 'One part of the topic',
+};
+/** The longer line on 15 under the cover (prototype WHAT). */
+export const WHAT: Record<Kind, string> = {
+  agree: 'Their findings line up with your question.',
+  depends: 'They found the effect, but only under some conditions. Hear these to know the limits.',
+  angle: 'Same topic, but they ask about other people, other measures or other settings.',
+  wild: 'Not about your question. ARC picked them for a method or idea you could borrow.',
+  theme: 'ARC grouped these talks because they come from the same CHI session.',
+};
+export const PLAIN: Record<Kind, string> = { agree: 'say yes', depends: 'say it depends', angle: 'new angles', wild: 'wildcards', theme: 'themes' };
+
+export const modeOf = (arc: Pick<Arc, 'query'>) => (isTopic(arc.query) ? 'topic' : 'question') as 'topic' | 'question';
+
+export function mixesOf(arc: Arc, wild: string[], p: Programme | null): Mix[] {
+  const wildMix: Mix = { id: 'W', kind: 'wild', title: TITLE.wild, sub: SUB.wild, keys: wild.filter(k => !arc.nodes.some(n => n.key === k)) };
+  if (modeOf(arc) === 'topic' && p) {
+    const by = new Map<string, string[]>();
+    for (const n of arc.nodes) { const s = p.talk(n.key)?.session ?? 'Other talks'; by.set(s, [...(by.get(s) ?? []), n.key]); }
+    const themes = [...by.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 3)
+      .map(([name, keys], i): Mix => ({ id: `t${i}`, kind: 'theme', title: name, sub: `${keys.length} talk${keys.length === 1 ? '' : 's'} from this session`, keys }));
+    return [...themes, wildMix].filter(m => m.keys.length);
+  }
+  const of = (a: ArcNode['angle']) => arc.nodes.filter(n => n.angle === a).map(n => n.key);
+  return ([['S', 'agree'], ['T', 'depends'], ['R', 'angle']] as const)
+    .map(([a, kind]): Mix => ({ id: a, kind, title: TITLE[kind], sub: SUB[kind], keys: of(a) }))
+    .concat(wildMix);
+}
+
+/** Kind of one talk within an Arc (or wildcard), for its tag. */
+export const kindIn = (arc: Arc, wild: string[], key: string): Kind | undefined => {
+  const n = arc.nodes.find(x => x.key === key);
+  return n ? kindOfNode(n) : wild.includes(key) ? 'wild' : undefined;
+};

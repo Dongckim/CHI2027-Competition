@@ -2,7 +2,6 @@ import { Component, lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { useRoute, go } from './router';
 import { useDevice } from './state/useDevice';
 import { arcOf } from './arc/draft.js';
-import { Start, START_PAGES } from './screens/arc/Start';
 
 // Arc screens (decision 006). 01–06 load with the app (the first screen); every other screen is its own chunk, so the
 // first download does not grow with the app. The planner screens (Legacy) load only when their address is opened.
@@ -32,6 +31,9 @@ const Pick = named(() => import('./screens/arc/Received'), 'Pick');
 const Yours = named(() => import('./screens/arc/Received'), 'Yours');
 const AfterChi = named(() => import('./screens/arc/AfterChi'), 'AfterChi');
 const Legacy = named(() => import('./legacy/Legacy'), 'Legacy');
+const Start = named(() => import('./screens/arc/Start'), 'Start'); // the earlier 01–06: no longer the first screen (v7 is), so its own chunk
+const START_PAGES = ['1', '2', '3', '4', '5', '6', '6b', '6c']; // screens/arc/Start.tsx START_PAGES
+const V7App = named(() => import('./v7/V7App'), 'V7App'); // ARC v7 redesign beside this UI until the switch (docs/stages/B1-v7-plan.md)
 
 const TITLES: Record<string, string> = { start: 'Welcome', ask: 'Ask', paper: 'Your paper', angles: 'Choose your angles', when: 'When and what', building: 'Building your Arc',
   hood: 'Your neighborhood', home: 'My Arcs', arc: 'My Arc', talk: 'Talk', share: 'Share', qr: 'QR code', r: 'Shared Arc', after: 'Your CHI' };
@@ -57,15 +59,45 @@ class ScreenGuard extends Component<{ children: ReactNode }, { failed: boolean }
   }
 }
 
+const legacyUi = (() => {
+  try {
+    if (new URLSearchParams(location.search).get('ui') === 'v6') sessionStorage.setItem('arc.ui', 'v6');
+    return sessionStorage.getItem('arc.ui') === 'v6';
+  } catch { return false; }
+})();
+
+// v7's own error screen (light, its words, a way Home): the same reasons as ScreenGuard
+class V7Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+    return (
+      <main className="flex min-h-dvh flex-col justify-center gap-4 bg-[#f7f8fa] px-6 text-[#14161b]" role="alert">
+        <h1 className="text-[25px] leading-[1.15] font-bold">{offline ? "This screen isn't on your phone yet" : 'Something went wrong on this screen'}</h1>
+        <p className="text-[16px] text-[#5a6070]">{offline ? 'Connect to the internet once and try again.' : 'Try again. If it keeps happening, go Home.'} Your questions and saves are safe on this phone.</p>
+        <button type="button" onClick={() => location.reload()} className="min-h-[46px] rounded-full bg-[#2c47c9] text-[15px] font-bold text-white">Try again</button>
+        <a href="#/v7/home" onClick={() => setTimeout(() => location.reload(), 0)} className="flex min-h-[46px] items-center justify-center rounded-full border border-[#dde1e8] bg-white text-[15px] font-bold">Home</a>
+      </main>
+    );
+  }
+}
+
 export function App() {
   const route = useRoute();
   const state = useDevice();
   const [head, step, sub] = route.split('/');
   const { onboarded } = arcOf(state);
-  // Opening the app: first time → 01, afterwards → My Arcs.
-  useEffect(() => { if (!route) go(onboarded ? 'home' : 'start/1', { replace: true }); }, [route, onboarded]); // #/r/… opens as is, onboarded or not
+  // Opening the app goes to ARC v7 (docs/stages/B1-v7-plan.md); a shared link #/r/<payload> opens in v7 too. The earlier
+  // UI stays at its own addresses and is the default only with ?ui=v6 (its headless checks; kept for this tab).
+  useEffect(() => {
+    if (route && !route.startsWith('r/')) return;
+    if (legacyUi) { if (!route) go(onboarded ? 'home' : 'start/1', { replace: true }); return; }
+    location.replace(`#/v7/${route}`);
+  }, [route, onboarded]);
   useEffect(() => { if (TITLES[head]) { document.title = `${TITLES[head]} · ARC`; window.scrollTo(0, 0); } }, [route, head]);
-  if (!route) return null;
+  if (!route || (!legacyUi && route.startsWith('r/'))) return null;
 
   const screen = (() => {
     switch (head) {
@@ -82,11 +114,13 @@ export function App() {
       case 'share': return step ? <Share id={step} /> : <Home />;
       case 'qr': return step ? <Qr id={step} /> : <Home />;
       case 'after': return <AfterChi />; // 20b
+      case 'v7': return <V7App />;
       case 'r': return sub === 'pick' ? <Pick payload={step ?? ''} /> : sub === 'yours' ? <Yours payload={step ?? ''} /> : sub === 'read' ? <JustRead payload={step ?? ''} /> : <Received payload={step ?? ''} />; // a share link (18, 19)
       default: return <Legacy />;
     }
   })();
   // 12 ↔ 24b is one screen: the map slides toward an angle and back (prototype, 900 ms). Keyed by the whole address it was
   // thrown away and built again, replaying its first bloom (user 11/28 「영역 열어볼때 애니메이션이 끊기는 문제」)
+  if (head === 'v7') return <V7Guard><Suspense fallback={<div className="min-h-dvh bg-[#f7f8fa]" />}>{screen}</Suspense></V7Guard>; // light, as v7
   return <ScreenGuard key={route.replace(/^(arc\/[^/]+)\/[SRT]$/, '$1')}><Suspense fallback={<div className="min-h-dvh bg-arc-bg" />}>{screen}</Suspense></ScreenGuard>;
 }

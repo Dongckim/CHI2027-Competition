@@ -46,29 +46,25 @@ try {
   const down = await fetch(BASE).then(() => false, () => true);
   await send('Page.navigate', { url: BASE + '?offline=1' });
   const opened = await waitFor(`/Bring one question/.test(document.body.innerText)`, 20000);
-  check('offline: the app opens (01)', down && opened != null, { serverDown: down });
-  await click('Skip');
-  await waitFor(`location.hash === '#/home' && /Start with one question/.test(document.body.innerText)`); // the screen's chunk comes from the worker
-  await click('New Arc');
-  await waitFor(`location.hash === '#/ask' && !!document.querySelector('main textarea') && /Find my angles/.test(document.body.innerText)`);
+  check('offline: the app opens (v7 01)', down && opened != null, { serverDown: down });
+  // v7 (decision 008): 01 → 05 → 09 → 10 → 11 → 13 with the cached programme and the phone's engine
+  await click('Get started');
+  await waitFor(`location.hash === '#/v7/ask' && !!document.querySelector('main textarea')`); // the screen's chunk comes from the worker
   await ev(`(() => { const i = document.querySelector('main textarea'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
-    set.call(i, 'haptic feedback'); i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
-  await waitFor(`/Ready offline/.test(document.body.innerText)`, 30000);
-  await click('Find my angles');
-  const angles = await waitFor(`location.hash === '#/when' && /Build my Arc/.test(document.body.innerText)`, 30000); // 08 is gone (user 11/26)
-  await click('Build my Arc');
-  const hood = await waitFor(`location.hash.startsWith('#/hood/') && /YOU'RE IN/.test(document.body.innerText)`, 40000);
-  await waitFor(`/See my Arc/.test(document.body.innerText)`);
-  await click('See my Arc');
-  const map = await waitFor(`location.hash.startsWith('#/arc/') && [...document.querySelectorAll('main button[aria-description]')].length >= 3`, 20000);
-  check('offline: a new Arc from 07 to 12 with the cached programme', angles != null && hood != null && map != null, {});
-  await ev(`document.querySelector('main button[aria-description]').click()`); // 12c: picks the stop
-  await ev(`document.querySelector('main button[aria-description]').click()`); // and a second tap opens 14
-  const talk = await waitFor(`location.hash.startsWith('#/talk/') && !!document.querySelector('main details') && /WHY IT/.test(document.body.innerText)`, 20000);
-  const qa = await ev(`document.querySelector('section[aria-labelledby=qa]')?.innerText ?? ''`);
-  check('offline: 14 with the abstract; Q&A says it needs the network', talk != null && /not available|need a connection/i.test(qa), { qa: qa.slice(0, 80) });
-  await send('Page.navigate', { url: BASE + '?offline=2#/home' });
-  check('offline: My Arcs lists it', (await waitFor(`document.querySelectorAll('main li a').length === 1`, 15000)) != null, {});
+    set.call(i, 'Does haptic feedback improve presence in VR?'); i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await click('Next');
+  const when = await waitFor(`location.hash === '#/v7/when' && /Make my mixes/.test(document.body.innerText)`, 30000);
+  await click('Make my mixes');
+  const hood = await waitFor(`location.hash.startsWith('#/v7/hood/') && /See my mixes/.test(document.body.innerText)`, 40000);
+  await click('See my mixes');
+  const home = await waitFor(`location.hash === '#/v7/home' && /Made for your question/.test(document.body.innerText) && document.querySelectorAll('main .t-title-row').length > 0`, 30000);
+  check('offline: a new question from 05 to 13 with the cached programme', when != null && hood != null && home != null, {});
+  await ev(`document.querySelector('main .t-title-row').closest('button').click()`);
+  const talk = await waitFor(`location.hash.startsWith('#/v7/talk/') && /from the abstract/i.test(document.body.innerText)`, 20000);
+  const qaSays = await waitFor(`/Questions need a connection|Questions are not available right now/.test(document.body.innerText)`, 20000);
+  check('offline: 16 with the abstract; Q&A says it needs the network', talk != null && qaSays != null, {});
+  await send('Page.navigate', { url: BASE + '?offline=2#/v7/home' });
+  check('offline: Home shows the question again', (await waitFor(`/haptic feedback improve presence/i.test(document.body.innerText)`, 15000)) != null, {});
   check('no uncaught errors', errors.length === 0, { errors });
 } catch (e) {
   fails.push(`stopped: ${e.message}`);
