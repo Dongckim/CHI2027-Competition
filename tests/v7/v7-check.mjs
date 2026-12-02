@@ -1,7 +1,8 @@
 // ARC v7 end to end (docs/stages/B1-v7-plan.md): a first visit through every main flow on a 390×844 phone, mock engine,
 // reduced motion. 01 → tour → 05 ask → 09 when → 10 → 11 → 13 Home (mixes) → 15 mix (⋯ swap, Undo) → 16 talk (save, add
 // to day) → 27 My CHI → 25 search → 17 share sheet → 18 QR → link → 20 received → 21 pick → 23 This week → 37 After CHI.
-// Also: no page errors, no horizontal overflow, every button ≥ 44 px tall or wide enough, no text under 12 px.
+// Also: no page errors, no horizontal overflow, every button ≥ 44 px tall or wide enough, no text under 12 px; per screen,
+// contrast under the glyphs in light and dark mode, and at 390×664 no fixed or sticky bar covering text or a control.
 //   npm run build && node --experimental-websocket tests/v7/v7-check.mjs [--shots <dir>] [--motion] [--url <deploy>]
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
@@ -79,8 +80,84 @@ const layout = async name => {
     // target-size is left to layout() above (44 px): axe also counts a row scrolled under the sticky tab bar as covered
     return r.violations.filter(v => (v.impact === 'serious' || v.impact === 'critical') && v.id !== 'target-size').map(v => v.id + ': ' + v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(' | ')); })()`);
   check(`${name}: axe serious 0`, Array.isArray(axe) && !axe.length, { axe: axe?.slice(0, 3) });
+  // text axe cannot decide (on a tile colour, gradient, image or another layer): contrast from the pixels under the glyphs,
+  // with the phone in light and in dark mode (v7 has one light theme; dark mode must not change what is drawn)
+  for (const scheme of ['light', 'dark']) {
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+    await sleep(120);
+    const cc = await ev(`(async () => { if (!window.axe) { ${AXE}\n } const r = await axe.run(document, { runOnly: { type: 'rule', values: ['color-contrast'] } });
+      return { bad: r.violations.flatMap(v => v.nodes.map(n => n.target.join(' '))), undecided: r.incomplete.flatMap(v => v.nodes.map(n => n.target[0])).filter(t => typeof t === 'string') }; })()`);
+    const px = cc ? await pixelContrast(cc.undecided) : null;
+    const low = px?.filter(p => p.ratio != null && p.ratio < p.need) ?? [];
+    check(`${name}: contrast in ${scheme} mode (axe + ${px?.filter(p => p.ratio != null).length ?? 0} from pixels)`, cc && !cc.bad.length && px && !low.length,
+      { bad: cc?.bad.slice(0, 3), low: low.slice(0, 3), lowest: px?.length ? Math.min(...px.filter(p => p.ratio != null).map(p => p.ratio)) : null });
+  }
+  await send('Emulation.setEmulatedMedia', { features: [] });
+  // 390×664 (Safari with its toolbars): fixed and sticky bars (tab bar, mini player, bottom buttons) never sit on text or a
+  // control for good: at the top of the page nothing is under a top bar, at the bottom nothing is under a bottom bar
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 664, deviceScaleFactor: 2, mobile: true });
+  await sleep(200);
+  const covered = await ev(`(async () => {
+    const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const dialog = [...document.querySelectorAll('[role=dialog]')].at(-1);
+    const shown = e => { const cs = getComputedStyle(e), r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && Number(cs.opacity) > 0; };
+    const bars = () => [...document.querySelectorAll('.v7 *')].filter(e => { const p = getComputedStyle(e).position; return (p === 'fixed' || p === 'sticky') && shown(e)
+      && !e.matches('[aria-live], [role=status], [role=alert]') && (!dialog || (dialog.contains(e) && e !== dialog)) /* a sheet sits above the page's bars */ && !e.parentElement.closest('[data-bar]'); });
+    const content = () => [...(dialog ?? document).querySelectorAll('.v7 *, [role=dialog] *')].filter(e => shown(e) && !e.closest('[aria-hidden=true]')
+      && (e.matches('button, a, input, textarea, [role=checkbox]') || [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())));
+    const out = [];
+    for (const end of ['top', 'bottom']) {
+      window.scrollTo(0, end === 'top' ? 0 : document.documentElement.scrollHeight); await frame();
+      const bs = bars(); bs.forEach(b => b.dataset.bar = ''); 
+      const H = innerHeight, rects = bs.map(b => ({ b, r: b.getBoundingClientRect() })).filter(({ r }) => end === 'top' ? r.top < H / 2 && r.bottom < H / 2 + 1 : r.bottom > H / 2 && r.top > H / 2 - 1);
+      for (const el of content()) { if (bs.some(b => b.contains(el))) continue; const q = el.getBoundingClientRect();
+        for (const { b, r } of rects) if (Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 2 && Math.min(q.right, r.right) - Math.max(q.left, r.left) > 2) { out.push(end + ': "' + (el.innerText || el.getAttribute('aria-label') || el.tagName).trim().slice(0, 30) + '" under ' + (b.getAttribute('aria-label') || b.className.slice(0, 30))); break; } }
+      bs.forEach(b => delete b.dataset.bar);
+    }
+    window.scrollTo(0, 0); return out; })()`);
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  check(`${name}: 390×664 bars cover nothing`, Array.isArray(covered) && !covered.length, { covered: covered?.slice(0, 3) });
+  await sleep(120);
   await shot(name);
 };
+
+// Contrast from pixels (as tests/arc/a11y-check.mjs): the text box captured with and without its text; under the glyphs
+// (pixels that differ) the worst 2% of the background against the text colour must reach 4.5:1 (3:1 large text)
+const lum = ([r, g, b]) => { const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+async function pixelContrast(selectors) {
+  const boxes = await ev(`(() => ${JSON.stringify(selectors)}.map(sel => { const el = document.querySelector(sel); const dlg = [...document.querySelectorAll('[role=dialog]')].at(-1); if (!el || !el.innerText.trim() || el.closest('[disabled], [aria-disabled=true]') || (dlg && !dlg.contains(el))) return null; /* inactive controls are exempt (1.4.3); with a sheet open, only the sheet is seen */
+    const cs = getComputedStyle(el), g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d'); g.fillStyle = cs.color; g.fillRect(0, 0, 1, 1);
+    const d = g.getImageData(0, 0, 1, 1).data, px = parseFloat(cs.fontSize), bold = Number(cs.fontWeight) >= 700;
+    return { sel, text: el.innerText.trim().slice(0, 40), color: [d[0], d[1], d[2], d[3] / 255], opacity: [...function* () { for (let e = el; e; e = e.parentElement) yield Number(getComputedStyle(e).opacity); }()].reduce((a, b) => a * b, 1),
+      large: px >= 24 || (bold && px >= 18.66) }; }).filter(Boolean))()`);
+  if (!Array.isArray(boxes)) return null;
+  const out = [];
+  for (const b of boxes) {
+    const sel = JSON.stringify(b.sel);
+    const r = await ev(`(() => { const el = document.querySelector(${sel}); el.scrollIntoView({ block: 'center' }); const q = el.getBoundingClientRect();
+      return { x: q.x + scrollX, y: q.y + scrollY, w: q.width, h: q.height, off: q.right <= 0 || q.left >= innerWidth || q.bottom <= 0 || q.top >= innerHeight }; })()`);
+    if (!r || r.w < 2 || r.h < 2) continue;
+    await sleep(80);
+    const clip = { x: r.x, y: r.y, width: r.w, height: r.h, scale: 1 };
+    const withText = (await send('Page.captureScreenshot', { format: 'png', clip })).result.data;
+    await ev(`(() => { document.querySelector(${sel}).dataset.a11yHide = '1';
+      if (!document.getElementById('a11y-hide')) document.head.insertAdjacentHTML('beforeend', '<style id=a11y-hide>[data-a11y-hide], [data-a11y-hide] * { color: transparent !important; text-shadow: none !important; -webkit-text-fill-color: transparent !important }</style>'); return true; })()`);
+    await sleep(80);
+    const without = (await send('Page.captureScreenshot', { format: 'png', clip })).result.data;
+    await ev(`(() => { delete document.querySelector(${sel}).dataset.a11yHide; return true; })()`);
+    const bg = await ev(`Promise.all([${JSON.stringify(withText)}, ${JSON.stringify(without)}].map(d => new Promise(res => { const im = new Image();
+      im.onload = () => { const c = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }); const g = c.getContext('2d'); g.drawImage(im, 0, 0); res(g.getImageData(0, 0, c.width, c.height).data); };
+      im.src = 'data:image/png;base64,' + d; }))).then(([a, z]) => { const out = []; for (let i = 0; i < a.length; i += 4)
+        if (Math.abs(a[i] - z[i]) + Math.abs(a[i + 1] - z[i + 1]) + Math.abs(a[i + 2] - z[i + 2]) > 60) out.push([z[i], z[i + 1], z[i + 2]]); return out; })`);
+    if (!bg?.length) { out.push({ text: b.text, ratio: r.off ? null : 0, need: r.off ? 0 : b.large ? 3 : 4.5 }); continue; } // off screen: not measured; on screen with no visible glyph: fails
+    const [cr, cg, cb, ca = 1] = b.color, alpha = ca * b.opacity;
+    const ratios = bg.map(p => ratio([cr, cg, cb].map((c, k) => c * alpha + p[k] * (1 - alpha)), p)).sort((p, q) => p - q);
+    out.push({ text: b.text, ratio: Math.round(ratios[Math.floor(ratios.length * 0.02)] * 100) / 100, need: b.large ? 3 : 4.5 }); // worst 2%
+  }
+  await ev('window.scrollTo(0, 0)');
+  return out;
+}
 
 try {
   await send('Page.enable'); await send('Runtime.enable');

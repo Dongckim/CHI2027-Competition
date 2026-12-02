@@ -206,7 +206,7 @@ export function TalkView({ k }: { k: string }) {
         {t.first && tribe && <p className="t-body">Want to talk to {t.first}? Show your shape at the front so you find each other.</p>}
         <div className="flex flex-wrap gap-[8px] pt-[2px]">
           {tribe && <GhostButton onClick={() => push(`${talkPath(k)}/find`)}>Find each other</GhostButton>}
-          <GhostButton onClick={translate}>Talk with live translation</GhostButton>
+          <GhostButton data-v7-wrap onClick={translate}>Talk with live translation</GhostButton>
           {started && <GhostButton aria-pressed={heard} onClick={() => update(s => toggleHeard(s, k))}>{heard ? 'Heard ✓' : 'I heard it'}</GhostButton>}
         </div>
       </Card>
@@ -214,7 +214,7 @@ export function TalkView({ k }: { k: string }) {
       {similar.length > 0 && <><Shelf title="Similar, same day" />{similar.map(x => <TalkItem key={x} k={x} kind={kind} />)}</>}
 
       <div className="rise">
-        <GhostButton onClick={() => { update(s => setQuery(s, questionOf(t.title) ?? t.title)); push('when'); }}>Make mixes from this talk</GhostButton>
+        <GhostButton data-v7-wrap onClick={() => { update(s => setQuery(s, questionOf(t.title) ?? t.title)); push('when'); }}>Make mixes from this talk</GhostButton>
       </div>
       <Fine className="rise">Programme data © ACM CHI 2026, licensed under CC BY-NC-SA 4.0.</Fine>
       <ConsentSheet open={asking} onClose={() => setAsking(false)} onStart={() => { setAsking(false); push(`${talkPath(k)}/translate`); }} />
