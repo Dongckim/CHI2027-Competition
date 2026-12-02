@@ -34,12 +34,15 @@ export const shareUrl = (arc: Arc) => `${location.origin}/s/${encodeLink(arc)}`;
 // ── 17 share sheet (with 19's chat preview inside) · 18 QR ──
 export function ShareSheet({ arc, open, onClose }: { arc: Arc | null; open: boolean; onClose: () => void }) {
   const [view, setView] = useState<'share' | 'qr'>('share');
-  useEffect(() => { if (open) setView('share'); }, [open]);
+  // the button itself says it worked: a toast sits behind the open sheet (user 12/02 「됐는지 안됐는지 몰라」)
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { if (open) { setView('share'); setCopied(false); } }, [open]);
+  useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(false), 2000); return () => clearTimeout(t); }, [copied]);
   if (!arc) return null;
   const url = shareUrl(arc);
   const q = arc.query.length > 40 ? `${arc.query.slice(0, 40)}…` : arc.query;
   const copy = async () => {
-    try { await navigator.clipboard.writeText(url); toast('Link copied'); return; } catch { /* no clipboard (http, old browser): the system sheet */ }
+    try { await navigator.clipboard.writeText(url); setCopied(true); return; } catch { /* no clipboard (http, old browser): the system sheet */ }
     if (navigator.share) { try { await navigator.share({ title: arc.query, url }); } catch { /* closed by the person */ } return; }
     toast(url); // neither: show it to copy by hand
   };
@@ -61,10 +64,11 @@ export function ShareSheet({ arc, open, onClose }: { arc: Arc | null; open: bool
         <div className="flex flex-wrap gap-[8px]">
           {canSend
             ? <PrimaryButton size="small" onClick={send} data-share-url={url}>Send link</PrimaryButton>
-            : <PrimaryButton size="small" onClick={copy} data-share-url={url}>Copy link</PrimaryButton>}
+            : <PrimaryButton size="small" onClick={copy} data-share-url={url}>{copied ? 'Copied ✓' : 'Copy link'}</PrimaryButton>}
           <GhostButton onClick={() => setView('qr')}>Show QR</GhostButton>
         </div>
-        {canSend && <TextLink onClick={copy}>Copy link</TextLink>}
+        {canSend && <TextLink onClick={copy}>{copied ? 'Copied ✓' : 'Copy link'}</TextLink>}
+        <span role="status" className="sr-only">{copied ? 'Link copied' : ''}</span>
       </Sheet>
       {open && view === 'qr' && <QrOverlay arc={arc} url={url} onClose={onClose} />}
     </>
