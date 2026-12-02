@@ -231,10 +231,10 @@ export function useQuestion(id?: string | null): Question | null | undefined {
     if (arc === undefined) return undefined;
     if (!arc) return null;
     const w = wild ?? [];
-    const mixes = mixesOf(arc, w, p);
+    const mixes = mixesOf(arc, w, p, v.themes[arc.id]);
     const keys = [...new Set(mixes.flatMap(m => m.keys))];
     return { arc, mixes, wild: w, mode: modeOf(arc), keys, save: (a: Arc) => saveArc(a) };
-  }, [arc, wild, p]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [arc, wild, p, v.themes[arc?.id ?? '']]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 // ── My day and the clock ──

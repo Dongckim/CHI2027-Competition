@@ -7,6 +7,7 @@ import { encode } from 'uqr';
 import { encodeLink, decodeLink, receivedArc, angleCounts, MAX_NODES } from '../../arc/link.js';
 import { TRIBE } from '../../arc/tribes.js';
 import { labelOf } from '../../arc/label.js';
+import { isTopic } from '../../arc/topic.js';
 import { saveArc, useArcs } from '../../arc/store';
 import { warm } from '../../arc/live';
 import { lockScreenPng, saveLockScreen } from '../../arc/lockscreen';
@@ -30,9 +31,9 @@ const byKind = <N extends { angle: 'S' | 'R' | 'T' }>(nodes: N[]) => [...nodes].
 const tribeName = (t: string) => (TRIBE as Record<string, { name: string }>)[t]?.name ?? '';
 export const shareUrl = (arc: Arc) => `${location.origin}/s/${encodeLink(arc)}`;
 
-// ── 17 share sheet · 18 QR · 19 chat preview ──
+// ── 17 share sheet (with 19's chat preview inside) · 18 QR ──
 export function ShareSheet({ arc, open, onClose }: { arc: Arc | null; open: boolean; onClose: () => void }) {
-  const [view, setView] = useState<'share' | 'qr' | 'preview'>('share');
+  const [view, setView] = useState<'share' | 'qr'>('share');
   useEffect(() => { if (open) setView('share'); }, [open]);
   if (!arc) return null;
   const url = shareUrl(arc);
@@ -42,6 +43,9 @@ export function ShareSheet({ arc, open, onClose }: { arc: Arc | null; open: bool
     if (navigator.share) { try { await navigator.share({ title: arc.query, url }); } catch { /* closed by the person */ } return; }
     toast(url); // neither: show it to copy by hand
   };
+  // a phone: the system share sheet (Messages, KakaoTalk, Slack…) is one tap to a person; a laptop: copy the link
+  const canSend = typeof navigator !== 'undefined' && typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
+  const send = async () => { try { await navigator.share({ title: arc.query, text: `CHI talks on “${arc.query}”`, url }); } catch { /* closed by the person */ } };
   return (
     <>
       <Sheet open={open && view === 'share'} onClose={onClose} label="Share">
@@ -49,18 +53,20 @@ export function ShareSheet({ arc, open, onClose }: { arc: Arc | null; open: bool
           <h2 className="text-[17px] leading-[1.25] font-extrabold break-words">Share “{q}”</h2>
           <Fine>The link shows your question and talks. Nothing else.</Fine>
         </div>
+        {/* what the friend gets, before sending (UX review 12/02: it was one tap deeper, behind a link) */}
+        <div className="flex flex-col gap-[6px]">
+          <Eyebrow>How it looks in a chat</Eyebrow>
+          <ChatPreview arc={arc} compact />
+        </div>
         <div className="flex flex-wrap gap-[8px]">
-          <PrimaryButton size="small" onClick={copy} data-share-url={url}>Copy link</PrimaryButton>
+          {canSend
+            ? <PrimaryButton size="small" onClick={send} data-share-url={url}>Send link</PrimaryButton>
+            : <PrimaryButton size="small" onClick={copy} data-share-url={url}>Copy link</PrimaryButton>}
           <GhostButton onClick={() => setView('qr')}>Show QR</GhostButton>
         </div>
-        <TextLink onClick={() => setView('preview')}>Preview in a chat</TextLink>
+        {canSend && <TextLink onClick={copy}>Copy link</TextLink>}
       </Sheet>
       {open && view === 'qr' && <QrOverlay arc={arc} url={url} onClose={onClose} />}
-      <Sheet open={open && view === 'preview'} onClose={onClose} label="How it looks in a chat">
-        <h2 className="text-[17px] leading-[1.25] font-extrabold">How it looks in a chat</h2>
-        <ChatPreview arc={arc} />
-        <SecondaryButton onClick={onClose}>Close</SecondaryButton>
-      </Sheet>
     </>
   );
 }
@@ -115,13 +121,13 @@ function chatText(arc: Arc, p: Programme | null) {
     line: [`${n.length} talks`, p ? `${rooms} rooms${demos ? ' + demos' : ''}` : null, first, `CHI ${arc.edition.replace(/\D/g, '')}`].filter(Boolean).join(' · '),
   };
 }
-function ChatPreview({ arc }: { arc: Arc }) {
+function ChatPreview({ arc, compact }: { arc: Arc; compact?: boolean }) {
   const p = useProgramme();
   const t = chatText(arc, p);
   return (
     <div className="flex flex-col overflow-hidden rounded-[16px] border border-v7-line bg-v7-card">
       {/* the og:image (functions/og.mjs): Figma 19's blue card */}
-      <div className="flex min-h-[186px] flex-col justify-end gap-[6px] bg-v7-accent p-[18px] text-white">
+      <div className={`flex ${compact ? 'min-h-[132px] p-[14px]' : 'min-h-[186px] p-[18px]'} flex-col justify-end gap-[6px] bg-v7-accent text-white`}>
         <span className="t-micro">ARC · {tribeName(arc.tribe)}</span>
         <span className="line-clamp-3 text-[19px] leading-[1.25] font-bold break-words">{arc.query}</span>
         <span className="t-fine">{t.counts.S} agree · {t.counts.T} it depends · {t.counts.R} new angle{t.counts.R === 1 ? '' : 's'}</span>
@@ -208,6 +214,7 @@ export function Received({ payload }: { payload: string }) {
         toast('Added. Find it in My CHI under From friends');
       };
       const none = !arc.nodes.length;
+      const c = !isTopic(arc.query) && !none ? angleCounts(arc.nodes.map(n => [n.key, n.angle])) : null;
       return (
         <Page label="Shared question">
           <div className="rise t-body-small flex flex-col gap-[4px] rounded-[14px] border border-v7-line bg-v7-card px-[14px] py-[12px]">
@@ -218,6 +225,8 @@ export function Received({ payload }: { payload: string }) {
             <Eyebrow>A friend shared a question</Eyebrow>
             <h1 className="t-title-page break-words">{arc.query}</h1>
             <Fine>{[`${arc.nodes.length} talk${arc.nodes.length === 1 ? '' : 's'}`, tribeName(arc.tribe)].filter(Boolean).join(' · ')}</Fine>
+            {/* the same counts the chat preview promised (UX review 12/02: the page dropped them) */}
+            {c && <p className="t-body-small pt-[2px]"><b>{c.S}</b> agree · <b>{c.T}</b> it depends · <b>{c.R}</b> new angle{c.R === 1 ? '' : 's'}</p>}
             {missing > 0 && <Fine>{missing} {missing === 1 ? 'talk is' : 'talks are'} not in this programme and were left out.</Fine>}
           </div>
           {/* two buttons a row; done reads as done (ink outline, ✓), not as a disabled blue button; the third way is a link */}

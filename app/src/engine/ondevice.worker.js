@@ -3,7 +3,8 @@
 // app/scripts/fetch-model.mjs). Messages: { id, op, args } → { id, ok, value | error }, and { progress } while loading.
 import { loadAngles } from '../../../recsys/src/web/load.mjs';
 import { Tokenizer } from '../../../recsys/src/web/vendor/tokenizers.min.mjs';
-import { toArc, toTopics, toTribe, toNode, angleKey, daysOf, formatsOf, engineNow, idsOf, judgeKeys } from './ondevice-map.js';
+import { isTopic } from '../arc/topic.js';
+import { toArc, toTopicArc, toTopics, toTribe, toNode, angleKey, daysOf, formatsOf, engineNow, idsOf, judgeKeys } from './ondevice-map.js';
 
 let eng = null, ctx = null;
 const abstractOf = id => eng.items[eng.pos.get(id)]?.abstract ?? '';
@@ -57,6 +58,11 @@ const ops = {
     return toTopics(await eng.handle({ screen: 'angles', question: query }));
   },
   async buildArc({ query, opts, id, createdAt, now }) {
+    if (isTopic(query) && !opts.mine?.length) { // a word: the library's themes (v7 13b), not four mixes
+      const res = await eng.handle({ screen: 'topic', text: query, days: daysOf(opts.days), formats: formatsOf(opts.types), now: engineNow(now, ctx.timeZone) });
+      const { arc, themes, wild } = await toTopicArc(eng, res, query, opts, { id, createdAt, edition: ctx.edition, version: ctx.version, abstractOf });
+      return { ...arc, themes, wild };
+    }
     const res = await eng.handle({ screen: 'arc', question: query, days: daysOf(opts.days), formats: formatsOf(opts.types), chips: opts.topicIds ?? [], walk: opts.walk ?? [], mine: idsOf(opts.mine ?? [], ctx.edition), now: engineNow(now, ctx.timeZone) });
     return toArc(res, query, opts, { id, createdAt, edition: ctx.edition, version: ctx.version, abstractOf });
   },

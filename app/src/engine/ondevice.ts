@@ -8,7 +8,7 @@ import venue from '../../../data/venue/chi2026.json';
 import { newArcId } from './mock';
 import { onOurAbstract } from './ondevice-map.js';
 import { brokenQuestion, methodFactor } from '../arc/topic.js';
-import type { Engine, Progress, Arc, ArcNode } from './types';
+import type { Engine, Progress, Arc, ArcNode, Theme } from './types';
 
 let worker: Worker | null = null;
 let seq = 0;
@@ -57,8 +57,11 @@ export const ondeviceEngine: Engine = {
   tribeOf: query => after('tribeOf', { query }),
   angleTopics: query => after('angleTopics', { query }),
   buildArc: async (query, opts) => {
-    const arc = await after<Arc>('buildArc', { query, opts, id: newArcId(), createdAt: Date.now(), now: now() });
-    return { ...arc, nodes: await placed(arc.nodes) };
+    const arc = await after<Arc & { themes?: Theme[]; wild?: string[] }>('buildArc', { query, opts, id: newArcId(), createdAt: Date.now(), now: now() });
+    const nodes = await placed(arc.nodes);
+    const have = new Set(nodes.map(n => n.key));
+    const themes = arc.themes?.map(t => ({ ...t, keys: t.keys.filter(k => have.has(k)) })).filter(t => t.keys.length);
+    return { ...arc, nodes, ...(themes ? { themes } : {}) };
   },
   suggest: (query, angle, excludeKeys, limit, filters) => after<ArcNode[]>('suggest', { query, angle, excludeKeys, limit, filters }).then(l => placed(l, excludeKeys)),
   wildcard: (query, excludeKeys, limit, filters) => after<ArcNode[]>('wildcard', { query, excludeKeys, limit, filters }).then(l => placed(l, excludeKeys)),

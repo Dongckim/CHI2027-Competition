@@ -117,6 +117,16 @@ export function IconButton({ icon, label, className, compact, ...p }: Omit<Btn, 
   );
 }
 
+/** Share where the question is read (UX review 12/02: the top-bar icon alone was easy to miss). Outline, not blue: the
+ *  mixes stay the first thing to tap. */
+export function ShareButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button data-v7-button data-v7-wrap type="button" onClick={onClick} className="v7-press t-label-semibold inline-flex min-h-[44px] w-full items-center justify-center gap-[8px] rounded-full border-[1.5px] border-v7-ink bg-v7-card px-[16px] py-[10px] text-v7-ink">
+      <Svg svg={ICON.share} size={18} />{children}
+    </button>
+  );
+}
+
 export function SaveButton({ saved, onToggle, title }: { saved: boolean; onToggle: () => void; title: string }) {
   return <IconButton icon={saved ? 'heart-filled' : 'heart'} label={saved ? `Saved: ${title}` : `Save ${title}`} aria-pressed={saved} onClick={onToggle} />;
 }
@@ -190,7 +200,7 @@ export function MixTile({ kind, title, sub, initials, when, onOpen, themeIndex =
         <span className="mb-[4px] inline-flex size-[34px] items-center justify-center rounded-[10px] bg-[var(--v7-white-18)]"><Glyph kind={kind} tone="white" size={20} /></span>
         <span className="t-micro">{KIND[kind].name}</span>
         <span className="t-title-tile">{title}</span>
-        {(sub ?? KIND[kind].sub) && <span className="t-fine">{sub ?? KIND[kind].sub}</span>}
+        {(sub ?? KIND[kind].sub) && <span className="t-fine line-clamp-3">{sub ?? KIND[kind].sub}</span>}
       </span>
       {/* avatars over the count: side by side they wrapped "4 talks · Mon, / Tue" unevenly in a half-width tile */}
       <span className="mt-[10px] flex flex-col items-start gap-[6px]">
