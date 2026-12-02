@@ -71,3 +71,10 @@
 - 주제(단어) 공유 미리보기·링크 설명·og 그림이 "0 agree · 0 it depends · 9 new angles" → 주제는 개수 대신 "9 CHI talks on this topic"(받은 화면과 같게)
 - 튕김: (1) 새 질문 홈 공개가 끝날 때 답 카드가 약 75px 자라 타일을 밀어냄 → 판정 줄·개수 문장·공유 버튼 자리를 처음부터 잡아 두고 페이드 (2) 공개가 끝날 때 타일 격자가 새로 붙어 다시 떠오름 → 같은 격자·같은 키 유지 (3) 발표 Q&A 질문 올린 뒤 "Loading questions…" → 목록으로 바뀌며 밀림 → 발표별 목록을 기억, 올린 질문·Me too는 바로 반영 (4) Delete가 브라우저 confirm() → 바로 사라지고 Undo 토스트(4.5초 뒤 서버 삭제, 창을 닫으면 pagehide에 보냄), Report는 앱 시트로 확인(되돌릴 수 없어서)
 - 검사 추가(v7-check 179): 31 → 16 로딩 단계 없음, Delete·Undo·confirm 없음, 13 공개 중 답 카드 높이 그대로. 해석(확인 전): Delete를 확인 없이 Undo로, Report만 시트 — 디자이너 확인 전
+
+## ⑧ 두 번째 유저 검토: 연구 질문·받는 화면·OG 그림 (12/02, fix/b7-og-and-receiver)
+사용자 「share 이후의 유저 화면도 한 번더 검토 , OG-Image도 빅테크 스타일로 좀 디자인 해주고, 주제나 RQ, 단어 여러가지를 QA」.
+- 프로덕션에서 연구 질문 10개 만들기 → 공유 → 받기 모두 열림. 그중 4개는 yes 0·it depends 0(모델 약점, 답 문장이 그대로 말함)
+- "How do blind people …?"처럼 예/아니오가 없는 질문에 "One talk says yes" → how·what·why…로 시작하면 "answers it head-on", 개수 줄 "answer it"
+- 받는 화면: 맨 위가 ARC 설명 상자였음 → 보낸 질문이 맨 위, 설명은 버튼 아래 "New to ARC?"
+- OG 그림(해석(확인 전), 디자이너 확인 전): 파란 면 아래쪽 글자(위 절반이 빔) → 흰 카드 + 위 파란 띠, ARC·동네 모양 배지·CHI 2026, QUESTION/TOPIC 라벨, 큰 질문, 앱의 세 색 막대 + 개수, 아래 발표·방·날짜와 arc2027.com. 주제는 막대 없이 "N CHI talks on this topic". 앱 안 "How it looks in a chat"도 같은 모양(다크 모드에서도 그림 색 그대로)
