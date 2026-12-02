@@ -51,39 +51,39 @@ type Btn = ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode };
 
 export function PrimaryButton({ size = 'large', className, ...p }: Btn & { size?: 'large' | 'small' }) {
   return (
-    <button type="button" {...p} className={cx('inline-flex items-center justify-center gap-[6px] rounded-full bg-v7-accent text-v7-on-accent disabled:opacity-45',
+    <button data-v7-button type="button" {...p} className={cx('inline-flex items-center justify-center gap-[6px] rounded-full bg-v7-accent text-v7-on-accent disabled:opacity-45',
       size === 'large' ? 't-label-button min-h-[46px] w-full p-[14px]' : 't-label-action min-h-[44px] px-[18px] py-[11px]', className)} />
   );
 }
 
 export function SecondaryButton({ className, ...p }: Btn) {
-  return <button type="button" {...p} className={cx('t-label-button inline-flex min-h-[46px] w-full items-center justify-center rounded-full border border-v7-line bg-v7-card p-[14px] text-v7-ink', className)} />;
+  return <button data-v7-button type="button" {...p} className={cx('t-label-button inline-flex min-h-[46px] w-full items-center justify-center rounded-full border border-v7-line bg-v7-card p-[14px] text-v7-ink', className)} />;
 }
 
 export function GhostButton({ className, ...p }: Btn) {
-  return <button type="button" {...p} className={cx('t-label-small inline-flex min-h-[44px] items-center justify-center rounded-full border border-v7-line bg-v7-card px-[14px] py-[10px] text-v7-ink', className)} />;
+  return <button data-v7-button type="button" {...p} className={cx('t-label-small inline-flex min-h-[44px] items-center justify-center rounded-full border border-v7-line bg-v7-card px-[14px] py-[10px] text-v7-ink', className)} />;
 }
 
 export function PillButton({ className, ...p }: Btn) {
-  return <button type="button" {...p} className={cx('t-label-semibold inline-flex min-h-[44px] items-center justify-center rounded-full px-[16px] py-[10px] text-v7-muted', className)} />;
+  return <button data-v7-button type="button" {...p} className={cx('t-label-semibold inline-flex min-h-[44px] items-center justify-center rounded-full px-[16px] py-[10px] text-v7-muted', className)} />;
 }
 
 export function Back({ onClick, label = 'Back' }: { onClick?: () => void; label?: string }) {
   return (
-    <button type="button" onClick={onClick ?? (() => back())} className="t-label-semibold -ml-[10px] inline-flex min-h-[44px] items-center px-[10px] text-v7-accent">
+    <button data-v7-button type="button" onClick={onClick ?? (() => back())} className="t-label-semibold -ml-[10px] inline-flex min-h-[44px] items-center px-[10px] text-v7-accent">
       ‹ {label}
     </button>
   );
 }
 
 export function TextLink({ onClick, children, arrow = true }: { onClick: () => void; children: ReactNode; arrow?: boolean }) {
-  return <button type="button" onClick={onClick} className="t-label-semibold inline-flex min-h-[44px] items-center text-left text-v7-accent">{children}{arrow && ' ›'}</button>;
+  return <button data-v7-button type="button" onClick={onClick} className="t-label-semibold inline-flex min-h-[44px] items-center text-left text-v7-accent">{children}{arrow && ' ›'}</button>;
 }
 
 // Chip (Body/Small) and Segment (Label/Semibold) look alike; Segment is one choice of a few, Chip toggles.
 export function Chip({ selected, children, ...p }: Btn & { selected: boolean }) {
   return (
-    <button type="button" aria-pressed={selected} {...p} className={cx('t-body-small relative inline-flex min-h-[35px] min-w-[44px] items-center justify-center rounded-full border px-[12px] py-[7px] before:absolute before:-inset-y-[5px] before:inset-x-0 before:content-[""]',
+    <button data-v7-button type="button" aria-pressed={selected} {...p} className={cx('t-body-small relative inline-flex min-h-[35px] min-w-[44px] items-center justify-center rounded-full border px-[12px] py-[7px] before:absolute before:-inset-y-[5px] before:inset-x-0 before:content-[""]',
       selected ? 'border-v7-ink bg-v7-ink text-v7-app' : 'border-v7-line bg-v7-card text-v7-ink')}>{children}</button>
   );
 }
@@ -92,7 +92,7 @@ export function Segments<T extends string>({ options, value, onChange, label }: 
   return (
     <div role="tablist" aria-label={label} className="flex gap-[6px]">
       {options.map(o => (
-        <button key={o.id} type="button" role="tab" aria-selected={o.id === value} onClick={() => onChange(o.id)}
+        <button data-v7-button data-v7-wrap key={o.id} type="button" role="tab" aria-selected={o.id === value} onClick={() => onChange(o.id)}
           className={cx('t-label-semibold relative inline-flex min-h-[32px] items-center rounded-full border px-[13px] py-[7px] before:absolute before:-inset-y-[6px] before:inset-x-0 before:content-[""]',
             o.id === value ? 'border-v7-ink bg-v7-ink text-v7-app' : 'border-v7-line bg-v7-card text-v7-ink')}>{o.name}</button>
       ))}
