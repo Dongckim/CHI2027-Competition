@@ -518,3 +518,13 @@ Figma 갱신: 07p "Do you have a paper at CHI?"(950:2182)와 07r "Is this your p
 | 줄 제목 | 16 / 600 | 발표 줄 |
 | 본문 | 14 / 400 | |
 | 보조 | 12 / 400–800 | 메타, 머리말, 앱 바 |
+
+## 41. 12종족과 공유 (2026-12-02, 디자이너 확인 전)
+원준 모델 12/02d가 종족을 8 → 12개로 나눔(recsys/docs/library.md). 사용자 결정 「Full 12 tribes now」.
+- 이름은 엔진 그대로(Title Case, 예: "AI & Agents", "Privacy, Safety & Responsible AI"). 화면 11·13·17·OG·잠금화면 그림에 그대로 나옴
+- 새 모양 4개는 해석(확인 전): Privacy, Safety & Responsible AI ▼(아래 삼각형), Sustainability & Critical HCI ✿(꽃잎 5개), Haptics & the Body ☾(초승달), Data & Visualization ◐(반 채운 원). 파일 `app/src/assets/arc/tribe-{safety,critical,senses,data}.svg`, 24×24 한 색
+- 예전 Design & creativity ⬟ = 새 Creativity, Design & Play(같은 오각형). Society ★ = Communities & Social Media
+- 새 색(예전 화면·OG·잠금화면만, v7은 잉크색 모양): safety #8FA3C2, critical #9CCB3B, senses #C99AC0, data #D2A27F — 해석(확인 전)
+- 37 Browse가 8칸 → 12칸(가로 스크롤 그대로)
+- 공유(UX 검토 12/02, 해석(확인 전)): 13 답 카드·13b 주제 카드 아래 윤곽 버튼 "Send to a colleague"(위쪽 아이콘만으로는 잘 안 보임). 17 시트 안에 19 "How it looks in a chat" 미리보기를 바로 보여 줌(전에는 링크 하나 더). 폰에서는 주 버튼이 "Send link"(시스템 공유창), 노트북은 "Copy link". 20 받은 화면에 "2 agree · 2 it depends · 3 new angles" 줄
+- 주제(단어) 모드: 테마 이름·설명은 원준 라이브러리 코너(예: "Deepfakes, AI labels and trust signals"). 전에는 CHI 세션 이름("Posters (Tuesday)")이 테마로 나옴. 주제 모드 발표 태그는 관점 대신 "Theme"

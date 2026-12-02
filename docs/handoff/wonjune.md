@@ -45,3 +45,14 @@
 ## 참고: 엔진 모양
 - 결과 문장이 없는 Reframe(Same subject)은 인용이 없다.
 - 14 Q&A 시드 질문(`seed: true`)은 쓰지 않는다(사용자 결정 「14 시드 질문: 계속 뺌」).
+
+## 12/02 모델 12/02d를 앱에 붙이며 (stage/B5-12-tribes)
+앱이 한 것: 12종족(Arc 0.3.0, `design` → `creativity`), 종족은 `tribe.id`로 연결(이름은 `runner_up`만), 주제(단어)는 `topic` 화면의 라이브러리 테마·Off your map을 씀(테마 발표의 관점은 `judgeKeys`), 질문은 노드의 `mix.tag`(agree/depends/angle)를 관점으로 씀(조건 붙은 Support → It depends).
+
+확인해 줄 것 (원준 확인 필요)
+1. **zip 맨 위에 폴더가 하나 더 있다**(`chi2026-retriever/angles.json`). 앱은 `/model/angles.json`을 읽어서 그대로면 모델을 못 찾는다. 앱의 `fetch-model.mjs`가 맨 위 폴더 하나를 벗기도록 고침. 다음 패키지도 이 모양이면 그대로 됨
+2. **자유 질문에서 "yes"가 거의 없다.** 질문 10개 중 yes 0개 3, 1개 5, 2개 2. 나머지는 대부분 new angle(6–7개). 예: "Do older adults trust voice assistants?" → angle 7, "Do dark patterns harm user privacy?" → angle 7. 같은 주제의 선반 질문("Does an agent's warmth or empathy make older adults trust and engage with it more?")은 yes 2 · depends 2라서, 자유 질문을 선반 질문에 가깝게 붙이는 방법이 있으면 좋겠음
+3. **`answer.line`이 0/0일 때 "split between yes and it depends"** ("Do older adults trust voice assistants?"). 앱은 이 줄을 쓰지 않고 자기 문장을 씀
+4. **"asdf" → corrected "asd"** 로 읽어 자폐 관련 질문 3개를 냄. 짧은 무의미 문자열은 고치지 않는 편이 나아 보임
+5. **CHI에 없는 말도 동네가 생긴다**: "pizza" → Haptics & the Body, "블록체인" → Devices, Robots & Making. warning은 나옴. 앱은 주제 화면에 "No talk at CHI uses “pizza”. These are the nearest themes ARC found."를 붙임
+6. 계약: Arc 0.3.0 `tribe` 12개(+예전 `design`은 읽기만), 엔진 인터페이스 `buildArc`가 주제일 때 `themes`·`wild`를 같이 돌려줌(Arc 밖, 폰에만)
