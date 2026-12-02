@@ -66,9 +66,22 @@ export function makeProgramme(s: Schedule) {
 export type Programme = ReturnType<typeof makeProgramme>;
 
 let made: Programme | null = null;
+let failedOnce = false;
+/** The programme, or null while it loads. A failed load (offline before the first visit saved it) says so once and tries
+ *  again when the phone is back online, so a screen never waits on "Loading…" for nothing. */
 export function useProgramme(): Programme | null {
   const [p, setP] = useState<Programme | null>(made);
-  useEffect(() => { if (!made) loadSchedule().then(s => { made = makeProgramme(s); setP(made); }, () => {}); }, []);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (made) { setP(made); return; }
+    let live = true;
+    loadSchedule().then(s => { made = makeProgramme(s); if (live) setP(made); }, () => {
+      if (!failedOnce) { failedOnce = true; import('./shell').then(m => m.toast("Couldn't load the CHI programme. Connect to the internet and it will load.")); }
+      const again = () => { if (live) setAttempt(a => a + 1); };
+      addEventListener('online', again, { once: true });
+    });
+    return () => { live = false; };
+  }, [attempt]);
   return p;
 }
 
