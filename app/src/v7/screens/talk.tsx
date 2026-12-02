@@ -171,12 +171,11 @@ export function TalkView({ k }: { k: string }) {
       {live
         ? <PrimaryButton className="rise" onClick={() => push(`${talkPath(k)}/ask`)}>Ask during the talk</PrimaryButton>
         : <div className="rise flex flex-wrap gap-[8px]">
-            <PrimaryButton size="small" aria-pressed={inDay} onClick={() => {
-              if (inDay) { removeFromDay([k]); toast('Removed from your day', () => addToDay([k])); }
-              else { addToDay([k]); toast('Added to your day', () => removeFromDay([k])); }
-            }}><span key={String(inDay)} className="v7-pop">{inDay ? 'In your day ✓' : 'Add to my day'}</span></PrimaryButton>
+            {inDay
+              ? <GhostButton aria-pressed className="border-v7-ink" onClick={() => { removeFromDay([k]); toast('Removed from your day', () => addToDay([k])); }}><span className="v7-pop">✓ In your day</span></GhostButton>
+              : <PrimaryButton size="small" aria-pressed={false} onClick={() => { addToDay([k]); toast('Added to your day', () => removeFromDay([k])); }}>Add to my day</PrimaryButton>}
             <GhostButton aria-pressed={saved} className={saved ? 'border-v7-ink' : undefined} onClick={() => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved to My CHI', () => toggleSaved(k)); }}>
-              <span key={String(saved)} className="v7-pop">{saved ? 'Saved ✓' : 'Save'}</span>
+              <span key={String(saved)} className="v7-pop">{saved ? '✓ Saved' : 'Save'}</span>
             </GhostButton>
           </div>}
 
@@ -207,7 +206,7 @@ export function TalkView({ k }: { k: string }) {
         <div className="flex flex-wrap gap-[8px] pt-[2px]">
           {tribe && <GhostButton onClick={() => push(`${talkPath(k)}/find`)}>Find each other</GhostButton>}
           <GhostButton data-v7-wrap onClick={translate}>Talk with live translation</GhostButton>
-          {started && <GhostButton aria-pressed={heard} onClick={() => update(s => toggleHeard(s, k))}>{heard ? 'Heard ✓' : 'I heard it'}</GhostButton>}
+          {started && <GhostButton aria-pressed={heard} onClick={() => update(s => toggleHeard(s, k))}>{heard ? '✓ Heard' : 'I heard it'}</GhostButton>}
         </div>
       </Card>
 

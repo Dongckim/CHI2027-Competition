@@ -22,7 +22,7 @@ import { Page, Eyebrow, Fine, Shelf, Card, Empty, Sheet, toast, useQuestion, isL
 import { Back, Field, GhostButton, Glyph, IconButton, KIND, MixTile, PendingTile, PrimaryButton, Segments, Tag, TextLink, type Kind } from '../ui';
 import { useV7, addToDay, removeFromDay, setCurrent, setWild, choose, unchoose, pairKey, type V7 } from '../state';
 import { useProgramme, DAYS, longDay, shortDay, dateNum, initials, type Programme, type Talk } from '../programme';
-import { SUB, WHAT, PLAIN, kindIn, type Mix } from '../mixes';
+import { WHAT, PLAIN, kindIn, type Mix } from '../mixes';
 import { push, tab } from '../nav';
 import { ShareSheet } from './share';
 
@@ -273,7 +273,7 @@ function Today({ q, p, now, v }: { q: Question; p: Programme; now: number; v: V7
                     <button key={t.key} type="button" onClick={() => toast(`${t.first} presents ${t.when}${t.room ? ` in ${t.room}` : ''}`)}
                       className="flex w-[92px] shrink-0 flex-col items-center gap-[2px] text-center">
                       <span aria-hidden="true" className="mb-[4px] grid size-[56px] place-items-center rounded-full text-[14px] font-extrabold text-white" style={{ background: k ? KIND[k].color : 'var(--v7-ink)' }}>{initials(t.first)}</span>
-                      <span className="t-label-small line-clamp-2">{t.first}</span>
+                      <span className="t-label-small line-clamp-2 min-h-[2.4em]">{t.first}</span>
                       <span className="t-fine text-v7-muted">Presents<br />{t.when}</span>
                     </button>
                   );
@@ -379,21 +379,22 @@ function TopicBlock({ q }: { q: Question }) {
       {res === null && <p role="status" className="t-fine text-v7-muted">Finding questions…</p>}
       {res === 'error' && <p role="status" className="t-fine text-v7-muted">Couldn't find questions for this topic. Ask your own below.</p>}
       {res && res !== 'error' && !res.list.length && <p className="t-fine text-v7-muted">No question in the programme reads right for this topic. Ask your own below.</p>}
-      {res && res !== 'error' && res.list.map(t => {
+      {/* rows split by hairlines, not cards inside the card (사용자 결정 「13b 주제 카드 안쪽 카드 → 구분선」) */}
+      {res && res !== 'error' && res.list.length > 0 && <div className="divide-y divide-v7-line border-y border-v7-line">{res.list.map(t => {
         const a = t.arc.nodes.filter(x => x.angle === 'S').length, d = t.arc.nodes.filter(x => x.angle === 'T').length;
         return (
-          <button key={t.text} type="button" onClick={() => void open(t)} className="flex w-full flex-col gap-[6px] rounded-[12px] border border-v7-line bg-v7-card px-[14px] py-[12px] text-left">
-            <span className="t-label-small">{t.text}</span>
+          <button key={t.text} type="button" onClick={() => void open(t)} className="flex w-full flex-col gap-[6px] py-[12px] text-left">
+            <span className="flex items-start justify-between gap-[10px]"><span className="t-label-small">{t.text}</span><span aria-hidden="true" className="t-label-small text-v7-muted">›</span></span>
             {a + d > 0 && <span aria-hidden="true" className="flex h-[6px] overflow-hidden rounded-full"><i style={{ flex: a, background: 'var(--v7-agree)' }} /><i style={{ flex: d, background: 'var(--v7-depends)' }} /></span>}
-            <span className="t-fine text-v7-muted">{a} say yes · {d} say it depends · Tap to see both sides</span>
+            <span className="t-fine text-v7-muted">{a} say yes · {d} say it depends · {a && d ? 'Tap to see both sides' : 'Tap to see the talks'}</span>
           </button>
         );
-      })}
+      })}</div>}
       <div className="flex flex-col gap-[6px] pt-[4px]">
         <Eyebrow>Not quite it? Ask your own</Eyebrow>
         <div className="flex items-center gap-[8px]">
           <div className="min-w-0 flex-1"><Field label="Your own question" value={own} onChange={setOwn} onEnter={askOwn} placeholder="e.g. Does it help older adults?" /></div>
-          <GhostButton onClick={askOwn} disabled={!own.trim()}>Ask</GhostButton>
+          <GhostButton className="h-[48px]" onClick={askOwn} disabled={!own.trim()}>Ask</GhostButton>
         </div>
         <Fine>Or skip questions and just browse the themes below.</Fine>
       </div>
@@ -479,7 +480,7 @@ function Week({ q, p, now, v, over }: { q: Question; p: Programme; now: number; 
         <>
           {shown.map(i => <InsightCard key={i.key} i={i} />)}
           {ins.length > 3 && <div className="rise"><TextLink arrow={false} onClick={() => setMore(!more)}>{more ? 'Show less' : `Show ${ins.length - 3} more`}</TextLink></div>}
-          <Shelf title="Timeline" action={<TextLink arrow={false} onClick={addDay}>{toAdd.length ? 'Add the day to My CHI' : 'All in your day ✓'}</TextLink>} />
+          <Shelf title="Timeline" action={<TextLink arrow={false} onClick={addDay}>{toAdd.length ? 'Add the day to My CHI' : '✓ All in your day'}</TextLink>} />
           <div>
             {list.map(t => {
               const sk = v.skip.includes(t.key), isC = clash.has(t.key) && !sk && !Object.values(v.choice).includes(t.key);
@@ -592,7 +593,7 @@ export function AllTalks({ id }: { id: string }) {
         <Fine>{[plural(q.keys.length, 'talk'), daysOf(p, q.keys).join(', '), kinds.join(', ')].filter(Boolean).join(' · ')}</Fine>
       </div>
       <div className="rise flex flex-wrap gap-[8px]">
-        {q.keys.length > 0 && <PrimaryButton size="small" onClick={addAll}>{q.keys.every(k => v.day.includes(k)) ? 'In your day ✓' : 'Add all to my day'}</PrimaryButton>}
+        {q.keys.length > 0 && (q.keys.every(k => v.day.includes(k)) ? <GhostButton className="border-v7-ink" onClick={addAll}>✓ In your day</GhostButton> : <PrimaryButton size="small" onClick={addAll}>Add all to my day</PrimaryButton>)}
         <GhostButton onClick={() => push('ask')}>Change question</GhostButton>
       </div>
       <Shelf title="Mixes" />
@@ -659,16 +660,17 @@ export function MixView({ id, mix }: { id: string; mix: string }) {
   return (
     <Page label={`${KIND[m.kind].name}: ${m.title}`}>
       <div className="flex items-center justify-between"><Back /><IconButton compact icon="share" label="Share this question" onClick={() => setShare(true)} /></div>
-      <div className="relative flex h-[199px] flex-col justify-end gap-[4px] rounded-[18px] p-[18px] text-white" style={{ background: coverOf(m, ti), viewTransitionName: 'mix-cover' }}>
-        <span className="absolute top-[16px] left-[16px] inline-flex size-[44px] items-center justify-center rounded-[12px] bg-[var(--v7-white-18)]"><Glyph kind={m.kind} tone="white" size={30} /></span>
-        <span className="t-micro opacity-90">{KIND[m.kind].name} · {plural(m.keys.length, 'talk')}</span>
-        <h1 className="text-[26px] leading-[1.15] font-bold">{m.title}</h1>
-      </div>
-      <div className="rise flex items-start gap-[10px] rounded-[14px] border border-v7-line bg-v7-card p-[12px] text-[13px] leading-[1.45]">
-        <Glyph kind={m.kind} size={22} /><span><b>{m.kind === 'theme' ? m.sub : SUB[m.kind]}.</b> {WHAT[m.kind]}</span>
+      {/* 150 px cover that says what the mix is (사용자 결정 「15 믹스 표지 150px, 설명을 표지 안으로, 아래 중복 카드 제거」) */}
+      <div className="flex min-h-[150px] flex-col gap-[6px] rounded-[18px] p-[16px] text-white" style={{ background: coverOf(m, ti), viewTransitionName: 'mix-cover' }}>
+        <span className="flex items-center gap-[10px]">
+          <span className="inline-flex size-[36px] shrink-0 items-center justify-center rounded-[10px] bg-[var(--v7-white-18)]"><Glyph kind={m.kind} tone="white" size={22} /></span>
+          <span className="t-micro opacity-90">{KIND[m.kind].name} · {plural(m.keys.length, 'talk')}</span>
+        </span>
+        <h1 className="mt-auto t-title-page">{m.title}</h1>
+        <p className="t-body-small">{m.kind === 'theme' ? m.sub : WHAT[m.kind]}</p>
       </div>
       <div className="rise flex flex-wrap gap-[8px]">
-        {m.keys.length > 0 && <PrimaryButton size="small" onClick={addMix} aria-pressed={allIn}>{allIn ? 'In your day ✓' : 'Add to my day'}</PrimaryButton>}
+        {m.keys.length > 0 && (allIn ? <GhostButton className="border-v7-ink" onClick={addMix} aria-pressed>✓ In your day</GhostButton> : <PrimaryButton size="small" onClick={addMix} aria-pressed={false}>Add to my day</PrimaryButton>)}
         {canAdd && <GhostButton onClick={() => setAdding(true)}>+ Add talks</GhostButton>}
       </div>
       <div>

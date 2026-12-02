@@ -86,7 +86,8 @@ export function TextLink({ onClick, children, arrow = true }: { onClick: () => v
 export function Chip({ selected, children, ...p }: Btn & { selected: boolean }) {
   return (
     <button data-v7-button type="button" aria-pressed={selected} {...p} className={cx('t-body-small relative inline-flex min-h-[35px] min-w-[44px] items-center justify-center rounded-full border px-[12px] py-[7px] before:absolute before:-inset-y-[5px] before:inset-x-0 before:content-[""]',
-      selected ? 'border-v7-ink bg-v7-ink text-v7-app' : 'border-v7-line bg-v7-card text-v7-ink')}>{children}</button>
+      // selected: ink outline + ✓, not a solid black fill (사용자 결정 「선택 칩은 검은 채움 대신 진한 테두리 + ✓」)
+      selected ? 'gap-[4px] border-[1.5px] border-v7-ink bg-v7-card font-semibold text-v7-ink' : 'border-v7-line bg-v7-card text-v7-ink')}>{selected && <span aria-hidden="true">✓</span>}{children}</button>
   );
 }
 
