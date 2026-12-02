@@ -19,7 +19,7 @@
     angles.py          the Arc engine: Support / Reframe / Challenge around a question
     narrow.json        sharper questions written offline for typed words and session names
     tribe_words.json   how many talks of each tribe use each word (the tribe of what is typed)
-    tribe_model.json   the tribe of what is typed: a small model trained on 16,000 things attendees type
+    tribe_model.json   the tribe of what is typed: a small model trained on 15,600 things attendees type
                        (scripts/gen_tribe_data.py, scripts/train_tribe.py)
     angles.json        finding cards per talk (offsets into program.json), tribes, labels,
                        debut authors; phrase_vec.npy + phrase_scale.npy: their phrase vectors

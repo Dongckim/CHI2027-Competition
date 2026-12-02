@@ -478,3 +478,55 @@ The phone adds the model's probability to the old vote-plus-naive-Bayes score (T
 **Limits.** The gains are small against sets this size: two questions and two words. Most remaining misses are questions between two tribes, where the gold label is itself one writer's choice ("Does social media use harm wellbeing?", gold Society, model Health). The second tribe covers them: in the first two, 78 of 80 questions and 97 of 100 words.
 
 **Cost on the phone.** One file, `tribe_model.json`, of 12.5 KB; the zip stays 28.7 MB. A tribe costs 1,288 multiply-adds, plus one extra encoder pass when a typed word is narrowed. Arc time in the JavaScript engine is unchanged within noise (median 0.05 s default, 0.07 s ring view, warm). Python and JavaScript match on all 280 parity cases. `run_angle_cases.py` gives 47/48, with the new case "tribe model" passing. The case "Do AI tools reduce critical thinking?" is now Learning, with AI second (margin 0.008), so that test accepts the second tribe.
+
+**Against an LLM asked directly (12/2, `scripts/compare_tribe_llm.py`, `docs/tribe_llm_compare.json`).** Qwen3-14B, the model that wrote the training data, was given the eight tribe definitions and asked for the area and a second one.
+
+| | phone model (12.5 KB) | Qwen3-14B (28 GB) |
+|---|---|---|
+| 80 questions, first right | **72** | 65 |
+| 80 questions, right in the first two | **78** | 73 |
+| 100 words, best fit | **87** | 86 |
+| 100 words, acceptable | 96 | **98** |
+| 100 words, best fit in the first two | **97** | 90 |
+| time per item | 3.6 ms on a CPU, on the phone | 0.1 s on a server GPU, batched |
+
+The LLM reads the definitions but not how CHI groups its talks. It puts games and play under Learning & families (8 of its 15 question misses), where the CHI talks on them sit in Design & creativity. The phone model takes that from the talks' vote.
+
+**And Claude Opus 5.5 (12/2, `docs/tribe_opus_compare.json`).** A fresh agent that had not seen the answers was given the same definitions and the 180 items in shuffled order.
+
+| | phone model | Qwen3-14B | Opus 5.5 |
+|---|---|---|---|
+| 80 questions, first right | 72 | 65 | **76** |
+| 80 questions, right in the first two | 78 | 73 | **79** |
+| 100 words, best fit | 87 | 86 | **95** |
+| 100 words, acceptable | 96 | 98 | **100** |
+
+Opus's four misses are all questions between two tribes ("Do conversational agents reduce loneliness?": AI, Health second). This comparison favours Opus. The gold labels were written by Claude: the 80 questions were written per tribe by a Claude agent, and the 100 words were labelled in a Claude session. Opus shares that judgement. Opus would also run on a server through an API, so every typed text would leave the phone.
+
+## 12/2 The tribe model trained on data written by Claude Opus 5.5
+
+**Data.** The same task as `gen_tribe_data.py` (4 questions and 4 search terms for every talk, each with its tribe and a second one), written instead by Claude Opus 5.5 agents. Each of the 47 agents took about 60 talks (`data/processed/tribe_opus_in/`). It read only its input file and the instructions, and ran no code. `scripts/check_tribe_opus.py` checked every batch and converted it:
+- 2,775 talks, 11,097 questions and 11,100 terms; 3 items were dropped
+- also each talk's own tribe, kept for a later paper-classification model
+
+After removing duplicates and evaluation items, 15,619 items remain. About 3.9 million tokens and 30 minutes of agent time; training took about 20 minutes on a CPU node.
+
+The labels are steadier than Qwen3-14B's: cross-validated accuracy on their own labels is 0.73 against 0.66. Opus does not put "How can we design …" questions under Design.
+
+**Choice.** The model and the blend weight were chosen by the 48 dev questions and the 70 words used before. The Opus-data model alone (TRIBE_BLEND = 0) scored 109 there, the best so far; the Qwen-data blend of 12/1 scored 108.
+
+| | before 12/1 | Qwen-data model (12/1) | **Opus-data model (now)** | Qwen3-14B asked directly | Opus 5.5 asked directly |
+|---|---|---|---|---|---|
+| 80 questions, first right | 70 | **72** | 69 | 65 | 76 |
+| 80 questions, right in the first two | 76 | **78** | 77 | 73 | 79 |
+| 100 words, best fit | 86 | 87 | **92** | 86 | 95 |
+| 100 words, acceptable | 94 | 96 | **97** | 98 | 100 |
+| 100 words, best fit in the first two | 95 | 97 | **99** | 90 | 98 |
+| held-out 32 questions + 30 new words, first right | 50 | 51 | **52** | | |
+| size on the phone | 0 | 12.5 KB | 12.5 KB | 28 GB, server | API |
+
+The Opus-data model is 5 better on words and 3 worse on questions than the Qwen-data model. On what neither choice saw it is one better, so the two are close; it was taken by the rule fixed beforehand (the dev score). It closes most of the gap to Opus on words (92 against 95 best fit, 99 against 98 in the first two). On questions Opus asked directly stays ahead: 76 against 69.
+
+As before, the gold labels were written by Claude. Training on Opus labels moves the model toward the labeller's own judgement, so these numbers favour it and Opus; a set labelled by people is needed to say more.
+
+The engine, the size and the speed are unchanged: Python and JavaScript match on all 280 cases, `run_angle_cases.py` gives 47/48 (the known Tuesday sleep Arc), and Arc median is 0.05 s default and 0.07 s ring view. The 12/1 Qwen-data model is kept as `data/processed/tribe_model_qwen.json`.

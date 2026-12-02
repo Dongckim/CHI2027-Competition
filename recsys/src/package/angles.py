@@ -519,7 +519,9 @@ TRIBE_RULES = [
 ]
 # ASCII word edges, as the phone's JavaScript reads them ("VR에서" is VR)
 _TRIBE_RX = [(n, re.compile(p, re.I | re.A)) for n, p in TRIBE_RULES]
-TRIBE_BLEND = 1.0     # the trained tribe model's probability plus this much of the vote and naive Bayes
+TRIBE_BLEND = 0.0     # the trained tribe model's probability plus this much of the vote and naive Bayes
+                      # (12/2: 0 for the model trained on Opus-written data, chosen on the dev set;
+                      # the Qwen-data model of 12/1 wanted 1.0)
 TRIBE_ALSO = 0.5      # the second tribe is named too when its probability is at least this share of the first
 TRIBE_NB = 0.5         # weight of the typed words' own tribe beside the talks' vote
 WARN_WORDS = 3         # a topic this short ("loneliness", "TikTok") is on topic when
@@ -1505,7 +1507,7 @@ class Angles:
         tot = sum(w.values())
         sc = {j: w.get(j, 0.0) / tot for j in range(len(self.tribes))}
         nb = self._tribe_nb(text)
-        # 12/1: a model trained on 16,000 things attendees type, when the text and its vector are
+        # 12/2: a model trained on 15,600 things attendees type (written by Claude Opus 5.5), when the text and its vector are
         # at hand; else the talks' vote plus the naive Bayes and the keyword rules (11/27)
         model = bool(self.tribe_model and text and vec is not None)
         if nb:
@@ -1514,7 +1516,7 @@ class Angles:
             old = sc
         if model:
             # the model's probability plus TRIBE_BLEND of the vote and naive Bayes (chosen on the dev
-            # questions and words: 12/1, questions 70 -> 72 of 80, words 94 -> 96 of 100 acceptable)
+            # questions and words)
             pr = self._tribe_probs(vec, [sc[j] for j in range(len(self.tribes))], nb, text)
             sc = {j: pr[j] + TRIBE_BLEND * old[j] for j in sc}
         else:

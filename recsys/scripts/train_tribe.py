@@ -120,12 +120,14 @@ def norm(t):
 def load_items(weak=False):
     """[(text, tribe, second, group, source)] from the LLM data (and the weak data)."""
     rows = []
-    for f in sorted(glob.glob(os.path.join(PROC, "tribe_raw", "shard_*.json"))):
-        with open(f, encoding="utf-8") as fh:
-            for tid, r in json.load(fh).items():
-                for key in ("questions", "terms"):
-                    for t, a, s in r.get(key, []):
-                        rows.append((t, a, s, tid, key))
+    # CHI_TRIBE_DIRS: which data, "tribe_raw" (Qwen3-14B, 12/1), "tribe_opus" (Claude Opus 5.5, 12/2) or both
+    for d_ in os.environ.get("CHI_TRIBE_DIRS", "tribe_raw").split(","):
+        for f in sorted(glob.glob(os.path.join(PROC, d_, "shard_*.json"))):
+            with open(f, encoding="utf-8") as fh:
+                for tid, r in json.load(fh).items():
+                    for key in ("questions", "terms"):
+                        for t, a, s in r.get(key, []):
+                            rows.append((t, a, s, tid, key))
     if weak:
         with open(os.path.join(PROC, "angles.json"), encoding="utf-8") as fh:
             ang = json.load(fh)
@@ -234,13 +236,14 @@ def main():
     q_ok, w_best, w_ok = score_eval(clf)
     print(f"chosen C {best[1]} (cv {best[0]:.3f}) | evaluation: questions {q_ok}/{len(evq)}, "
           f"words best {w_best}/{len(evw)}, acceptable {w_ok}/{len(evw)}", flush=True)
-    out = {"tribes": names, "W": np.round(clf.coef_, 5).tolist(), "b": np.round(clf.intercept_, 5).tolist(),
+    out = {"tribes": names, "data": os.environ.get("CHI_TRIBE_DIRS", "tribe_raw"), "W": np.round(clf.coef_, 5).tolist(), "b": np.round(clf.intercept_, 5).tolist(),
            "features": {"vec": 128, "vote": len(names), "nb": len(names), "rules": len(names), "named": len(names)},
            "trained_on": {"items": len(kept), "weak": weak, "C": best[1], "cv_accuracy": round(best[0], 3)},
            "evaluation": {"questions": [q_ok, len(evq)], "words_best": [w_best, len(evw)], "words_acceptable": [w_ok, len(evw)]}}
-    with open(os.path.join(PROC, "tribe_model.json"), "w", encoding="utf-8") as f:
+    name = os.environ.get("CHI_TRIBE_OUT", "tribe_model.json")
+    with open(os.path.join(PROC, name), "w", encoding="utf-8") as f:
         json.dump(out, f)
-    print("wrote data/processed/tribe_model.json")
+    print(f"wrote data/processed/{name}")
 
 
 if __name__ == "__main__":
