@@ -194,7 +194,7 @@ export function TalkView({ k }: { k: string }) {
         {isNew && <p className="t-fine text-v7-muted"><span aria-hidden="true">✦ </span>New to CHI · no paper under this name in CHI 2023–2025</p>}
       </div>
 
-      {kind && <Card><CardTitle>Why it's here</CardTitle><p className="t-body">{WHAT[kind]}</p></Card>}
+      {kind && <Card><CardTitle>About this mix</CardTitle><p className="t-body">{WHAT[kind]}</p></Card>}
 
       <Card>
         <CardTitle>From the abstract</CardTitle>

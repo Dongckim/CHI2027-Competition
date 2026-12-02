@@ -22,7 +22,7 @@ import { Page, Eyebrow, Fine, Shelf, Card, Empty, Sheet, toast, useQuestion, isL
 import { Back, Field, GhostButton, Glyph, IconButton, KIND, MixTile, PendingTile, PrimaryButton, Segments, ShareButton, Tag, TextLink, type Kind } from '../ui';
 import { useV7, addToDay, removeFromDay, setCurrent, setWild, choose, unchoose, pairKey, setV7, type V7 } from '../state';
 import { useProgramme, DAYS, longDay, shortDay, dateNum, initials, type Programme, type Talk } from '../programme';
-import { WHAT, PLAIN, kindIn, type Mix } from '../mixes';
+import { WHAT, kindIn, plainOf, isOpenQuestion, type Mix } from '../mixes';
 import { push, tab } from '../nav';
 import { ShareSheet } from './share';
 
@@ -41,11 +41,14 @@ const themeIndex = (mixes: Mix[], m: Mix) => mixes.filter(x => x.kind === 'theme
 // ── Pure rules (counts and times only) ──
 
 /** 13 verdict from the counts of Agrees and It depends (prototype answerBlock; zero cases written out). */
-// "How do blind people use …?" has no yes or no: the Agrees talks answer it head-on (UX review 12/02, production)
-export const isOpenQuestion = (q: string) => /^\s*(how|what|why|which|who|whom|where|when|in what|to what)\b/i.test(q);
-export function verdictOf(agree: number, depends: number, open = false) {
+export function verdictOf(agree: number, depends: number, open = false, angle = 0) {
   // one talk is not a trend: say so instead of "mostly yes" (UX review 12/02, model 12/02d gives many questions 0–1)
   if (!agree && !depends) return 'No talk here answers it head-on. The new angles come closest.';
+  // 2 of 7 is not "mostly yes" either: when the direct answers are under half of what ARC sorted, say how few (review 12/02)
+  if (agree + depends > 1 && (agree + depends) * 2 < agree + depends + angle) {
+    const what = open ? 'answer it head-on' : depends ? (agree ? `say yes or it depends` : 'say it depends') : 'say yes';
+    return `Only ${agree + depends} of ${agree + depends + angle} talks ${what}. The rest look at it from a new angle.`;
+  }
   if (open) {
     if (agree + depends === 1) return `One talk ${agree ? 'answers it head-on' : 'shows where it depends'}. Too few to call it, so read the new angles too.`;
     return `${agree + depends} talks answer it head-on${depends ? `, ${depends} of them only in some settings` : ''}. Read them side by side.`;
@@ -244,7 +247,10 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
   const { revealed, done } = useReveal(q, shown.length + (wildLoaded ? 0 : 1), wildLoaded);
   const talks = q.keys.map(k => p.talk(k)).filter((t): t is Talk => !!t);
   const pool = [...new Set([...v.day, ...q.keys])].map(k => p.talk(k)).filter((t): t is Talk => !!t);
-  const liveList = pool.filter(t => isLive(t, now));
+  // Live now speaks for the question: a wildcard (off the question on purpose) is not promoted there unless it is in the
+  // person's day (review 12/02: a smart-home privacy wildcard headed a question about blind navigation)
+  const wildKeys = new Set(q.mixes.filter(m => m.kind === 'wild').flatMap(m => m.keys));
+  const liveList = pool.filter(t => isLive(t, now) && (!wildKeys.has(t.key) || v.day.includes(t.key)));
   const liveCard = liveList.find(t => v.day.includes(t.key)) ?? liveList[0] ?? null;
   // "Starting soon" is today's; when today has nothing left, the next day that has talks, named ("Next: Wed")
   const upcoming = talks.filter(t => t.start != null && t.start >= now).sort((a, b) => a.start! - b.start!);
@@ -279,7 +285,7 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
           {soon.length > 0 && <><Shelf title={soonTitle} /><div>{soon.slice(0, 3).map(t => <TalkItem key={t.key} k={t.key} kind={kindIn(q.arc, q.wild, t.key)} why={whyOf(q.arc, t.key)} />)}</div></>}
           {people.length > 0 && (
             <>
-              <Shelf title="People near your question" />
+              <Shelf title={q.mode === 'topic' ? 'People near this topic' : 'People near your question'} />
               <div className="rise -mx-[18px] flex gap-[12px] overflow-x-auto px-[18px] pb-[4px]">
                 {people.map(t => {
                   const k = kindIn(q.arc, q.wild, t.key);
@@ -317,7 +323,7 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
       {/* both lines sit in one cell, so the card is its final height from the start: it used to grow by ~75 px when the
           reveal ended and push the tiles down (사용자 「질문 등록할때도 한번 튕기는 형상」 12/02) */}
       <p role="status" className="grid text-[15px] leading-[1.35] font-extrabold">
-        <span className={cx('[grid-area:1/1] transition-[opacity,visibility] duration-300', !done && 'invisible opacity-0')}>{verdictOf(c.agree, c.depends, isOpenQuestion(q.arc.query))}</span>
+        <span className={cx('[grid-area:1/1] transition-[opacity,visibility] duration-300', !done && 'invisible opacity-0')}>{verdictOf(c.agree, c.depends, isOpenQuestion(q.arc.query), c.angle)}</span>
         <span className={cx('[grid-area:1/1] transition-[opacity,visibility] duration-200', done && 'invisible opacity-0')}>Reading CHI talks…</span>
       </p>
       <div aria-hidden="true" className="v7-dist flex h-[12px] gap-[2px] overflow-hidden rounded-full bg-v7-line">
@@ -326,7 +332,7 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
       <div className="grid grid-cols-2 gap-x-[10px]">
         {QUESTION_KINDS.map(k => {
           const m = mixOf(k), on = shownKind(k) && !!m?.keys.length;
-          const body = <><Glyph kind={k} size={14} /><span><b className="tabular-nums">{shownKind(k) ? c[k] : '–'}</b> {k === 'agree' && isOpenQuestion(q.arc.query) ? 'answer it' : PLAIN[k]}</span></>;
+          const body = <><Glyph kind={k} size={14} /><span><b className="tabular-nums">{shownKind(k) ? c[k] : '–'}</b> {plainOf(k, shownKind(k) ? c[k] : 2, q.arc.query)}</span></>;
           return on
             ? <button key={k} type="button" onClick={() => push(`mix/${q.arc.id}/${m!.id}`)} className="t-body-small flex min-h-[44px] items-center gap-[6px] text-left">{body}</button>
             : <span key={k} className={cx('t-body-small flex min-h-[44px] items-center gap-[6px]', !shownKind(k) && 'opacity-40')}>{body}</span>;
@@ -394,6 +400,8 @@ function TopicBlock({ q, onShare }: { q: Question; onShare: () => void }) {
         <Eyebrow>Topic</Eyebrow><span className="text-[19px] leading-[1.25] font-semibold">{q.arc.query}</span>
         <Fine>{plural(n, 'talk')} in your themes{count ? ` · about ${count} at CHI` : ''}</Fine>
         {count === 0 && <p className="t-body-small">No talk at CHI uses “{q.arc.query}”. These are the nearest themes ARC found.</p>}
+        {/* "about 1 at CHI" under themes about something else read as a match (review 12/02, "phenomenology") */}
+        {count != null && count > 0 && count <= 2 && <p className="t-body-small">Only {plural(count, 'talk')} at CHI {count === 1 ? 'uses' : 'use'} “{q.arc.query}”. Most themes below are the nearest ARC found.</p>}
       </div>
       <div className="flex flex-col gap-[2px] pt-[4px]">
         <h2 className="text-[15px] leading-[1.35] font-extrabold">What CHI talks study about this</h2>
