@@ -182,3 +182,6 @@ CHI 2027 Digital Experience Competition 출품작. 모바일 웹, 로그인 없�
 - v7-check 93/93(26화면, 움직임 켠 채도, 뒤로 가면 스크롤 그대로), v7-webkit 20/20, link 10/10, offline 6/6. 01까지 받은 바이트 127 → 129 KB, 1.09 → 1.31 s(index만 99.4 → 87.6 KB). LLM 자리는 지어내지 않고 비움(docs/handoff/claude-api-plan.md 끝 표)
 - 미리보기 배포(ondevice·Upstash): preview-check 7/7, v7-check --url 93/93. PR #139 머지 안 함(사용자 확인 뒤)
 - 12/02 사용자 결정 14개 반영(designer.md §39: 동네 = 잉크색 모양, 믹스 제목, 36 숨김, 01 데모 배너). 남은 것: 머지 승인, 12/10 예전 화면·검사 12개 삭제, 실기기
+- B2 v7 다듬기 (2026-12-02, stage/B2-v7-polish): 모든 화면 첫 줄 앱 바(ARC + 데모 문구 한 줄), 제목 26/700 하나, Back·링크 25px(누르는 영역 44), 13b 위쪽 약 90px 줄임, 시트가 뒤 화면을 지우던 버그·화면 옮긴 뒤 남던 토스트 고침
+- 움직임: push·뒤로·탭에서 떠오름 끔, 탭 0.2초 교차 페이드, 탭 막대는 전환 때 제자리, 넓은 줄은 눌러도 줄지 않고 흐려짐. v7-check 171/171(움직임 켬도), v7-webkit 29/29, qa:auto 10/10
+- 남은 것: 주 버튼 위치·09 전부 선택·15 표지·13b 상자 안 상자·11 빈칸은 사용자 판단(docs/stages/B2-v7-polish.md ④), Figma와 다른 점은 designer.md §40
