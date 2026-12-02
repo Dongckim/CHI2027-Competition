@@ -1,5 +1,5 @@
 // GET /s/<payload> (vercel.json rewrites it to /api/share?d=<payload>) → a tiny page with the link preview tags that
-// messengers read (Figma 16b 743:1697: title = the question, description "ARC · ↑ 2 support · ↻ 2 reframe · ⊣ 1 challenge ·
+// messengers read (Figma v7 19: title = the question, description "CHI talks that agree, depend or reframe this question · 2 agree ·
 // Tue 14" from the link's real counts and its first talk's day, site "arc2027.com"), which sends people straight on to the app's
 // #/r/<payload> (18). Stateless and silent: nothing is stored or logged; the payload is checked, never trusted.
 // The preview picture is og:image = /api/og?d=<payload> (functions/og.mjs).
@@ -14,19 +14,19 @@ const SITE = 'arc2027.com'; // Figma 16b and the og picture's credit line
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-/** "ARC · ↑ 2 support · ↻ 2 reframe · ⊣ 1 challenge · Tue 14" (Figma's words). The day only when the index is
- *  for the link's edition (ids are fixed within one edition) and knows one of its talks. */
+/** "CHI talks that agree, depend or reframe this question · 2 agree · 1 it depends · 2 new angles · Tue 14" (Figma v7 19).
+ *  The day only when the index is for the link's edition (ids are fixed within one edition) and knows one of its talks. */
 export function describe(n, edition, talks = TALKS) {
   const c = angleCounts(n);
   const day = talks?.edition === edition && n.map(([id]) => talks.papers[String(id)]).find(Boolean)?.[0];
-  return [`ARC finds CHI talks for a question · ↑ ${c.S} support · ↻ ${c.R} reframe · ⊣ ${c.T} challenge`, day].filter(Boolean).join(' · ');
+  return [`CHI talks that agree, depend or reframe this question · ${c.S} agree · ${c.T} it depends · ${c.R} new angle${c.R === 1 ? '' : 's'}`, day].filter(Boolean).join(' · ');
 }
 
 export function sharePage(payload, origin, talks = TALKS) {
   const d = decodeLink(payload);
   const to = `/#/r/${d.ok || /^[A-Za-z0-9_.-]{1,4000}$/.test(payload) ? payload : ''}`; // a broken link still opens the app, which says why (the payload kept when it is safe to carry)
   const title = d.ok ? d.link.q : 'An Arc for CHI';
-  const desc = d.ok ? describe(d.link.n, d.link.e, talks) : 'ARC lays CHI talks around one research question. Unofficial.';
+  const desc = d.ok ? describe(d.link.n, d.link.e, talks) : 'ARC finds CHI talks that agree with a question, show where it depends, or look at it from a new angle. Unofficial.';
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · ARC</title>

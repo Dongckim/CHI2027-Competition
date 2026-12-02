@@ -106,7 +106,7 @@ function chatText(arc: Arc, p: Programme | null) {
   const first = talks[0]?.day ? `${shortDay(talks[0].day)} ${dateNum(talks[0].day)}` : null;
   const rooms = new Set(talks.filter(t => t!.kind !== 'Interactive Demos').map(t => t!.roomKey)).size, demos = talks.some(t => t!.kind === 'Interactive Demos');
   return {
-    desc: [`ARC finds CHI talks for a question · ↑ ${c.S} support · ↻ ${c.R} reframe · ⊣ ${c.T} challenge`, first].filter(Boolean).join(' · '),
+    desc: [`CHI talks that agree, depend or reframe this question · ${c.S} agree · ${c.T} it depends · ${c.R} new angle${c.R === 1 ? '' : 's'}`, first].filter(Boolean).join(' · '),
     counts: c,
     line: [`${n.length} talks`, p ? `${rooms} rooms${demos ? ' + demos' : ''}` : null, first, `CHI ${arc.edition.replace(/\D/g, '')}`].filter(Boolean).join(' · '),
   };
@@ -116,12 +116,12 @@ function ChatPreview({ arc }: { arc: Arc }) {
   const t = chatText(arc, p);
   return (
     <div className="flex flex-col overflow-hidden rounded-[16px] border border-v7-line bg-v7-card">
-      {/* the og:image is dark (og.mjs), not Figma's blue: drawn here in its words */}
-      <div className="flex min-h-[186px] flex-col justify-end gap-[6px] bg-[#121119] p-[18px] text-[#f4f6ff]">
-        <span className="t-micro opacity-80">{tribeName(arc.tribe)}</span>
+      {/* the og:image (functions/og.mjs): Figma 19's blue card */}
+      <div className="flex min-h-[186px] flex-col justify-end gap-[6px] bg-v7-accent p-[18px] text-white">
+        <span className="t-micro">ARC · {tribeName(arc.tribe)}</span>
         <span className="line-clamp-3 text-[19px] leading-[1.25] font-bold break-words">{arc.query}</span>
-        <span className="t-fine opacity-80">↑ {t.counts.S} support · ↻ {t.counts.R} reframe · ⊣ {t.counts.T} challenge</span>
-        <span className="t-fine opacity-70">{t.line}</span>
+        <span className="t-fine">{t.counts.S} agree · {t.counts.T} it depends · {t.counts.R} new angle{t.counts.R === 1 ? '' : 's'}</span>
+        <span className="t-fine">{t.line}</span>
       </div>
       <div className="flex flex-col gap-[2px] px-[12px] py-[10px]">
         <span className="t-label-small">arc2027.com</span>
