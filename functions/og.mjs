@@ -7,7 +7,7 @@
 import { readFile } from 'node:fs/promises';
 import satori from 'satori';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
-import { decodeLink, angleCounts } from '../app/src/arc/link.js';
+import { decodeLink, angleCounts, dayRange } from '../app/src/arc/link.js';
 import { TRIBE } from '../app/src/arc/tribes.js';
 import { isTopic } from '../app/src/arc/topic.js';
 
@@ -42,13 +42,13 @@ const QUESTION_MAX = 110;
 // "An Arc for CHI" and the page's text tags (og:title) carry the question in any script.
 const DRAWABLE = /^[\u0000-ɏḀ-ỿ -⁯₠-₿←-⇿]*$/;
 
-/** "5 talks · 4 rooms + demos · Tue 14 · CHI 2026" from the talk index (the first talk's day). */
+/** "5 talks · 4 rooms + demos · Mon 13–Thu 16 · CHI 2026" from the talk index. */
 export function talksLine(n, data) {
-  if (!data) return `${n.length} talks`;
+  const talks = `${n.length} talk${n.length === 1 ? '' : 's'}`;
+  if (!data) return talks;
   const known = n.map(([id]) => data.papers[String(id)]).filter(Boolean);
   const rooms = new Set(known.filter(k => !k[2]).map(k => k[1])).size, demos = known.some(k => k[2]);
-  const first = known[0]?.[0];
-  return [`${n.length} talks`, `${rooms} rooms${demos ? ' + demos' : ''}`, first, `CHI ${data.year}`].filter(Boolean).join(' · ');
+  return [talks, `${rooms} room${rooms === 1 ? '' : 's'}${demos ? ' + demos' : ''}`, dayRange(known.map(k => k[0])), `CHI ${data.year}`].filter(Boolean).join(' · ');
 }
 
 export async function ogPng(payload) {

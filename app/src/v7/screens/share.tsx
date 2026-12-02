@@ -4,7 +4,7 @@
 // not have, so it is not offered.
 import { useEffect, useMemo, useState } from 'react';
 import { encode } from 'uqr';
-import { encodeLink, decodeLink, receivedArc, angleCounts, MAX_NODES } from '../../arc/link.js';
+import { encodeLink, decodeLink, receivedArc, angleCounts, dayRange, MAX_NODES } from '../../arc/link.js';
 import { TRIBE } from '../../arc/tribes.js';
 import { labelOf } from '../../arc/label.js';
 import { isTopic } from '../../arc/topic.js';
@@ -113,13 +113,13 @@ function chatText(arc: Arc, p: Programme | null) {
   const n = arc.nodes.slice(0, MAX_NODES);
   const c = angleCounts(n.map(x => [x.key, x.angle]));
   const talks = p ? n.map(x => p.talk(x.key)).filter(t => t?.day) : [];
-  const first = talks[0]?.day ? `${shortDay(talks[0].day)} ${dateNum(talks[0].day)}` : null;
+  const first = dayRange(talks.map(t => (t!.day ? `${shortDay(t!.day)} ${dateNum(t!.day)}` : null))); // the days' span, as the og picture
   const rooms = new Set(talks.filter(t => t!.kind !== 'Interactive Demos').map(t => t!.roomKey)).size, demos = talks.some(t => t!.kind === 'Interactive Demos');
   return {
     desc: [isTopic(arc.query) ? `${n.length} CHI talk${n.length === 1 ? '' : 's'} on this topic`
       : `CHI talks that agree, depend or reframe this question · ${c.S} agree · ${c.T} it depends · ${c.R} new angle${c.R === 1 ? '' : 's'}`, first].filter(Boolean).join(' · '),
     counts: isTopic(arc.query) ? null : c,
-    line: [`${n.length} talks`, p ? `${rooms} rooms${demos ? ' + demos' : ''}` : null, first, `CHI ${arc.edition.replace(/\D/g, '')}`].filter(Boolean).join(' · '),
+    line: [`${n.length} talk${n.length === 1 ? "" : "s"}`, p ? `${rooms} room${rooms === 1 ? "" : "s"}${demos ? ' + demos' : ''}` : null, first, `CHI ${arc.edition.replace(/\D/g, '')}`].filter(Boolean).join(' · '),
   };
 }
 function ChatPreview({ arc, compact }: { arc: Arc; compact?: boolean }) {
@@ -134,7 +134,7 @@ function ChatPreview({ arc, compact }: { arc: Arc; compact?: boolean }) {
         <span className="line-clamp-3 text-[19px] leading-[1.25] font-bold break-words">{arc.query}</span>
         {t.counts && (
           <div aria-hidden="true" className="flex h-[6px] gap-[2px] overflow-hidden rounded-full bg-[#dde1e8]">
-            {(['S', 'T', 'R'] as const).filter(k => t.counts![k]).map(k => <span key={k} className="basis-0" style={{ flexGrow: t.counts![k], background: `k === 'S' ? '#1c7454' : k === 'T' ? '#9a5b00' : '#4652b8'` }} />)}
+            {(['S', 'T', 'R'] as const).filter(k => t.counts![k]).map(k => <span key={k} className="basis-0" style={{ flexGrow: t.counts![k], background: k === 'S' ? '#1c7454' : k === 'T' ? '#9a5b00' : '#4652b8' }} />)}
           </div>
         )}
         <span className="t-fine">{t.counts ? `${t.counts.S} agree · ${t.counts.T} it depends · ${t.counts.R} new angle${t.counts.R === 1 ? '' : 's'}` : `${arc.nodes.length} CHI talks on this topic`}</span>
@@ -250,6 +250,8 @@ export function Received({ payload }: { payload: string }) {
               <GhostButton onClick={() => push(`r/${payload}/pick`)} disabled={none}>Pick some</GhostButton>
             </div>
             <TextLink onClick={() => push(`r/${payload}/yours`)}>Make it mine</TextLink>
+            {/* three ways in, told apart in one line (review 12/02: "no explanation of the difference") */}
+            <Fine>Add keeps all {arc.nodes.length} talks. Pick some keeps the ones you choose. Make it mine lets you change the question and builds your own mixes.</Fine>
           </div>
           {/* what ARC is, for a friend who has never seen it: under the shared question, not above it (UX review 12/02: the
               first thing on the screen was the explainer, not what was sent) */}
