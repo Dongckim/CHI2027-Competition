@@ -32,7 +32,8 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const newArcId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 const openTalk = (k: string) => push(`talk/${encodeURIComponent(k)}`);
 /** "Showing the Reasoning" from "Showing the Reasoning: Step-by-Step …" (prototype short) */
-const short = (title: string) => { const t = title.split(/[:?]/)[0]; return t.length > 38 ? `${t.slice(0, 36)}…` : t; };
+// "Title: subtitle" → "Title", without a quote left open ("“Who wants to be nagged by AI?”: …" → "Who wants to be nagged by AI")
+const short = (title: string) => { const t = title.replace(/^[“"‘']+/, '').split(/[:?]|[”"’](?=\s*:)/)[0].replace(/[“”"‘’]+$/, '').trim(); return t.length > 38 ? `${t.slice(0, 36).trimEnd()}…` : t; };
 const QUESTION_KINDS: Kind[] = ['agree', 'depends', 'angle', 'wild'];
 const coverOf = (m: Mix, i: number) => (m.kind === 'theme' ? `var(--v7-theme-${(i % 3) + 1})` : KIND[m.kind].color);
 const themeIndex = (mixes: Mix[], m: Mix) => mixes.filter(x => x.kind === 'theme').indexOf(m);
@@ -104,7 +105,10 @@ function dayInsights(day: string, list: Talk[], c: Ctx): Insight[] {
   const agree = live.filter(t => c.kindOf(t.key) === 'agree'), dep = live.filter(t => c.kindOf(t.key) === 'depends');
   if (agree.length && dep.length) {
     ins.push({ key: 'both', k: 'Both sides, one day', color: 'var(--v7-agree)', h: `${agree.length} agree${agree.length === 1 ? 's' : ''}, ${dep.length} show${dep.length === 1 ? 's' : ''} where it depends`,
-      b: `Hear ${short(agree[0].title)} at ${agree[0].clock}, then ${short(dep[0].title)} at ${dep[0].clock}. A good day to ask the second author about the first result.` });
+      // two posters (or demos) on show at the same time are seen one after the other, not "at 14:15, then at 14:15"
+      b: agree[0].start === dep[0].start
+        ? `${short(agree[0].title)} and ${short(dep[0].title)} are both on at ${agree[0].clock}${agree[0].room === dep[0].room ? ` in ${agree[0].room}` : ''}. See one, then the other, and ask the second author about the first result.`
+        : `Hear ${short(agree[0].title)} at ${agree[0].clock}, then ${short(dep[0].title)} at ${dep[0].clock}. A good day to ask the second author about the first result.` });
   }
   const rooms = new Map<string, Talk[]>();
   for (const t of seated) if (t.room) rooms.set(t.room, [...(rooms.get(t.room) ?? []), t]);
@@ -212,8 +216,11 @@ function Today({ q, p, now, v }: { q: Question; p: Programme; now: number; v: V7
   const pool = [...new Set([...v.day, ...q.keys])].map(k => p.talk(k)).filter((t): t is Talk => !!t);
   const liveList = pool.filter(t => isLive(t, now));
   const liveCard = liveList.find(t => v.day.includes(t.key)) ?? liveList[0] ?? null;
-  const soon = talks.filter(t => t.start != null && t.start >= now).sort((a, b) => a.start! - b.start!);
-  const people = [...new Map(soon.filter(t => t.first).map(t => [t.first!, t])).values()].slice(0, 8);
+  // "Starting soon" is today's; when today has nothing left, the next day that has talks, named ("Next: Wed")
+  const upcoming = talks.filter(t => t.start != null && t.start >= now).sort((a, b) => a.start! - b.start!);
+  const soon = upcoming.filter(t => t.day === upcoming[0]?.day);
+  const soonTitle = upcoming[0] && upcoming[0].day !== localDay(now, p?.tz ?? 'UTC') ? `Next: ${upcoming[0].weekday}` : 'Starting soon';
+  const people = [...new Map(upcoming.filter(t => t.first).map(t => [t.first!, t])).values()].slice(0, 8);
   const types = q.arc.filters?.types ?? [], fdays = q.arc.filters?.days ?? [];
   const total = useMemo(() => p.keys().filter(k => { const t = p.talk(k); return t && (!types.length || types.includes(t.kind)) && (!fdays.length || (t.day && fdays.includes(t.day))); }).length, [p, q.arc.id]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
@@ -238,7 +245,7 @@ function Today({ q, p, now, v }: { q: Question; p: Programme; now: number; v: V7
       {done && (
         <>
           {liveList.length > 1 && <><Shelf title="On now" /><div>{liveList.filter(t => t !== liveCard).map(t => <TalkItem key={t.key} k={t.key} kind={kindIn(q.arc, q.wild, t.key)} />)}</div></>}
-          {soon.length > 0 && <><Shelf title="Starting soon" /><div>{soon.slice(0, 3).map(t => <TalkItem key={t.key} k={t.key} kind={kindIn(q.arc, q.wild, t.key)} why={whyOf(q.arc, t.key)} />)}</div></>}
+          {soon.length > 0 && <><Shelf title={soonTitle} /><div>{soon.slice(0, 3).map(t => <TalkItem key={t.key} k={t.key} kind={kindIn(q.arc, q.wild, t.key)} why={whyOf(q.arc, t.key)} />)}</div></>}
           {people.length > 0 && (
             <>
               <Shelf title="People near your question" />

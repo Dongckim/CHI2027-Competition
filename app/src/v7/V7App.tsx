@@ -3,6 +3,7 @@
 import './v7.css';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useV7Route, replace } from './nav';
+import { useArcs } from '../arc/store';
 import { useV7, addToDay, removeFromDay } from './state';
 import { useProgramme } from './programme';
 import { ChromeProvider, Toaster, toast, useMyDay } from './shell';
@@ -137,8 +138,9 @@ export function V7App() {
   const p = useProgramme();
   const { next } = useMyDay(p);
   const head = route.split('/')[0];
-  // opening the app: the first time 01, afterwards Home
-  useEffect(() => { if (!route) replace(v.welcomed ? 'home' : 'welcome'); }, [route, v.welcomed]);
+  // opening the app: the first time 01, afterwards Home (also for someone with questions from the earlier ARC screens)
+  const arcs = useArcs();
+  useEffect(() => { if (!route && arcs) replace(v.welcomed || arcs.length ? 'home' : 'welcome'); }, [route, v.welcomed, arcs]);
   useEffect(() => { document.title = `${TITLES[head] ?? 'ARC'} · ARC`; }, [head]);
   // Skip ahead (mini player): outside CHI the demo clock moves to the end of the talk; during CHI the talk leaves My day
   const skip = () => {
