@@ -46,7 +46,7 @@ export interface Engine {
   angleTopics(query: string): Promise<Record<Angle, AngleTopic[]>>; // 08: 3–5 per angle
   // walk: 09 "How you walk" (calm, step_free); the mock engine ignores it
   // mine (07r, Figma 11/25 "Is this your paper?"): the person's own talks, never stops of their Arc. 원준 확인 필요
-  buildArc(query: string, opts: { angles: Angle[]; topicIds?: string[]; days: string[]; types: string[]; walk?: string[]; mine?: string[] }): Promise<Arc & { themes?: Theme[]; wild?: string[] }>;
+  buildArc(query: string, opts: { angles: Angle[]; topicIds?: string[]; days: string[]; types: string[]; walk?: string[]; mine?: string[] }): Promise<Arc & { themes?: Theme[]; wild?: string[]; also?: TribeId }>;
   // filters (user 11/25 「Swap·24b가 09의 날짜·형식 선택을 따르게 (엔진 선택 필드, 원준 확인 필요)」): the Arc's own days and
   // kinds, so a swap or 24b offers no poster or other day the person left out; none = the whole week, every kind
   suggest(query: string, angle: Angle, excludeKeys: string[], limit?: number, filters?: Arc['filters']): Promise<ArcNode[]>; // 15: same angle

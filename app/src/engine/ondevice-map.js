@@ -12,6 +12,21 @@ export const angleKey = a => ANGLE_KEY[a];
 const TRIBE_ID = new Map(TRIBES.flatMap(t => [[t.id, t.id], [t.name.toLowerCase(), t.id]]));
 export const tribeId = t => TRIBE_ID.get(typeof t === 'string' ? t.toLowerCase() : t?.id) ?? TRIBE_ID.get(t?.name?.toLowerCase()) ?? null;
 
+// Last guards before submission (user 12/02 「제출 전 마지막 PR」):
+// a talk the engine is not sure of (confidence 0.3 or less) or gives no reason for is left out, not shown as filler
+export const weak = n => (n.confidence ?? 1) <= 0.3 || !n.why?.sentence;
+// a wildcard is off the map: none whose title holds the topic's or the question's own words (one rule for every word)
+const STOP = new Set('a an the of for in on to and or with by from at as is are was were be been do does did can could will would should may might it its this that these those what how why which who whom when where than more less via into about over under not no'.split(' '));
+const stem = w => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+export const keyWords = text => [...new Set((String(text ?? '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(w => w.length > 1 && !STOP.has(w)).map(stem))];
+export const titleHas = (title, words) => { const t = new Set(keyWords(title)); return words.some(w => t.has(w)); };
+// the second neighbourhood, shown only when its votes are 70% of the first or more (the engine's own line, 50%, stays)
+export function alsoTribe(t) {
+  if (!t?.also || !t.votes?.length) return undefined;
+  const v1 = t.votes[0][1], v2 = t.votes.find(([n]) => n === t.also)?.[1] ?? 0;
+  return v1 > 0 && v2 >= 0.7 * v1 ? tribeId(t.also) ?? undefined : undefined;
+}
+
 /** Our feed types (empty = every type) → the engine's formats. */
 export function formatsOf(types) {
   const all = Object.keys(WHAT);
@@ -110,7 +125,7 @@ export function toNode(n, edition, abstractOf) {
 export function toArc(res, query, opts, { id, createdAt, edition, version, abstractOf }) {
   const tribe = tribeId(res.tribe);
   if (!tribe) throw new Error(`ondevice: no tribe for "${query}"`); // never the keyword rule: one engine per Arc
-  const nodes = res.nodes.map(n => toNode(n, edition, abstractOf)).filter(n => opts.angles.includes(n.angle));
+  const nodes = res.nodes.filter(n => !weak(n)).map(n => toNode(n, edition, abstractOf)).filter(n => opts.angles.includes(n.angle));
   const tension = !opts.angles.includes('T') ? 'off' : nodes.some(n => n.angle === 'T') ? 'found' : 'none';
   return {
     schema_version: '0.3.0', id, edition, query, tribe, nodes, tension,
@@ -123,13 +138,16 @@ export function toArc(res, query, opts, { id, createdAt, edition, version, abstr
  * "Off your map" talks beside it (not in the contract). Each talk's angle is the engine's own verdict on the topic
  * (judgeKeys); a talk it gives no verdict keeps the topic's quote as a Reframe, since a theme talk is another side of it.
  */
-export async function toTopicArc(eng, res, query, opts, { id, createdAt, edition, version, abstractOf }) {
+export async function toTopicArc(eng, res, query, opts, { id, createdAt, edition, version, abstractOf, uses = () => true }) {
   const tribe = tribeId(res.tribe);
   if (!tribe) throw new Error(`ondevice: no tribe for "${query}"`);
   const key = i => `${edition}:${i}`;
   const mixes = res.mixes ?? [];
-  const themes = mixes.filter(m => m.tag === 'theme' && m.ids?.length).map(m => ({ name: m.name, desc: m.desc ?? '', keys: m.ids.map(key) }));
-  const wild = (mixes.find(m => m.tag === 'wild')?.ids ?? []).map(key);
+  // no theme made up to reach three: none when no talk uses the word, and only themes with a talk that uses it
+  const themes = res.matching === 0 ? [] : mixes.filter(m => m.tag === 'theme' && m.ids?.length && [...m.ids, ...(m.pool ?? [])].some(uses))
+    .map(m => ({ name: m.name, desc: m.desc ?? '', keys: m.ids.map(key) }));
+  const words = keyWords(query), title = new Map((res.nodes ?? []).map(n => [n.id, n.title]));
+  const wild = (mixes.find(m => m.tag === 'wild')?.ids ?? []).filter(i => !titleHas(title.get(i), words)).map(key);
   const keys = [...new Set(themes.flatMap(t => t.keys))];
   const judged = await judgeKeys(eng, query, keys, edition, abstractOf);
   const byId = new Map((res.nodes ?? []).map(n => [key(n.id), n]));

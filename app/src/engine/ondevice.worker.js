@@ -4,7 +4,7 @@
 import { loadAngles } from '../../../recsys/src/web/load.mjs';
 import { Tokenizer } from '../../../recsys/src/web/vendor/tokenizers.min.mjs';
 import { isTopic } from '../arc/topic.js';
-import { toArc, toTopicArc, toTopics, toTribe, toNode, angleKey, daysOf, formatsOf, engineNow, idsOf, judgeKeys } from './ondevice-map.js';
+import { toArc, toTopicArc, toTopics, toTribe, toNode, angleKey, daysOf, formatsOf, engineNow, idsOf, judgeKeys, weak, keyWords, titleHas, alsoTribe } from './ondevice-map.js';
 
 let eng = null, ctx = null;
 const abstractOf = id => eng.items[eng.pos.get(id)]?.abstract ?? '';
@@ -60,19 +60,24 @@ const ops = {
   async buildArc({ query, opts, id, createdAt, now }) {
     if (isTopic(query) && !opts.mine?.length) { // a word: the library's themes (v7 13b), not four mixes
       const res = await eng.handle({ screen: 'topic', text: query, days: daysOf(opts.days), formats: formatsOf(opts.types), now: engineNow(now, ctx.timeZone) });
-      const { arc, themes, wild } = await toTopicArc(eng, res, query, opts, { id, createdAt, edition: ctx.edition, version: ctx.version, abstractOf });
-      return { ...arc, themes, wild };
+      const uses = i => eng.pos.has(i) && eng._shared(eng.pos.get(i), query).length > 0; // the word is in the talk's title or abstract
+      const { arc, themes, wild } = await toTopicArc(eng, res, query, opts, { id, createdAt, edition: ctx.edition, version: ctx.version, abstractOf, uses });
+      return { ...arc, themes, wild, also: res.warning ? undefined : alsoTribe(res.tribe) }; // an off-topic word ("beekeeping"): no second neighbourhood
     }
     const res = await eng.handle({ screen: 'arc', question: query, days: daysOf(opts.days), formats: formatsOf(opts.types), chips: opts.topicIds ?? [], walk: opts.walk ?? [], mine: idsOf(opts.mine ?? [], ctx.edition), now: engineNow(now, ctx.timeZone) });
-    return toArc(res, query, opts, { id, createdAt, edition: ctx.edition, version: ctx.version, abstractOf });
+    return { ...toArc(res, query, opts, { id, createdAt, edition: ctx.edition, version: ctx.version, abstractOf }), also: res.warning ? undefined : alsoTribe(res.tribe) };
   },
   // 15 Add / 12b Hold: the "edit" screen's cards carry no quote, so each card's quote comes from the "node" screen
   async suggest({ query, angle, excludeKeys, limit = 5, filters }) {
     // a Challenge whose quote is not a result turns into a Reframe (toNode): not one for this angle then
-    return (await cards({ screen: 'edit', question: query, ...scope(filters), nodes: idsOf(excludeKeys, ctx.edition), add: angleKey(angle), k: limit })).filter(n => n.angle === angle);
+    return (await cards({ screen: 'edit', question: query, ...scope(filters), nodes: idsOf(excludeKeys, ctx.edition), add: angleKey(angle), k: limit }, true)).filter(n => n.angle === angle);
   },
   async wildcard({ query, excludeKeys, limit = 5, filters }) {
-    return cards({ screen: 'edit', question: query, ...scope(filters), nodes: idsOf(excludeKeys, ctx.edition), add: 'reframe', filter: 'wildcard', k: limit });
+    // none whose title holds the question's own words (its cause and outcome as the engine read them): asked for more, then cut
+    const q = await eng.question(query);
+    const words = keyWords([q?.x, q?.y].filter(Boolean).join(' ') || query);
+    const list = await cards({ screen: 'edit', question: query, ...scope(filters), nodes: idsOf(excludeKeys, ctx.edition), add: 'reframe', filter: 'wildcard', k: limit * 3 }, false, words);
+    return list.slice(0, limit);
   },
   // 07r: the engine's questions from this paper's results ({"screen": "mine", "paper": id})
   async paperQuestions({ key }) {
@@ -87,12 +92,14 @@ const ops = {
 };
 // the Arc's days and kinds for the edit screen (none: the whole week, every kind, as before)
 const scope = filters => ({ days: daysOf(filters?.days ?? []), formats: formatsOf(filters?.types ?? []) });
-async function cards(req) {
+async function cards(req, dropWeak = false, offWords = null) {
   const res = await eng.handle(req);
   const out = [];
   for (const c of res.cards) {
     if (!c.angle) continue; // a search hit "not about your question": no angle to put it under
+    if (offWords && titleHas(c.title ?? eng.items[eng.pos.get(c.id)]?.title, offWords)) continue;
     const n = await eng.handle({ screen: 'node', question: req.question, id: c.id });
+    if (dropWeak && weak(n)) continue;
     out.push(toNode({ ...n, angle: c.angle, subtype: c.subtype ?? n.subtype, label: c.label || n.label }, ctx.edition, abstractOf));
   }
   return out;
