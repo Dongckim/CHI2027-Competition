@@ -38,4 +38,5 @@ test('model package: .zip and .tar.gz give the same files; links are refused', (
   assert.deepEqual(unpack(zipSync({ '__MACOSX/._a': strToU8('x'), a: strToU8('y') })).map(f => f.name), ['a']);
   assert.throws(() => untar(tar([['evil', '', '2']])), /type 2/);
   assert.throws(() => unpack(strToU8('not a package')), /neither/);
+  assert.deepEqual(unpack(zipSync({ 'pkg/angles.json': strToU8('{}'), 'pkg/web/a.mjs': strToU8('') })).map(f => f.name).sort(), ['angles.json', 'web/a.mjs'], 'one top folder is taken off');
 });

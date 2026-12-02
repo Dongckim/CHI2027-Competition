@@ -47,7 +47,11 @@ export function unpack(buf) {
   if (buf[0] === 0x50 && buf[1] === 0x4b) files = Object.entries(unzipSync(buf)).filter(([n]) => !n.endsWith('/')).map(([name, data]) => ({ name, data }));
   else if (buf[0] === 0x1f && buf[1] === 0x8b) files = untar(gunzipSync(buf));
   else throw new Error('model: the package is neither a .zip nor a .tar.gz');
-  return files.filter(f => !macJunk(f.name));
+  files = files.filter(f => !macJunk(f.name));
+  // a package zipped as its folder (chi2026-retriever/angles.json …, model 12/02d): the app reads /model/angles.json
+  const top = files[0]?.name.split('/')[0];
+  if (files.length && files.every(f => f.name.startsWith(`${top}/`))) files = files.map(f => ({ ...f, name: f.name.slice(top.length + 1) }));
+  return files;
 }
 
 async function main() {
