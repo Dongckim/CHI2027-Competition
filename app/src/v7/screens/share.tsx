@@ -16,7 +16,7 @@ import { update } from '../../state/useDevice';
 import { loadSchedule, loadAbstracts, loadDebut } from '../../data/load';
 import { abstractFileDay } from '../../explore/format';
 import { now as nowMs } from '../../clock.js';
-import { PrimaryButton, GhostButton, Back, TextLink, Field } from '../ui';
+import { PrimaryButton, SecondaryButton, GhostButton, Back, TextLink, Field } from '../ui';
 import { Page, Eyebrow, Lead, Fine, Sheet, FullOverlay, toast, TalkItem } from '../shell';
 import { setV7, addToDay } from '../state';
 import { push, back } from '../nav';
@@ -52,14 +52,14 @@ export function ShareSheet({ arc, open, onClose }: { arc: Arc | null; open: bool
         <div className="flex flex-wrap gap-[8px]">
           <PrimaryButton size="small" onClick={copy} data-share-url={url}>Copy link</PrimaryButton>
           <GhostButton onClick={() => setView('qr')}>Show QR</GhostButton>
-          <GhostButton onClick={() => setView('preview')}>Preview in a chat</GhostButton>
         </div>
+        <TextLink onClick={() => setView('preview')}>Preview in a chat</TextLink>
       </Sheet>
       {open && view === 'qr' && <QrOverlay arc={arc} url={url} onClose={onClose} />}
       <Sheet open={open && view === 'preview'} onClose={onClose} label="How it looks in a chat">
         <h2 className="text-[17px] leading-[1.25] font-extrabold">How it looks in a chat</h2>
         <ChatPreview arc={arc} />
-        <div><GhostButton onClick={onClose}>Close</GhostButton></div>
+        <SecondaryButton onClick={onClose}>Close</SecondaryButton>
       </Sheet>
     </>
   );
@@ -220,10 +220,15 @@ export function Received({ payload }: { payload: string }) {
             <Fine>{[`${arc.nodes.length} talk${arc.nodes.length === 1 ? '' : 's'}`, tribeName(arc.tribe)].filter(Boolean).join(' · ')}</Fine>
             {missing > 0 && <Fine>{missing} {missing === 1 ? 'talk is' : 'talks are'} not in this programme and were left out.</Fine>}
           </div>
-          <div className="rise flex flex-wrap gap-[8px]">
-            <PrimaryButton size="small" onClick={add} disabled={!!kept || none}>{kept ? 'In your library ✓' : 'Add to my library'}</PrimaryButton>
-            <GhostButton onClick={() => push(`r/${payload}/pick`)} disabled={none}>Pick some</GhostButton>
-            <GhostButton onClick={() => push(`r/${payload}/yours`)}>Make it mine</GhostButton>
+          {/* two buttons a row; done reads as done (ink outline, ✓), not as a disabled blue button; the third way is a link */}
+          <div className="rise flex flex-col items-start gap-[10px]">
+            <div className="flex flex-wrap gap-[8px]">
+              {kept
+                ? <GhostButton aria-disabled="true" className="border-v7-ink">In your library ✓</GhostButton>
+                : <PrimaryButton size="small" onClick={add} disabled={none}>Add to my library</PrimaryButton>}
+              <GhostButton onClick={() => push(`r/${payload}/pick`)} disabled={none}>Pick some</GhostButton>
+            </div>
+            <TextLink onClick={() => push(`r/${payload}/yours`)}>Make it mine</TextLink>
           </div>
           <div className="flex flex-col">
             {byKind(arc.nodes).map(n => <TalkItem key={n.key} k={n.key} kind={kindOfNode(n)} why={n.evidence?.sentence} />)}

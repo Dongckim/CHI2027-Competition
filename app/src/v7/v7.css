@@ -75,7 +75,12 @@
 .v7 .t-eyebrow { font-size: 12px; line-height: 1.3; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; } /* Figma 11 */
 
 .v7 .v7-icon > svg { display: block; }
-@media (prefers-reduced-motion: no-preference) { .v7 :is(button, a):active { transition: transform 0.12s ease-out; transform: scale(0.97); } }
+/* Press: compact controls (buttons, chips, icons, mix tiles) dip to 97 %; wide rows and cards dim like an iOS cell instead
+   of shrinking (a full-width row scaling reads as a jolt). */
+@media (prefers-reduced-motion: no-preference) {
+  .v7 :is(button, a):active { transition: opacity 0.12s ease-out; opacity: .72; }
+  .v7 :is([data-v7-button], .v7-press):active { transition: transform 0.12s ease-out; transform: scale(0.97); opacity: 1; }
+}
 
 /* ── Motion (prototype ARC-v7-prototype.html). Ease: out = cubic-bezier(.22,1,.36,1), iOS = cubic-bezier(.32,.72,0,1).
    Everything below stops under prefers-reduced-motion (block at the end). ── */
@@ -96,7 +101,10 @@
 @keyframes v7-wordin { from { opacity: 0; transform: translateY(4px); } }
 @keyframes v7-qr { from { opacity: 0; transform: scale(.2); } }
 
-.v7 .v7-page .rise { animation: v7-rise .55s var(--out) both; animation-delay: calc(60ms + var(--i, 0) * 45ms); }
+.v7 .v7-page .rise { animation: v7-rise .5s var(--out) both; animation-delay: calc(40ms + var(--i, 0) * 40ms); }
+/* A screen that slides in (push / back) or a tab switch moves once, as a whole: its parts do not rise again inside the slide
+   (two motions at once read as busy). Steps of the first visit (fade) still come in one after another. */
+html[data-nav=push] .v7 .v7-page .rise, html[data-nav=pop] .v7 .v7-page .rise, html[data-nav=tab] .v7 .v7-page .rise { animation: none; }
 .v7 .v7-tile-in { animation: v7-tilein .6s var(--out) both; }
 .v7 .v7-pending { animation: v7-pend 1.5s ease-in-out infinite; }
 .v7 .v7-pulse { animation: v7-pulse 1.4s infinite; }
@@ -126,7 +134,13 @@ html[data-nav=pop]::view-transition-new(root) { animation-name: v7-in-left; }
 html[data-nav=pop]::view-transition-old(root) { animation-name: v7-out-right; z-index: 1; }
 html[data-nav=fade]::view-transition-new(root) { animation-name: v7-in-fade; animation-duration: .38s; }
 html[data-nav=fade]::view-transition-old(root) { animation-name: v7-out-fade; animation-duration: .24s; }
+html[data-nav=tab]::view-transition-new(root) { animation-name: v7-fade; animation-duration: .2s; animation-timing-function: ease-out; }
+html[data-nav=tab]::view-transition-old(root) { animation-name: v7-out-fade; animation-duration: .14s; animation-timing-function: ease-in; }
 ::view-transition-group(mix-cover) { animation-duration: .6s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+/* The tab bar and mini player stay put while screens slide under them (as on iOS); a change inside them crossfades quickly */
+.v7-chrome { view-transition-name: v7-chrome; }
+::view-transition-group(v7-chrome) { animation: none; }
+::view-transition-old(v7-chrome), ::view-transition-new(v7-chrome) { animation-duration: .18s; }
 
 @media (prefers-reduced-motion: reduce) {
   .v7 *, .v7-sheet, .v7-scrim, .v7-full, .v7-toast { animation: none !important; transition: none !important; }

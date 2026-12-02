@@ -47,6 +47,8 @@ export function Tag({ kind }: { kind: Kind }) {
 }
 
 // ── Actions ──
+// a link-like control drawn at its text height (Figma 25 px) and pressed over 44 px: the ::before reaches 10 px above and below
+const HIT = 'relative before:absolute before:-inset-y-[10px] before:inset-x-0 before:content-[""]';
 type Btn = ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode };
 
 export function PrimaryButton({ size = 'large', className, ...p }: Btn & { size?: 'large' | 'small' }) {
@@ -70,14 +72,14 @@ export function PillButton({ className, ...p }: Btn) {
 
 export function Back({ onClick, label = 'Back' }: { onClick?: () => void; label?: string }) {
   return (
-    <button data-v7-button type="button" onClick={onClick ?? (() => back())} className="t-label-semibold -ml-[10px] inline-flex min-h-[44px] items-center px-[10px] text-v7-accent">
+    <button data-v7-button type="button" onClick={onClick ?? (() => back())} className={cx(HIT, 't-label-semibold -ml-[10px] inline-flex min-h-[25px] items-center self-start px-[10px] text-v7-accent')}>
       ‹ {label}
     </button>
   );
 }
 
 export function TextLink({ onClick, children, arrow = true }: { onClick: () => void; children: ReactNode; arrow?: boolean }) {
-  return <button data-v7-button type="button" onClick={onClick} className="t-label-semibold inline-flex min-h-[44px] items-center text-left text-v7-accent">{children}{arrow && ' ›'}</button>;
+  return <button data-v7-button type="button" onClick={onClick} className={cx(HIT, 't-label-semibold inline-flex min-h-[25px] items-center text-left text-v7-accent')}>{children}{arrow && ' ›'}</button>;
 }
 
 // Chip (Body/Small) and Segment (Label/Semibold) look alike; Segment is one choice of a few, Chip toggles.
@@ -101,9 +103,10 @@ export function Segments<T extends string>({ options, value, onChange, label }: 
 }
 
 const ICON = { heart: heartSvg, 'heart-filled': heartFilledSvg, more: moreSvg, share: shareSvg };
-export function IconButton({ icon, label, className, ...p }: Omit<Btn, 'children'> & { icon: keyof typeof ICON; label: string }) {
+/** `compact`: a top-bar icon drawn at Figma's 32 px, still pressed over 44 px (::before). Rows keep 44 px boxes side by side. */
+export function IconButton({ icon, label, className, compact, ...p }: Omit<Btn, 'children'> & { icon: keyof typeof ICON; label: string; compact?: boolean }) {
   return (
-    <button type="button" aria-label={label} {...p} className={cx('inline-flex size-[44px] shrink-0 items-center justify-center rounded-[8px]', icon === 'heart-filled' ? 'text-v7-accent' : 'text-v7-ink', className)}>
+    <button type="button" aria-label={label} {...p} className={cx('v7-press inline-flex shrink-0 items-center justify-center rounded-[8px]', compact ? 'relative size-[32px] before:absolute before:-inset-[6px] before:content-[""]' : 'size-[44px]', icon === 'heart-filled' ? 'text-v7-accent' : 'text-v7-ink', className)}>
       <Svg svg={ICON[icon]} size={20} />
     </button>
   );
@@ -130,7 +133,7 @@ export function Toast({ children, action, onAction }: { children: ReactNode; act
   return (
     <div role="status" className="t-body-small flex w-full items-center gap-[10px] rounded-[12px] bg-v7-ink px-[14px] py-[2px] text-v7-app shadow-[0_12px_17px_rgba(20,25,40,0.14)]">
       <p className="min-w-0 flex-1 py-[9px]">{children}</p>
-      {action && <button type="button" onClick={onAction} className="t-label-small min-h-[44px] min-w-[44px] shrink-0 underline">{action}</button>}
+      {action && <button type="button" onClick={onAction} className="t-label-small min-h-[44px] min-w-[44px] shrink-0 text-[#aebcff]">{action}</button>}
     </div>
   );
 }
@@ -162,7 +165,7 @@ export function Avatars({ initials, onCover = true }: { initials: string[]; onCo
   return (
     <span aria-hidden="true" className="flex">
       {initials.slice(0, 3).map((t, i) => (
-        <span key={i} className={cx('-mr-[5px] inline-flex size-[24px] items-center justify-center rounded-full border-[1.5px] text-[12px] leading-none font-extrabold last:mr-0',
+        <span key={i} className={cx('-mr-[3px] inline-flex size-[26px] items-center justify-center rounded-full border-[1.5px] text-[12px] leading-none font-bold tracking-[-0.02em] last:mr-0',
           onCover ? 'border-[var(--v7-white-55)] bg-[rgba(0,0,0,0.28)] text-white' : 'border-v7-card bg-v7-line text-v7-ink')}>{t}</span>
       ))}
     </span>
@@ -177,16 +180,17 @@ export function MixTile({ kind, title, sub, initials, when, onOpen, themeIndex =
   const cover = kind === 'theme' ? THEME_COVER[themeIndex % 3] : KIND[kind].color;
   return (
     <button type="button" onClick={e => { (e.currentTarget as HTMLElement).style.viewTransitionName = 'mix-cover'; onOpen(); }}
-      className={cx('flex min-h-[196px] flex-col justify-between rounded-[16px] p-[12px] text-left text-white', className)} style={{ background: cover }}>
+      className={cx('v7-press flex min-h-[196px] flex-col justify-between rounded-[16px] p-[12px] text-left text-white', className)} style={{ background: cover }}>
       <span className="flex flex-col gap-[4px]">
         <span className="mb-[4px] inline-flex size-[34px] items-center justify-center rounded-[10px] bg-[var(--v7-white-18)]"><Glyph kind={kind} tone="white" size={20} /></span>
         <span className="t-micro">{KIND[kind].name}</span>
         <span className="t-title-tile">{title}</span>
         {(sub ?? KIND[kind].sub) && <span className="t-fine">{sub ?? KIND[kind].sub}</span>}
       </span>
-      <span className="mt-[8px] flex items-center gap-[6px]">
+      {/* avatars over the count: side by side they wrapped "4 talks · Mon, / Tue" unevenly in a half-width tile */}
+      <span className="mt-[10px] flex flex-col items-start gap-[6px]">
         <Avatars initials={initials} />
-        <span className="t-label-meta min-w-0 flex-1">{when}</span>
+        <span className="t-label-meta">{when}</span>
       </span>
     </button>
   );
