@@ -2,7 +2,7 @@
 // question's Arc, the Q&A server (/api/qa, decision 007), Soniox interpreting (/api/soniox-key). Nothing here invents a
 // line: where Figma shows words only an LLM could write (question themes, a "why" summary) the slot is left out.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Page, Card, Shelf, Empty, Eyebrow, Lead, Fine, Sheet, toast, useQuestion, useMyDay, isLive, TalkItem, Credit } from '../shell';
+import { Page, Card, Shelf, Empty, Eyebrow, Lead, Fine, Sheet, toast, useQuestion, useMyDay, isLive, TalkItem, Credit, BottomAction } from '../shell';
 import { Back, GhostButton, PrimaryButton, LiveBadge, Tag, Field, type Kind } from '../ui';
 import { useProgramme, abstractOf, longDay, DAYS, type Programme, type Talk } from '../programme';
 import { kindIn, WHAT } from '../mixes';
@@ -20,8 +20,6 @@ import { TRIBES, TRIBE, tribeOfText } from '../../arc/tribes.js';
 import { TRIBE_ICON } from '../../arc/tribeIcons';
 import { createConversation } from '../../captions/captions.js';
 import { useArcs } from '../../arc/store';
-import { weekdayOf } from '../../explore/format';
-import { venueClock } from '../../time.js';
 import type { TribeId } from '../../engine';
 
 const MAX_Q = 280;
@@ -153,31 +151,20 @@ export function TalkView({ k }: { k: string }) {
   const translate = () => (v.consent ? push(`${talkPath(k)}/translate`) : setAsking(true));
 
   return (
-    <Page label="Talk">
+    <Page label="Talk" className="pb-0">
       <Back />
       <div className="rise flex flex-col gap-[8px]">
         {(live || kind) && <div className="flex flex-wrap items-center gap-[8px]">
           {live && <span className="inline-flex items-center gap-[6px]"><LiveBadge /><span className="t-label-meta text-v7-live">{t.room}</span></span>}
           {kind && <Tag kind={kind} />}
         </div>}
-        <h1 className="t-title-page [text-wrap:pretty]">{t.title}</h1>
+        <h1 className="t-title-paper [text-wrap:pretty]">{t.title}</h1>
         <p className="t-fine text-v7-muted">
           {[t.when, t.room, walk != null ? `${walk} min walk` : null].filter(Boolean).join(' · ')}
           {t.first && <> · First author {t.first}{isNew && <><span aria-hidden="true"> ✦</span><span className="sr-only"> (new to CHI)</span></>}</>}
         </p>
         {isNew && <p className="t-fine text-v7-muted"><span aria-hidden="true">✦ </span>New to CHI · no paper under this name in CHI 2023–2025</p>}
       </div>
-
-      {live
-        ? <PrimaryButton className="rise" onClick={() => push(`${talkPath(k)}/ask`)}>Ask during the talk</PrimaryButton>
-        : <div className="rise flex flex-wrap gap-[8px]">
-            {inDay
-              ? <GhostButton aria-pressed className="border-v7-ink" onClick={() => { removeFromDay([k]); toast('Removed from your day', () => addToDay([k])); }}><span className="v7-pop">✓ In your day</span></GhostButton>
-              : <PrimaryButton size="small" aria-pressed={false} onClick={() => { addToDay([k]); toast('Added to your day', () => removeFromDay([k])); }}>Add to my day</PrimaryButton>}
-            <GhostButton aria-pressed={saved} className={saved ? 'border-v7-ink' : undefined} onClick={() => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved to My CHI', () => toggleSaved(k)); }}>
-              <span key={String(saved)} className="v7-pop">{saved ? '✓ Saved' : 'Save'}</span>
-            </GhostButton>
-          </div>}
 
       {kind && <Card><CardTitle>Why it's here</CardTitle><p className="t-body">{WHAT[kind]}</p></Card>}
 
@@ -216,6 +203,19 @@ export function TalkView({ k }: { k: string }) {
         <GhostButton data-v7-wrap onClick={() => { update(s => setQuery(s, questionOf(t.title) ?? t.title)); push('when'); }}>Make mixes from this talk</GhostButton>
       </div>
       <Credit />
+      {/* Add to my day and Save stay at hand at the bottom, over the mini player (사용자 결정 「"Add to my day"·"Save"를 화면 아래 고정 막대로」) */}
+      <BottomAction row>
+        {live
+          ? <PrimaryButton size="small" onClick={() => push(`${talkPath(k)}/ask`)}>Ask during the talk</PrimaryButton>
+          : <>
+            {inDay
+              ? <GhostButton aria-pressed className="border-v7-ink" onClick={() => { removeFromDay([k]); toast('Removed from your day', () => addToDay([k])); }}><span className="v7-pop">✓ In your day</span></GhostButton>
+              : <PrimaryButton size="small" aria-pressed={false} onClick={() => { addToDay([k]); toast('Added to your day', () => removeFromDay([k])); }}>Add to my day</PrimaryButton>}
+            <GhostButton aria-pressed={saved} className={saved ? 'border-v7-ink' : undefined} onClick={() => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved to My CHI', () => toggleSaved(k)); }}>
+              <span key={String(saved)} className="v7-pop">{saved ? '✓ Saved' : 'Save'}</span>
+            </GhostButton>
+          </>}
+      </BottomAction>
       <ConsentSheet open={asking} onClose={() => setAsking(false)} onStart={() => { setAsking(false); push(`${talkPath(k)}/translate`); }} />
     </Page>
   );
@@ -243,7 +243,7 @@ export function AskAuthors({ k }: { k: string }) {
     <Page label="Ask the authors">
       <Back />
       <div className="rise flex items-center gap-[6px]">{isLive(t, now) && <LiveBadge />}<Eyebrow>Ask the authors</Eyebrow></div>
-      <h1 className="rise text-[18px] leading-[1.3] font-bold">{t.title}</h1>
+      <h1 className="rise t-title-paper">{t.title}</h1>
       <div className="rise flex flex-col gap-[6px]">
         <span aria-hidden="true" className="t-eyebrow text-v7-muted">Your question</span>
         <Field label="Your question" multi value={text} onChange={x => setText(x.slice(0, MAX_Q))} placeholder="What would you like to know?" onEnter={post} />
@@ -260,7 +260,7 @@ export function AskAuthors({ k }: { k: string }) {
         </div>
       )}
       {!qa.online && <p role="status" className="rise t-body text-v7-muted">Questions need a connection.</p>}
-      <PrimaryButton className="rise" disabled={!text.trim() || busy || !qa.online || !qa.ready} onClick={post}>{busy ? 'Posting…' : 'Post question'}</PrimaryButton>
+      <PrimaryButton className="rise" disabled={!text.trim() || busy || !qa.online || !qa.ready} why={!qa.online ? 'Questions need a connection' : !text.trim() ? 'Type your question to post it' : undefined} onClick={post}>{busy ? 'Posting…' : 'Post question'}</PrimaryButton>
       <Fine className="rise">Public · No names · Questions with more “me too” go first. The author answers in the session.</Fine>
     </Page>
   );
@@ -523,7 +523,6 @@ export function MyChi() {
   return (
     <Page label="My CHI" tabs="mychi">
       <h1 className="rise t-title-page">My CHI</h1>
-      {p && <Eyebrow className="rise">Now {weekdayOf(now, p.tz)} {venueClock(now, p.tz)}</Eyebrow>}
       {mine && (
         <Card onClick={() => push(talkPath(mine.key))}>
           <Eyebrow>{["You're presenting", mine.when, mine.room].filter(Boolean).join(' · ')}</Eyebrow>

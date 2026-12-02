@@ -51,11 +51,15 @@ export function Tag({ kind }: { kind: Kind }) {
 const HIT = 'relative before:absolute before:-inset-y-[10px] before:inset-x-0 before:content-[""]';
 type Btn = ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode };
 
-export function PrimaryButton({ size = 'large', className, ...p }: Btn & { size?: 'large' | 'small' }) {
-  return (
-    <button data-v7-button type="button" {...p} className={cx('inline-flex items-center justify-center gap-[6px] rounded-full bg-v7-accent text-v7-on-accent disabled:opacity-45',
+/** Disabled: grey with grey words (5.3:1), not a faded blue that reads as broken; `why` puts the reason one line above
+ *  (사용자 결정 「비활성 주 버튼: 회색 바탕 + 회색 글자, 버튼 위에 이유 한 줄」). */
+export function PrimaryButton({ size = 'large', className, why, ...p }: Btn & { size?: 'large' | 'small'; why?: string }) {
+  const button = (
+    <button data-v7-button type="button" {...p} className={cx('inline-flex items-center justify-center gap-[6px] rounded-full bg-v7-accent text-v7-on-accent disabled:bg-[#e8ebf0] disabled:text-v7-muted',
       size === 'large' ? 't-label-button min-h-[46px] w-full p-[14px]' : 't-label-action min-h-[44px] px-[18px] py-[11px]', className)} />
   );
+  if (!p.disabled || !why) return button;
+  return <span className={cx('flex flex-col gap-[6px]', size === 'large' ? 'w-full text-center' : 'items-start')}><span className="t-fine text-v7-muted">{why}</span>{button}</span>;
 }
 
 export function SecondaryButton({ className, ...p }: Btn) {

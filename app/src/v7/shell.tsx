@@ -57,7 +57,7 @@ export function Page({ children, className, label, tabs, bg, bare }: { children:
     </main>
   );
   if (!inApp) return <div className="flex min-h-dvh flex-col">{main}</div>;
-  return <div className="flex min-h-dvh flex-col">{main}<TabChrome active={inApp} /></div>;
+  return <InAppCtx.Provider value><div className="flex min-h-dvh flex-col">{main}<TabChrome active={inApp} /></div></InAppCtx.Provider>;
 }
 
 // ── Bottom action (사용자 결정 「시작 단계 주 버튼 모두 화면 맨 아래 고정. 키보드 열리면 키보드 바로 위」) ──
@@ -74,12 +74,23 @@ function useKeyboardInset() {
   }, []);
   return h;
 }
-/** The step's main button(s), pinned to the bottom of the screen. The page using it passes `className="pb-0"` to Page. */
-export function BottomAction({ children }: { children: ReactNode }) {
-  const kb = useKeyboardInset();
+const InAppCtx = createContext(false);
+/** The screen's main button(s), pinned to the bottom: over the keyboard when it is open, else on top of the tab bar and
+ *  mini player on a screen that has them (16), else over the safe area. The page passes `className="pb-0"` to Page.
+ *  Its height is --v7-action, so a toast sits above it. */
+export function BottomAction({ children, row }: { children: ReactNode; row?: boolean }) {
+  const kb = useKeyboardInset(), inApp = useContext(InAppCtx);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const set = () => document.documentElement.style.setProperty('--v7-action', `${el.offsetHeight}px`);
+    set(); const ro = new ResizeObserver(set); ro.observe(el);
+    return () => { ro.disconnect(); document.documentElement.style.setProperty('--v7-action', '0px'); };
+  }, []);
   return (
-    <div className="sticky z-10 mt-auto -mx-[18px] flex flex-col items-center gap-[10px] bg-v7-app px-[18px] pt-[12px] before:pointer-events-none before:absolute before:inset-x-0 before:-top-[20px] before:h-[20px] before:bg-[linear-gradient(to_top,var(--v7-app),transparent)] before:content-['']"
-      style={{ bottom: kb, paddingBottom: kb ? 12 : 'max(var(--safe-bottom), 16px)' }}>
+    <div ref={ref} className={cx('sticky z-10 mt-auto -mx-[18px] flex gap-[10px] bg-v7-app px-[18px] pt-[12px] before:pointer-events-none before:absolute before:inset-x-0 before:-top-[20px] before:h-[20px] before:bg-[linear-gradient(to_top,var(--v7-app),transparent)] before:content-[""]',
+      row ? 'flex-row flex-wrap items-center' : 'flex-col items-center')}
+      style={{ bottom: kb || (inApp ? 'var(--v7-chrome, 0px)' : 0), paddingBottom: kb || inApp ? 12 : 'max(var(--safe-bottom), 16px)' }}>
       {children}
     </div>
   );
@@ -103,6 +114,16 @@ export const Empty = ({ children }: { children: ReactNode }) => <p className="ri
 /** Bottom sheet: scrim, grab bar, Escape and the scrim close it; focus moves in and back. */
 export function Sheet({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  // closing slides the sheet down and fades the scrim (260 ms) before it leaves the page; it used to vanish at once
+  const [shown, setShown] = useState(open);
+  const kids = useRef(children);
+  if (open) kids.current = children; // what was on the sheet stays on it while it slides away
+  if (open && !shown) setShown(true);
+  useEffect(() => {
+    if (open || !shown) return;
+    const t = setTimeout(() => setShown(false), reducedMotion() ? 0 : 260);
+    return () => clearTimeout(t);
+  }, [open, shown]);
   useEffect(() => {
     if (!open) return;
     const before = document.activeElement as HTMLElement | null;
@@ -112,18 +133,19 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
     document.body.style.overflow = 'hidden';
     return () => { removeEventListener('keydown', key); document.body.style.overflow = ''; before?.focus?.(); };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!open) return null;
+  if (!shown) return null;
   return createPortal(
     // .v7 paints the app colour (v7.css); the sheet's wrapper must not, or the page behind the scrim disappears
-    <div className="v7 fixed inset-0 z-50" style={{ background: 'transparent' }}>
+    <div className={cx('v7 fixed inset-0 z-50', !open && 'v7-closing pointer-events-none')} style={{ background: 'transparent' }} inert={!open || undefined}>
       <button type="button" aria-label="Close" className="v7-scrim absolute inset-0 bg-[rgba(10,12,18,.42)]" onClick={onClose} />
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label}
         className="v7-sheet absolute inset-x-0 bottom-0 mx-auto flex max-h-[88dvh] max-w-[480px] flex-col gap-[10px] overflow-auto rounded-t-[22px] bg-v7-card px-[18px] pt-[16px] pb-[max(var(--safe-bottom),24px)] outline-none">
         <span aria-hidden="true" className="mx-auto mb-[2px] h-[4px] w-[40px] shrink-0 rounded-full bg-v7-line" />
-        {children}
+        {open ? children : kids.current}
       </div>
     </div>, document.body);
 }
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Full-screen white overlay (18 QR): a tap anywhere or Escape closes. */
 export function FullOverlay({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: ReactNode }) {
   useEffect(() => {
@@ -157,12 +179,21 @@ export function Toaster() {
   // a note about the screen just left goes with it; one raised with the move itself (Posted → back to the talk) stays
   const route = useV7Route();
   useEffect(() => { if (toastNow && Date.now() - toastNow.at > 800) { toastNow = null; emitToast(); } }, [route]);
+  // a toast fades down when it goes (180 ms) instead of blinking out
+  const last = useRef<ToastItem | null>(null);
+  const [leaving, setLeaving] = useState<ToastItem | null>(null);
+  useEffect(() => {
+    if (!t && last.current) { const gone = last.current; setLeaving(gone); const id = setTimeout(() => setLeaving(l => (l === gone ? null : l)), 180); last.current = null; return () => clearTimeout(id); }
+    if (t) { last.current = t; setLeaving(null); }
+  }, [t]);
+  const shown = t ?? leaving;
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 z-40 mx-auto max-w-[480px] px-[8px]" style={{ bottom: 'calc(var(--v7-chrome, 0px) + 10px + var(--safe-bottom))' }}>
-      {t && (
-        <div key={t.id} role="status" className="v7-toast pointer-events-auto t-body-small flex items-center gap-[10px] rounded-[12px] bg-v7-ink px-[14px] text-v7-app shadow-[0_12px_34px_rgba(20,25,40,.14)]">
-          <span className="min-w-0 flex-1 py-[11px]">{t.text}</span>
-          {t.undo && <button type="button" className="t-label-small min-h-[44px] min-w-[44px] shrink-0 text-[#aebcff]" onClick={() => { t.undo!(); toastNow = null; emitToast(); }}>Undo</button>}
+    // above the tab bar or the safe area (not both: the tab bar already pads it) and above a pinned action bar
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 z-40 mx-auto max-w-[480px] px-[8px]" style={{ bottom: 'calc(max(var(--v7-chrome, 0px), var(--safe-bottom)) + var(--v7-action, 0px) + 10px)' }}>
+      {shown && (
+        <div key={shown.id} role="status" className={cx('v7-toast t-body-small flex items-center gap-[10px] rounded-[12px] bg-v7-ink px-[14px] text-v7-app shadow-[0_12px_34px_rgba(20,25,40,.14)]', t ? 'pointer-events-auto' : 'v7-toast-out')}>
+          <span className="min-w-0 flex-1 py-[11px]">{shown.text}</span>
+          {shown.undo && <button type="button" className="t-label-small min-h-[44px] min-w-[44px] shrink-0 text-[#aebcff]" onClick={() => { shown.undo!(); toastNow = null; emitToast(); }}>Undo</button>}
         </div>
       )}
     </div>

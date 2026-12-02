@@ -208,7 +208,7 @@ export function Ask() {
         ) : null}
       </div>
       <BottomAction>
-        <PrimaryButton disabled={!ready} onClick={next}>{label}</PrimaryButton>
+        <PrimaryButton disabled={!ready} why="Type a word or question to continue" onClick={next}>{label}</PrimaryButton>
         <SecondaryButton onClick={() => push('find')}>I have a paper at CHI</SecondaryButton>
       </BottomAction>
     </Page>
@@ -292,7 +292,6 @@ export function ConfirmPaper({ paper }: { paper: string }) {
   const p = useProgramme();
   const t = p?.talk(paper) ?? null;
   const [qs, setQs] = useState<string[] | null>(null);
-  const [pick, setPick] = useState(0);
   const [text, setText] = useState('');
   useEffect(() => {
     if (!t) return;
@@ -301,7 +300,7 @@ export function ConfirmPaper({ paper }: { paper: string }) {
     engine.paperQuestions(paper).then(list => list.slice(0, 3), () => fallback).then(list => {
       if (!live) return;
       const l = list.length ? list : fallback;
-      setQs(l); setPick(0); setText(l[0]);
+      setQs(l); setText(l[0]);
     });
     return () => { live = false; };
   }, [paper, !!t]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -321,20 +320,18 @@ export function ConfirmPaper({ paper }: { paper: string }) {
         : <>
           <div className="rise flex flex-col gap-[4px] pt-[8px]">
             <Eyebrow>Your paper</Eyebrow>
-            <span className="text-[20px] leading-[1.25] font-bold">{t.title}</span>
+            <span className="t-title-paper">{t.title}</span>
             {presentLine(t) && <Fine>{presentLine(t)}</Fine>}
           </div>
           <h2 className="rise pt-[4px] text-[17px] leading-[1.25] font-extrabold">ARC read your abstract. What do you want to explore?</h2>
+          {/* one editable question, filled with the first one ARC read (사용자 결정 「08: 질문 카드 빼고 편집칸 하나만」) */}
           {!qs ? <p role="status" className="t-body text-v7-muted">Reading your paper…</p> : <>
-            <div className="flex flex-col gap-[8px]">
-              {qs.map((x, i) => <div key={x} className="rise"><Option title={x} selected={i === pick} onClick={() => { setPick(i); setText(x); }} /></div>)}
-            </div>
             <div className="rise flex flex-col gap-[6px]">
               <Eyebrow>Edit if you like</Eyebrow>
               <Field multi label="Your question" value={text} onChange={v => setText(v.replace(/\n/g, ' '))} onEnter={next} />
             </div>
             <Fine className="rise">Your own talks are left out of your mixes.</Fine>
-            <BottomAction><PrimaryButton disabled={!text.trim()} onClick={next}>Next</PrimaryButton></BottomAction>
+            <BottomAction><PrimaryButton disabled={!text.trim()} why="Write a question to continue" onClick={next}>Next</PrimaryButton></BottomAction>
           </>}
         </>}
     </Page>
@@ -377,8 +374,7 @@ export function When() {
       {/* Figma says the question goes to a server and Claude; today the engine runs on the phone, so this says that */}
       <Fine className="rise">ARC builds your mixes on this phone. Your question, saves and schedule stay here.</Fine>
       <BottomAction>
-        {!ok && <Fine className="self-start">{!chosen.length ? 'Pick at least one day.' : 'Pick at least one kind of talk.'}</Fine>}
-        <PrimaryButton disabled={!ok} onClick={() => replace('building')}>Make my mixes</PrimaryButton>
+        <PrimaryButton disabled={!ok} why={!chosen.length ? 'Pick at least one day to continue' : 'Pick at least one kind of talk to continue'} onClick={() => replace('building')}>Make my mixes</PrimaryButton>
       </BottomAction>
     </Page>
   );

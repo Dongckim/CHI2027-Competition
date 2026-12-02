@@ -20,7 +20,7 @@ import { useExploreData } from '../../explore/useExplore';
 import { searchTalks } from '../../../../data/scripts/search.mjs';
 import { Page, Eyebrow, Fine, Shelf, Card, Empty, Sheet, toast, useQuestion, isLive, TalkItem, type Question } from '../shell';
 import { Back, Field, GhostButton, Glyph, IconButton, KIND, MixTile, PendingTile, PrimaryButton, Segments, Tag, TextLink, type Kind } from '../ui';
-import { useV7, addToDay, removeFromDay, setCurrent, setWild, choose, unchoose, pairKey, type V7 } from '../state';
+import { useV7, addToDay, removeFromDay, setCurrent, setWild, choose, unchoose, pairKey, setV7, type V7 } from '../state';
 import { useProgramme, DAYS, longDay, shortDay, dateNum, initials, type Programme, type Talk } from '../programme';
 import { WHAT, PLAIN, kindIn, type Mix } from '../mixes';
 import { push, tab } from '../nav';
@@ -132,6 +132,11 @@ const clockOf = (p: Programme, ms: number) => new Intl.DateTimeFormat('en-GB', {
 const daysOf = (p: Programme, keys: string[]) => DAYS.filter(d => keys.some(k => p.talk(k)?.day === d)).map(shortDay);
 const whenOf = (p: Programme, keys: string[]) => [plural(keys.length, 'talk'), daysOf(p, keys).join(', ')].filter(Boolean).join(' · ');
 const initialsOf = (p: Programme, keys: string[]) => keys.slice(0, 3).map(k => initials(p.talk(k)?.first ?? null));
+// one count everywhere: every talk of the question, wildcards included (사용자 결정 「모든 화면에서 전체(wildcard 포함) 개수. 자리 있으면 "11 talks · 3 wildcards"」)
+// 05 opens empty for a new question (the last typed or talk-made one used to be left in the box), filled to edit this one
+const askNew = () => { update(s => setQuery(s, '')); push('ask'); };
+const askEdit = (text: string) => { update(s => setQuery(s, text)); push('ask'); };
+const countOf = (q: Question) => { const w = q.mixes.find(m => m.kind === 'wild')?.keys.length ?? 0; return [plural(q.keys.length, 'talk'), w ? plural(w, 'wildcard') : null].filter(Boolean).join(' · '); };
 const whyOf = (arc: Arc, k: string) => arc.nodes.find(n => n.key === k)?.evidence?.sentence ?? null;
 
 const Tile = ({ q, p, m, className }: { q: Question; p: Programme; m: Mix; className?: string }) => (
@@ -171,7 +176,7 @@ export function Home() {
         <div className="flex flex-col items-center gap-[14px] pt-[60px] text-center">
           <h1 className="rise t-title-page">Start with one question.</h1>
           <p className="rise t-body text-v7-muted">ARC makes mixes of CHI talks for it.</p>
-          <PrimaryButton className="rise" onClick={() => push('ask')}>Ask a question</PrimaryButton>
+          <PrimaryButton className="rise" onClick={askNew}>Ask a question</PrimaryButton>
         </div>
       </Page>
     );
@@ -281,7 +286,7 @@ function Today({ q, p, now, v }: { q: Question; p: Programme; now: number; v: V7
               </div>
             </>
           )}
-          <Card onClick={() => push('ask')}><Eyebrow>Another question?</Eyebrow><span className="t-body">Each question gets its own mixes.</span></Card>
+          <Card onClick={askNew}><Eyebrow>Another question?</Eyebrow><span className="t-body">Each question gets its own mixes.</span></Card>
         </>
       )}
     </>
@@ -291,7 +296,6 @@ function Today({ q, p, now, v }: { q: Question; p: Programme; now: number; v: V7
 function AnswerBlock({ q, revealed, done }: { q: Question; revealed?: number; done: boolean }) {
   const count = (k: Kind) => q.mixes.filter(m => m.kind === k).reduce((s, m) => s + m.keys.length, 0);
   const c = Object.fromEntries(QUESTION_KINDS.map(k => [k, count(k)])) as Record<Kind, number>;
-  const tot = QUESTION_KINDS.reduce((s, k) => s + c[k], 0);
   const mixOf = (k: Kind) => q.mixes.find(m => m.kind === k);
   // the bar grows once the reveal has shown that kind (grows from 0 after mount: v7-dist transition)
   const [grown, setGrown] = useState(reduced());
@@ -314,7 +318,7 @@ function AnswerBlock({ q, revealed, done }: { q: Question; revealed?: number; do
             : <span key={k} className={cx('t-body-small flex min-h-[44px] items-center gap-[6px]', !shownKind(k) && 'opacity-40')}>{body}</span>;
         })}
       </div>
-      {done && <Fine>A count of the {tot} talks ARC picked, not a verdict. Read them before you quote it.</Fine>}
+      {done && <Fine>A count of the {countOf(q)} ARC picked, not a verdict. Read them before you quote it.</Fine>}
     </section>
   );
 }
@@ -329,7 +333,7 @@ function NoDepends({ arc }: { arc: Arc }) {
       <span className="t-body">No talk in the programme shows where it depends.</span>
       <div className="flex flex-wrap gap-x-[14px]">
         {explore && <TextLink onClick={() => { update(s => setQuery(s, explore)); push('when'); }}>Explore “{explore}” as a topic</TextLink>}
-        <TextLink onClick={() => push('ask')}>Ask a narrower question</TextLink>
+        <TextLink onClick={() => askEdit(arc.query)}>Ask a narrower question</TextLink>
       </div>
     </Card>
   );
@@ -436,7 +440,7 @@ function Week({ q, p, now, v, over }: { q: Question; p: Programme; now: number; 
   const open = (list: Talk[]) => overlaps(list).filter(([a, b]) => !v.choice[pairKey(a.key, b.key)]).length;
   const [day, setDayState] = useState(() => lastDay ?? (DAYS.includes(today) ? today : DAYS[per.findIndex(l => l.length)] ?? DAYS[0]));
   const setDay = (d: string) => { lastDay = d; setDayState(d); setMore(false); };
-  const total = per.reduce((s, l) => s + l.length, 0), nOpen = per.reduce((s, l) => s + open(l), 0);
+  const nOpen = per.reduce((s, l) => s + open(l), 0);
   const busiest = per.some(l => l.length) ? longDay(DAYS[per.reduce((b, l, i) => (l.length > per[b].length ? i : b), 0)]).split(',')[0] : null;
   const list = per[DAYS.indexOf(day)] ?? [];
   const ins = dayInsights(day, list, c), shown = more ? ins : ins.slice(0, 3);
@@ -468,7 +472,7 @@ function Week({ q, p, now, v, over }: { q: Question; p: Programme; now: number; 
         })}
       </div>
       <p className="rise t-body-small text-v7-muted">
-        <b className="text-v7-ink">{plural(total, 'talk')}</b> across {plural(per.filter(l => l.length).length, 'day')} · {nOpen ? <><b className="text-v7-ink">{plural(nOpen, 'overlap')}</b> to sort out · </> : 'no overlaps · '}{busiest ? `busiest: ${busiest}` : ''}
+        <b className="text-v7-ink">{countOf(q)}</b> across {plural(per.filter(l => l.length).length, 'day')} · {nOpen ? <><b className="text-v7-ink">{plural(nOpen, 'overlap')}</b> to sort out · </> : 'no overlaps · '}{busiest ? `busiest: ${busiest}` : ''}
       </p>
       <div className="rise flex items-baseline justify-between gap-[8px] pt-[6px]">
         <h2 className="text-[19px] leading-[1.2] font-extrabold">{longDay(day)}{day === today && !over ? ' · Today' : ''}</h2>
@@ -590,11 +594,11 @@ export function AllTalks({ id }: { id: string }) {
       <TopBar eyebrow={tribe ? <span className="flex items-center gap-[6px]"><span aria-hidden="true">{tribe.shape}</span>{tribe.name}</span> : 'Your question'} onShare={() => setShare(true)} />
       <div className="rise flex flex-col gap-[4px]">
         <h1 className="t-title-page [text-wrap:pretty]">{q.arc.query}</h1>
-        <Fine>{[plural(q.keys.length, 'talk'), daysOf(p, q.keys).join(', '), kinds.join(', ')].filter(Boolean).join(' · ')}</Fine>
+        <Fine>{[countOf(q), daysOf(p, q.keys).join(', '), kinds.join(', ')].filter(Boolean).join(' · ')}</Fine>
       </div>
       <div className="rise flex flex-wrap gap-[8px]">
         {q.keys.length > 0 && (q.keys.every(k => v.day.includes(k)) ? <GhostButton className="border-v7-ink" onClick={addAll}>✓ In your day</GhostButton> : <PrimaryButton size="small" onClick={addAll}>Add all to my day</PrimaryButton>)}
-        <GhostButton onClick={() => push('ask')}>Change question</GhostButton>
+        <GhostButton onClick={() => askEdit(q.arc.query)}>Change question</GhostButton>
       </div>
       <Shelf title="Mixes" />
       <Tiles q={q} p={p} />
@@ -676,7 +680,8 @@ export function MixView({ id, mix }: { id: string; mix: string }) {
       <div>
         {m.keys.length ? m.keys.map(k => (
           <div key={k} style={reduced() ? undefined : { transition: 'opacity .22s ease-in, transform .22s ease-in', ...(leaving === k ? { opacity: 0, transform: 'translateX(-16px)' } : {}) }}>
-            <TalkItem k={k} kind={kindIn(arc, q.wild, k)} why={whyOf(arc, k)} onMore={canSwap && !leaving ? () => void swap(k) : undefined} />
+            {/* inside a mix its own angle goes without saying; only a talk put here with Add anyway shows the angle ARC read (사용자 결정 12/02) */}
+            <TalkItem k={k} kind={v.anyway[`${arc.id}|${k}`] as Kind | undefined} why={whyOf(arc, k)} onMore={canSwap && !leaving ? () => void swap(k) : undefined} />
           </div>
         )) : <Empty>No talks in this mix now.</Empty>}
       </div>
@@ -726,6 +731,8 @@ function AddTalks({ open, onClose, arc, mix, wild }: { open: boolean; onClose: (
     const nodes = [...arc.nodes, angle === 'R' ? { ...node, key, angle } : { ...rest, key, angle }];
     void kind;
     await saveArc({ ...arc, nodes, tension: tensionFor(arc, nodes) });
+    const read = ({ S: 'agree', T: 'depends', R: 'angle' } as const)[node.angle];
+    if (read !== mix.kind) setV7(v => ({ anyway: { ...v.anyway, [`${arc.id}|${key}`]: read } }));
     onClose(); setText('');
     toast('Added to this mix', () => void saveArc(arc));
   };

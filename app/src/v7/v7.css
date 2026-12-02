@@ -58,6 +58,7 @@
 /* Text styles. Figma sizes under 12 px (Tab, Tag, Meta 11 · Micro 10 · Avatar 8) are raised to 12 px (CLAUDE.md: text
    12 px or more); shape and weight stay. Table in docs/stages/B1-v7-plan.md §4. */
 .v7 .t-title-page { font-size: 26px; line-height: 1.2; font-weight: 700; }
+.v7 .t-title-paper { font-size: 22px; line-height: 1.25; font-weight: 700; } /* a paper's title: its own role, never cut (사용자 결정 「논문 제목 22」) */
 .v7 .t-title-tile { font-size: 17px; line-height: 1.15; font-weight: 700; }
 .v7 .t-title-row { font-size: 16px; line-height: 1.25; font-weight: 600; }
 .v7 .t-body { font-size: 14px; line-height: 1.45; font-weight: 400; }
@@ -77,9 +78,11 @@
 .v7 .v7-icon > svg { display: block; }
 /* Press: compact controls (buttons, chips, icons, mix tiles) dip to 97 %; wide rows and cards dim like an iOS cell instead
    of shrinking (a full-width row scaling reads as a jolt). */
+/* Down fast (80 ms), back up slower (280 ms, ease-out): without the way back it snapped home and looked like a bounce. */
 @media (prefers-reduced-motion: no-preference) {
-  .v7 :is(button, a):active { transition: opacity 0.12s ease-out; opacity: .72; }
-  .v7 :is([data-v7-button], .v7-press):active { transition: transform 0.12s ease-out; transform: scale(0.97); opacity: 1; }
+  .v7 :is(button, a) { transition: transform .28s var(--out), opacity .28s var(--out); }
+  .v7 :is(button, a):active { transition-duration: .08s; opacity: .72; }
+  .v7 :is([data-v7-button], .v7-press):active { transform: scale(0.97); opacity: 1; }
 }
 
 /* ── Motion (prototype ARC-v7-prototype.html). Ease: out = cubic-bezier(.22,1,.36,1), iOS = cubic-bezier(.32,.72,0,1).
@@ -89,7 +92,7 @@
 @keyframes v7-tilein { from { opacity: 0; transform: scale(.95); } to { opacity: 1; transform: none; } }
 @keyframes v7-pend { 50% { opacity: .55; } }
 @keyframes v7-pulse { 50% { opacity: .3; } }
-@keyframes v7-pop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@keyframes v7-pop { 0% { transform: scale(1); } 40% { transform: scale(1.1); } 100% { transform: scale(1); } } /* was 1.22: a jump, not a nod */
 @keyframes v7-spin { to { transform: rotate(360deg); } }
 @keyframes v7-up { from { transform: translateY(100%); } }
 @keyframes v7-fade { from { opacity: 0; } }
@@ -112,8 +115,14 @@ html[data-nav=push] .v7 .v7-page .rise, html[data-nav=pop] .v7 .v7-page .rise, h
 .v7 .v7-spin { animation: v7-spin .8s linear infinite; }
 .v7-sheet { animation: v7-up .5s cubic-bezier(.32, .72, 0, 1); }
 .v7-scrim { animation: v7-fade .3s linear; }
+@keyframes v7-down { to { transform: translateY(100%); } }
+@keyframes v7-fadeout { to { opacity: 0; } }
+.v7-closing .v7-sheet { animation: v7-down .26s cubic-bezier(.4, 0, 1, 1) forwards; }
+.v7-closing .v7-scrim { animation: v7-fadeout .26s linear forwards; }
 .v7-full { animation: v7-fade .34s cubic-bezier(.22, 1, .36, 1); }
 .v7-toast { animation: v7-toast .36s cubic-bezier(.22, 1, .36, 1); }
+.v7-toast.v7-toast-out { animation: v7-toast-out .18s ease-in forwards; }
+@keyframes v7-toast-out { to { opacity: 0; transform: translateY(8px); } }
 .v7 .v7-mini { transition: background-color .55s var(--out), color .55s var(--out); }
 .v7 .v7-grow { transform-origin: 0 0; animation: v7-grow .5s var(--out) both .5s; }
 .v7 .v7-words > span { display: inline-block; animation: v7-wordin .4s var(--out) both; animation-delay: var(--w, 0ms); }
@@ -121,11 +130,13 @@ html[data-nav=push] .v7 .v7-page .rise, html[data-nav=pop] .v7 .v7-page .rise, h
 
 /* Screen changes (nav.ts): push slides the new screen in from the right over the old one moving 26 % left; back reverses;
    a tab or a replaced step fades. A mix tile and its cover share a name, so the tile grows into the cover. */
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .42s; animation-timing-function: cubic-bezier(.32, .72, 0, 1); }
-@keyframes v7-in-right { from { transform: translateX(100%); } }
-@keyframes v7-out-left { to { transform: translateX(-26%); opacity: .55; } }
-@keyframes v7-in-left { from { transform: translateX(-26%); opacity: .55; } }
-@keyframes v7-out-right { to { transform: translateX(100%); } }
+/* iOS-like push: the new screen slides over with a soft edge shadow; the one underneath moves a third and dims slightly
+   (it used to fade to 55 %, which washed out on the light page instead of sinking under). */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; animation-timing-function: cubic-bezier(.32, .72, 0, 1); }
+@keyframes v7-in-right { from { transform: translateX(100%); box-shadow: -10px 0 28px rgba(20, 25, 40, .12); } to { box-shadow: -10px 0 28px rgba(20, 25, 40, 0); } }
+@keyframes v7-out-left { to { transform: translateX(-30%); filter: brightness(.94); } }
+@keyframes v7-in-left { from { transform: translateX(-30%); filter: brightness(.94); } }
+@keyframes v7-out-right { from { box-shadow: -10px 0 28px rgba(20, 25, 40, .12); } to { transform: translateX(100%); box-shadow: -10px 0 28px rgba(20, 25, 40, 0); } }
 @keyframes v7-in-fade { from { opacity: 0; transform: translateY(8px); } }
 @keyframes v7-out-fade { to { opacity: 0; } }
 html[data-nav=push]::view-transition-new(root) { animation-name: v7-in-right; }
@@ -136,7 +147,8 @@ html[data-nav=fade]::view-transition-new(root) { animation-name: v7-in-fade; ani
 html[data-nav=fade]::view-transition-old(root) { animation-name: v7-out-fade; animation-duration: .24s; }
 html[data-nav=tab]::view-transition-new(root) { animation-name: v7-fade; animation-duration: .2s; animation-timing-function: ease-out; }
 html[data-nav=tab]::view-transition-old(root) { animation-name: v7-out-fade; animation-duration: .14s; animation-timing-function: ease-in; }
-::view-transition-group(mix-cover) { animation-duration: .6s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+/* the tile grows into the cover on the same clock as the slide (it was .6 s and kept moving after the page had settled) */
+::view-transition-group(mix-cover) { animation-duration: .45s; animation-timing-function: cubic-bezier(.32, .72, 0, 1); }
 /* The tab bar and mini player stay put while screens slide under them (as on iOS); a change inside them crossfades quickly */
 .v7-chrome { view-transition-name: v7-chrome; }
 ::view-transition-group(v7-chrome) { animation: none; }

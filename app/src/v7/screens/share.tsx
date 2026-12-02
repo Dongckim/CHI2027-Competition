@@ -186,7 +186,7 @@ function WithReceived({ payload, label, children }: { payload: string; label: st
       <Page label={label}>
         <h1 className="rise t-title-page pt-[40px]">This link can't be opened</h1>
         <Lead className="rise">{brokenText(r.error)}</Lead>
-        <div className="rise"><PrimaryButton onClick={() => push('ask')}>Make your own</PrimaryButton></div>
+        <div className="rise"><PrimaryButton onClick={() => { update(s => setQuery(s, '')); push('ask'); }}>Make your own</PrimaryButton></div>
       </Page>
     );
   }
@@ -212,7 +212,7 @@ export function Received({ payload }: { payload: string }) {
         <Page label="Shared question">
           <div className="rise t-body-small flex flex-col gap-[4px] rounded-[14px] border border-v7-line bg-v7-card px-[14px] py-[12px]">
             <span><b>ARC</b> finds CHI talks that agree with a question, show where it depends, or look at it from a new angle.</span>
-            <div><TextLink onClick={() => push('ask')}>Make your own</TextLink></div>
+            <div><TextLink onClick={() => { update(s => setQuery(s, '')); push('ask'); }}>Make your own</TextLink></div>
           </div>
           <div className="rise flex flex-col gap-[4px] pt-[6px]">
             <Eyebrow>A friend shared a question</Eyebrow>
@@ -225,7 +225,7 @@ export function Received({ payload }: { payload: string }) {
             <div className="flex flex-wrap gap-[8px]">
               {kept
                 ? <GhostButton aria-disabled="true" className="border-v7-ink">✓ In your library</GhostButton>
-                : <PrimaryButton size="small" onClick={add} disabled={none}>Add to my library</PrimaryButton>}
+                : <PrimaryButton size="small" onClick={add} disabled={none} why="None of these talks is in this programme">Add to my library</PrimaryButton>}
               <GhostButton onClick={() => push(`r/${payload}/pick`)} disabled={none}>Pick some</GhostButton>
             </div>
             <TextLink onClick={() => push(`r/${payload}/yours`)}>Make it mine</TextLink>
@@ -260,7 +260,7 @@ export function Pick({ payload }: { payload: string }) {
             {byKind(arc.nodes).map(n => <TalkItem key={n.key} k={n.key} kind={kindOfNode(n)}
               check={{ on: picked.includes(n.key), toggle: () => setPicked(l => (l.includes(n.key) ? l.filter(k => k !== n.key) : [...l, n.key])) }} />)}
           </div>
-          <div className="rise"><PrimaryButton onClick={keep} disabled={!picked.length}>Keep {picked.length || ''} talk{picked.length === 1 ? '' : 's'}</PrimaryButton></div>
+          <div className="rise"><PrimaryButton onClick={keep} disabled={!picked.length} why="Pick at least one talk to keep">Keep {picked.length || ''} talk{picked.length === 1 ? '' : 's'}</PrimaryButton></div>
         </Page>
       );
     }}</WithReceived>
@@ -285,7 +285,7 @@ export function Yours({ payload }: { payload: string }) {
             <Eyebrow>Your version</Eyebrow>
             <Field label="Your version" multi value={q} onChange={setText} onEnter={go} />
           </div>
-          <div className="rise"><PrimaryButton onClick={go} disabled={!q.trim()}>Make my mixes</PrimaryButton></div>
+          <div className="rise"><PrimaryButton onClick={go} disabled={!q.trim()} why="Type a question to continue">Make my mixes</PrimaryButton></div>
         </Page>
       );
     }}</WithReceived>

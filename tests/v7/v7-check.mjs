@@ -184,6 +184,7 @@ try {
   await press('Next'); check('04 tour 3/3', await has('How people talk'));
   await press('Ask my first question'); check('05 ask', await has('What do you want to explore at CHI?'));
   await layout('05');
+  check('05 grey Next says why', await has('Type a word or question to continue'));
   await type('textarea', 'Do AI explanations increase user trust?');
   await press('Next'); check('09 when', await has('When are you at CHI?'));
   await layout('09');
@@ -216,6 +217,7 @@ try {
   const opened = await ev(`(() => { const t = [...document.querySelectorAll('button')].find(b => /AGREES|Agrees/.test(b.innerText) && b.getBoundingClientRect().height > 150); if (!t) return false; t.click(); return true; })()`);
   check('15 mix opens from its tile', opened && await has('Not useful?'));
   await layout('15');
+  check('15 rows carry no angle tag inside their own mix', await ev(`document.querySelectorAll('main .t-label-tag').length`) === 0);
   const firstTitle = await ev(`document.querySelector('main button .t-title-row')?.innerText`);
   const swapped = await press(`More for ${firstTitle}`);
   check('15c ⋯ swaps with Undo', swapped && await waitFor(`/Swapped for the next best talk|Removed from this mix/.test(document.body.innerText)`) != null);
@@ -226,6 +228,11 @@ try {
   await ev(`document.querySelector('main button .t-title-row')?.closest('button')?.click()`);
   check('16 talk', await has('From the abstract') || await has('Questions for the authors'));
   await layout('16');
+  // Add to my day / Save pinned at the bottom, sitting on top of the mini player and tab bar, never over them
+  const bar = await ev(`(() => { const b = [...document.querySelectorAll('main button')].find(x => /Add to my day|In your day/.test(x.innerText))?.parentElement;
+    const c = document.querySelector('.v7-chrome'); if (!b || !c) return null; const r = b.getBoundingClientRect(), q = c.getBoundingClientRect();
+    return { sticky: getComputedStyle(b).position, gap: Math.round(q.top - r.bottom) }; })()`);
+  check('16 actions pinned above the mini player', bar?.sticky === 'sticky' && bar.gap >= -1 && bar.gap <= 1, bar ?? {});
   await press('Add to my day'); check('16 added to my day', await has('In your day'));
   await press('Save'); check('16 saved', await has('Saved'));
 
@@ -281,6 +288,11 @@ try {
     check(`${name} opens`, ok);
     if (ok) await layout(name);
   }
+  // Another question? opens 05 empty (it used to keep the last question in the box)
+  await send('Page.navigate', { url: `${BASE}#/v7/home` });
+  await has('Made for your question');
+  await ev(`[...document.querySelectorAll('main button')].find(b => /another question/i.test(b.innerText))?.click()`);
+  check('Another question opens an empty box', await has('What do you want to explore at CHI?') && await waitFor(`document.querySelector('main textarea')?.value === ''`, 3000) != null);
   // 13b: a topic (a word, not a question) → themes
   await send('Page.navigate', { url: `${BASE}#/v7/ask` });
   await has('What do you want to explore at CHI?');
