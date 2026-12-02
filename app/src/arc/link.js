@@ -9,10 +9,11 @@
 // the quote when it does not match, so a link cannot put words into a paper.
 // Pure: the app (16, 18), functions/share.mjs and the tests share it.
 import { verifiedReasons } from '../explore/quotes.js';
+import { TRIBES as ALL, OLD_TRIBE, tribeNow } from './tribes.js';
 
 export const LINK_VERSION = 2;
 export const MAX_NODES = 60;
-const TRIBES = ['ai', 'xr', 'access', 'health', 'learning', 'society', 'devices', 'design'];
+const TRIBES = [...ALL.map(t => t.id), ...Object.keys(OLD_TRIBE)]; // links made before the 12 tribes still open
 const QUERY_MAX = 200;
 
 const toB64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -64,7 +65,7 @@ export function decodeLink(payload) {
     if (x.length === 4 && !(Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end > start && end <= 20000)) return { ok: false, why: 'a talk in the link is broken' };
     seen.add(id);
   }
-  return { ok: true, link: { v: j.v, e: j.e, q: j.q, t: j.t, n: j.n } };
+  return { ok: true, link: { v: j.v, e: j.e, q: j.q, t: tribeNow(j.t), n: j.n } };
 }
 
 /**
@@ -87,7 +88,7 @@ export function receivedArc(link, ctx) {
     nodes.push({ key, angle, label: ctx.label(title), evidence, debut: ctx.firstAuthorNew(key) });
   }
   const arc = {
-    schema_version: '0.2.0', id: ctx.id, edition: ctx.edition, query: link.q, tribe: link.t, nodes,
+    schema_version: '0.3.0', id: ctx.id, edition: ctx.edition, query: link.q, tribe: link.t, nodes,
     tension: nodes.some(n => n.angle === 'T') ? 'found' : 'none', // the link does not carry it; no T reads as none (23)
     filters: { days: [], types: [] }, source: 'received', engine: 'shared@1', createdAt: ctx.createdAt,
   };

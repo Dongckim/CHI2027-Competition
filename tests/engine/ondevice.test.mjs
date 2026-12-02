@@ -93,7 +93,7 @@ test('every finding sentence in the model is a quote of our data/build abstract'
   assert.deepEqual(bad.slice(0, 5), [], `${bad.length} of ${checked} sentences are not our abstract's text`);
 });
 
-test('Arcs from the on-device engine pass Arc 0.2.0 and its rules', { skip: !have && 'no dist/model' }, async () => {
+test('Arcs from the on-device engine pass Arc 0.3.0 and its rules', { skip: !have && 'no dist/model' }, async () => {
   await setup();
   const validate = new Ajv2020({ strict: true, allErrors: true }).compile(JSON.parse(readFileSync(new URL('../../contracts/Arc.schema.json', import.meta.url))));
   const now = engineNow(Date.UTC(2026, 3, 14, 8, 0), 'Europe/Madrid');
@@ -108,7 +108,7 @@ test('Arcs from the on-device engine pass Arc 0.2.0 and its rules', { skip: !hav
       for (const n of arc.nodes) n.evidence = onOurAbstract(n.evidence, papers.get(n.key).abstract);
       const errors = validate(arc) ? arcRuleErrors(arc, papers) : validate.errors.map(e => `${e.instancePath} ${e.message}`);
       assert.deepEqual(errors, [], `${q} (${angles.join('')})`);
-      assert.equal(arc.schema_version, '0.2.0');
+      assert.equal(arc.schema_version, '0.3.0');
       assert.ok(arc.nodes.filter(n => n.angle === 'R').every(n => n.kind), `${q}: every Reframe has a kind`);
       assert.ok(arc.nodes.length > 0, q);
       if (!angles.includes('T')) assert.equal(arc.tension, 'off');

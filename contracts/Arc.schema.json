@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": ["schema_version", "id", "edition", "query", "tribe", "nodes", "tension", "filters", "source", "engine", "createdAt"],
   "properties": {
-    "schema_version": { "description": "0.2.0이 지금 것. 0.1.0(kind 없음)으로 저장된 Arc도 그대로 읽는다", "enum": ["0.1.0", "0.2.0"] },
+    "schema_version": { "description": "0.2.0이 지금 것. 0.1.0(kind 없음)으로 저장된 Arc도 그대로 읽는다", "enum": ["0.1.0", "0.2.0", "0.3.0"] },
     "id": { "description": "기기에서 만든 무작위 id", "type": "string", "pattern": "^[A-Za-z0-9_-]{8,64}$" },
     "edition": { "$ref": "#/$defs/edition" },
     "query": { "description": "사용자가 쓴 그대로 (200자까지)", "type": "string", "minLength": 1, "maxLength": 200 },
@@ -31,7 +31,7 @@
   },
   "$defs": {
     "edition": { "type": "string", "pattern": "^(chi\\d{4}|sandbox)$" },
-    "tribe": { "enum": ["ai", "xr", "access", "health", "learning", "society", "devices", "design"] },
+    "tribe": { "description": "0.3.0: 원준 CHI library의 12종족. design은 0.2.0까지의 이름(= creativity), 예전 Arc를 읽을 때만", "enum": ["ai", "safety", "society", "critical", "health", "access", "learning", "creativity", "xr", "senses", "devices", "data", "design"] },
     "angle": { "description": "S Support ↑ · R Reframe ↻ · T Tension ⊣", "enum": ["S", "R", "T"] },
     "node": {
       "type": "object", "additionalProperties": false,

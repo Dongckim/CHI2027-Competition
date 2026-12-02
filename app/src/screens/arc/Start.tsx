@@ -52,7 +52,7 @@ const WELCOME_SHAPES: [string, number, number, string][] = [
   [gDevices, 34, 279, '-54.47% -49.05%'], [gDesign, 77.93, 172.93, '-51.97% -51.97% -48.22%'],
 ];
 // the same order as WELCOME_SHAPES: ai, xr, access, health, learning, society, devices, design
-const TRIBE_COLOR = ['ai', 'xr', 'access', 'health', 'learning', 'society', 'devices', 'design'].map(id => TRIBES.find((t: { id: string }) => t.id === id)!.color as string);
+const TRIBE_COLOR = ['ai', 'xr', 'access', 'health', 'learning', 'society', 'devices', 'creativity'].map(id => TRIBES.find((t: { id: string }) => t.id === id)!.color as string);
 // Figma's bottom rows end 20 above the home indicator, 6 more than Screen's 14
 export const LAST = 'mb-1.5';
 

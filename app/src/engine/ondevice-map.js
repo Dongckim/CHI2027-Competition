@@ -8,9 +8,9 @@ const ANGLE = { support: 'S', reframe: 'R', challenge: 'T' };
 const ANGLE_KEY = { S: 'support', R: 'reframe', T: 'challenge' };
 export const angleKey = a => ANGLE_KEY[a];
 
-// The engine names its 8 tribes exactly as tribes.js does ("XR & immersive" …)
-const TRIBE_ID = new Map(TRIBES.map(t => [t.name, t.id]));
-export const tribeId = name => TRIBE_ID.get(name) ?? null;
+// The engine's tribe: by its id (model 12/02d gives { id, name }), or by its name (runner_up is a name only)
+const TRIBE_ID = new Map(TRIBES.flatMap(t => [[t.id, t.id], [t.name.toLowerCase(), t.id]]));
+export const tribeId = t => TRIBE_ID.get(typeof t === 'string' ? t.toLowerCase() : t?.id) ?? TRIBE_ID.get(t?.name?.toLowerCase()) ?? null;
 
 /** Our feed types (empty = every type) → the engine's formats. */
 export function formatsOf(types) {
@@ -94,8 +94,11 @@ const KIND = { factor: 'factor', measure: 'measure', people: 'people', related: 
  * without a result sentence becomes a Reframe on the same subject (user 11/21 「Challenge 근거가 결과 문장이 아니면 …
  * Reframe으로」).
  */
+// The engine's v7 mix (model 12/02c+): a Support that holds only under conditions is "depends", so It depends is not
+// just the rare Challenge. The angle stays the fallback for answers without a mix (node, edit screens).
+const MIX = { agree: 'S', depends: 'T', angle: 'R' };
 export function toNode(n, edition, abstractOf) {
-  let angle = ANGLE[n.angle], kind = angle === 'R' ? KIND[n.subtype] : undefined;
+  let angle = MIX[n.mix?.tag] ?? ANGLE[n.angle], kind = angle === 'R' ? KIND[n.subtype] : undefined;
   if (angle === 'T' && !resultQuote(n, abstractOf(n.id))) { angle = 'R'; kind = 'subject'; }
   return {
     key: `${edition}:${n.id}`, angle, label: label(n),
@@ -105,13 +108,39 @@ export function toNode(n, edition, abstractOf) {
 
 /** The "arc" screen's answer → Arc 0.2.0. Nodes of angles the person did not choose are left out. */
 export function toArc(res, query, opts, { id, createdAt, edition, version, abstractOf }) {
-  const tribe = tribeId(res.tribe?.name);
+  const tribe = tribeId(res.tribe);
   if (!tribe) throw new Error(`ondevice: no tribe for "${query}"`); // never the keyword rule: one engine per Arc
   const nodes = res.nodes.map(n => toNode(n, edition, abstractOf)).filter(n => opts.angles.includes(n.angle));
   const tension = !opts.angles.includes('T') ? 'off' : nodes.some(n => n.angle === 'T') ? 'found' : 'none';
   return {
-    schema_version: '0.2.0', id, edition, query, tribe, nodes, tension,
+    schema_version: '0.3.0', id, edition, query, tribe, nodes, tension,
     filters: { days: opts.days ?? [], types: opts.types ?? [] }, source: 'mine', engine: `ondevice@${version}`, createdAt,
+  };
+}
+
+/**
+ * The "topic" screen (a word, not a question; model 12/02d) → an Arc of its themes' talks, with the themes and the
+ * "Off your map" talks beside it (not in the contract). Each talk's angle is the engine's own verdict on the topic
+ * (judgeKeys); a talk it gives no verdict keeps the topic's quote as a Reframe, since a theme talk is another side of it.
+ */
+export async function toTopicArc(eng, res, query, opts, { id, createdAt, edition, version, abstractOf }) {
+  const tribe = tribeId(res.tribe);
+  if (!tribe) throw new Error(`ondevice: no tribe for "${query}"`);
+  const key = i => `${edition}:${i}`;
+  const mixes = res.mixes ?? [];
+  const themes = mixes.filter(m => m.tag === 'theme' && m.ids?.length).map(m => ({ name: m.name, desc: m.desc ?? '', keys: m.ids.map(key) }));
+  const wild = (mixes.find(m => m.tag === 'wild')?.ids ?? []).map(key);
+  const keys = [...new Set(themes.flatMap(t => t.keys))];
+  const judged = await judgeKeys(eng, query, keys, edition, abstractOf);
+  const byId = new Map((res.nodes ?? []).map(n => [key(n.id), n]));
+  const nodes = keys.map((k, i) => judged[i] ?? (byId.get(k) && toNode({ ...byId.get(k), angle: 'reframe', subtype: 'subject',
+    why: { sentence: byId.get(k).quote && { start: byId.get(k).quote.start, end: byId.get(k).quote.end } } }, edition, abstractOf))).filter(Boolean);
+  return {
+    arc: {
+      schema_version: '0.3.0', id, edition, query, tribe, nodes, tension: nodes.some(n => n.angle === 'T') ? 'found' : 'none',
+      filters: { days: opts.days ?? [], types: opts.types ?? [] }, source: 'mine', engine: `ondevice@${version}`, createdAt,
+    },
+    themes, wild,
   };
 }
 
@@ -123,7 +152,7 @@ export const toTopics = res => Object.fromEntries(['S', 'R', 'T'].map(a => [a, (
 
 /** The "ask" screen's tribe → tribeOf. runnerUp: the second tribe, first in 11's Change list. */
 export function toTribe(res) {
-  const tribe = tribeId(res.tribe?.name);
+  const tribe = tribeId(res.tribe);
   if (!tribe) throw new Error('ondevice: the engine gave no tribe');
   return { tribe, confidence: res.tribe.margin ?? 0, runnerUp: tribeId(res.tribe.runner_up) ?? undefined };
 }
