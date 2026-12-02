@@ -1,10 +1,11 @@
 // ARC v7 in WebKit (Safari's engine) on an iPhone 14 (Playwright device, touch, reduced motion): real taps through
 // 01 → 05 → 09 → 10 → 11 → 13 → 15 → 16 → My CHI → Search, and on each screen no sideways scroll at 390, 375 and 360 wide
-// (also 664 tall: Safari with its toolbars). Safari draws Google Sans Flex a little wider than Chrome; this is where a
+// (also 664 tall: Safari with its toolbars), and button words on one line at 100% and 200% text. Safari draws Google Sans Flex a little wider than Chrome; this is where a
 // label that fits in Chrome breaks. Needs once: npx playwright install webkit.
 // npm run build && node tests/v7/v7-webkit.mjs [--motion]
 import { webkit, devices } from 'playwright';
 import { startServer, reporter } from '../qa/cdp.mjs';
+import { buttonsProbe } from '../qa/screens.mjs';
 
 const R = reporter('v7-webkit');
 const server = await startServer(4386);
@@ -29,6 +30,9 @@ try {
     }
     await page.setViewportSize({ width: 390, height: 844 });
     R.check(`${screen}: no sideways scroll at 390/375/360`, !bad.length, bad.length ? { bad } : {});
+    // button words on one line at 100% and 200% text (the old webkit check's rule, on v7's button parts)
+    const b = await page.evaluate(buttonsProbe, '[data-v7-button]');
+    R.check(`${screen}: ${b.checked} buttons on one line at 100% and 200% text`, !b.bad.length, b.bad.length ? { bad: b.bad.slice(0, 4) } : {});
   };
 
   await page.goto(`${server.base}#/v7/`);
