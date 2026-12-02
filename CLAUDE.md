@@ -22,7 +22,7 @@ CHI 2027 Digital Experience Competition 출품작. 모바일 웹, 로그인 없�
 - 검사: `npm test`(하나만 `node --test --test-name-pattern="talk slots" tests/`) · `npm run typecheck` · `npm run contracts:check`
 - 헤드리스(빌드 먼저, 서버를 스스로 켜고 끔): `node --experimental-websocket tests/arc/create-check.mjs [--shots <dir>]`(01 → 12 → 14) · `tests/arc/arc-check.mjs`(12·13·14·15·23–25, mock Arc를 IndexedDB에 넣고 데모 시계) · `tests/arc/share-check.mjs`(16–20, /s/ 링크, 14 Q&A; vite preview가 /api/share·/api/qa·/api/og를 붙임) · `tests/arc/offline-check.mjs`(첫 방문 뒤 서버를 끄고 07 → 12 → 14) · `tests/arc/a11y-check.mjs [--shots <dir>]`(axe 24개 화면 + 글자 획 밑 픽셀 대비)
 - v7 검사: `node --experimental-websocket tests/v7/v7-check.mjs [--shots <dir>]`(Chrome 01→37 + 넘침·44px·12px·axe) · `node tests/v7/v7-webkit.mjs`(iPhone 14 WebKit 터치)
-- QA 한 번에: `npm run qa:auto [-- --no-build] [--only v7,perf] [--deploy <주소>] [--legacy]`(기본은 v7 목록: v7·v7-webkit·two-tabs·perf·requests·link·desktop·offline. `--legacy`는 예전 화면 검사 12개, v7로 안 옮김. 알려진 실패는 tests/qa/known-failures.json, 결과 docs/validation/V7-qa.md·perf.json). 비밀·링크 인코딩은 npm test(tests/qa/*.test.mjs)
+- QA 한 번에: `npm run qa:auto [-- --no-build] [--only v7,perf] [--deploy <주소>] [--legacy]`(기본은 v7 목록: v7·v7-motion·v7-webkit·v7-webkit-motion·two-tabs·perf·requests·link·desktop·offline. `--legacy`는 예전 화면 검사 12개, v7로 안 옮김. 알려진 실패는 tests/qa/known-failures.json, 결과 docs/validation/V7-qa.md·perf.json). 비밀·링크 인코딩은 npm test(tests/qa/*.test.mjs)
 - 배포 확인: `VERCEL_BYPASS_TOKEN=… node --experimental-websocket tests/arc/preview-check.mjs <미리보기 주소> [--expect-upstash] [--expect-ondevice]` (보호 해제 토큰은 헤더로만, 출력은 가림. 토큰은 커밋·로그 금지) · 프로덕션은 `… preview-check.mjs <주소> --public`(로그인 없이 열리는지)
 - 엔진: `node tests/engine/try.mjs ["질문" ...] [--mode none|pending|crowded] [--no-t]`(mock Arc JSON + 계약 검사) · `node tests/engine/tribes-report.mjs`(종족 분포)
 - 앱: `npm run dev`(같은 Wi-Fi 폰에서도 열림) · `npm run build`(dist/, data/build/chi2026 필요) · `npm run build:deploy`(Vercel: 피드 받기 → 빌드 → 앱 → 모델)
@@ -179,5 +179,5 @@ CHI 2027 Digital Experience Competition 출품작. 모바일 웹, 로그인 없�
 - B0 리디자인 준비 (2026-12-01, docs/pre-redesign-snapshot): 새 UI로 갈아엎기 전 스냅샷, 되돌아갈 지점 태그 `arc-ui-v1`(38bcfed). 남길 것(데이터·엔진·계약·서버·arc/ 로직) / 바꿀 것(screens/arc·components·tokens·검사) 표
 - 남은 것: 새 Figma 기준 받기, 옛 화면 삭제 vs legacy 이동 결정 (docs/stages/B0-redesign-prep.md)
 - B0·B1 v7 (2026-12-01, stage/B1-v7): Figma v7 37화면 + 프로토타입 인터랙션(View Transition 밀기·표지로 자라기, 차례로 떠오름, 숫자 올라감, 시트, Undo 토스트, 미니 플레이어), 기본 화면 전환(`?ui=v6` 예전), 링크 미리보기 v7 파란 카드. 계약 안 바꿈
-- v7-check 56/56, v7-webkit 20/20, link 10/10, offline 6/6, 첫 화면 98.3 → 87.6 KB. LLM 자리는 지어내지 않고 비움(docs/handoff/claude-api-plan.md 끝 표)
-- 남은 것: 실기기·ondevice 엔진으로 v7 흐름, 예전 화면 검사 12개 정리, 사용자 확인 목록(B1-v7.md·결정 008)
+- v7-check 92/92(24화면, 움직임 켠 채도), v7-webkit 20/20, link 10/10, offline 6/6. 01까지 받은 바이트 127 → 129 KB, 1.09 → 1.31 s(index만 99.4 → 87.6 KB). LLM 자리는 지어내지 않고 비움(docs/handoff/claude-api-plan.md 끝 표)
+- 남은 것: 실기기·ondevice 엔진으로 v7 흐름(미리보기 배포 + preview-check), 예전 화면 검사 12개 정리, 사용자 확인 12개(B1-v7.md "확인 필요")
