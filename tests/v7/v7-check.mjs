@@ -2,20 +2,22 @@
 // reduced motion. 01 → tour → 05 ask → 09 when → 10 → 11 → 13 Home (mixes) → 15 mix (⋯ swap, Undo) → 16 talk (save, add
 // to day) → 27 My CHI → 25 search → 17 share sheet → 18 QR → link → 20 received → 21 pick → 23 This week → 37 After CHI.
 // Also: no page errors, no horizontal overflow, every button ≥ 44 px tall or wide enough, no text under 12 px.
-//   npm run build && node --experimental-websocket tests/v7/v7-check.mjs [--shots <dir>] [--motion]
+//   npm run build && node --experimental-websocket tests/v7/v7-check.mjs [--shots <dir>] [--motion] [--url <deploy>]
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tempProfile, portFree, devtools } from '../qa/cdp.mjs';
 
 const AXE = readFileSync(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
-const PORT = 4351, BASE = `http://localhost:${PORT}/`;
+// --url <deploy>: run against a deploy (e.g. a preview with the ondevice engine) instead of a local vite preview
+const URL_ARG = process.argv.includes('--url') ? process.argv[process.argv.indexOf('--url') + 1].replace(/\/+$/, '') + '/' : null;
+const PORT = 4351, BASE = URL_ARG ?? `http://localhost:${PORT}/`;
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
 if (shots) mkdirSync(shots, { recursive: true });
 
-await portFree(PORT);
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', detached: true });
+if (!URL_ARG) await portFree(PORT);
+const server = URL_ARG ? null : spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', detached: true });
 for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE)).ok) break; } catch {} await sleep(250); }
 const PROFILE = tempProfile('arc-v7');
 const MOTION = process.argv.includes('--motion'); // with motion on: view transitions, reveal, count-ups, sheets all run
@@ -219,7 +221,7 @@ try {
   check('ran to the end', false, { error: String(e).slice(0, 200) });
 } finally {
   try { chrome.kill(); } catch {}
-  try { process.kill(-server.pid); } catch {}
+  try { if (server) process.kill(-server.pid); } catch {}
 }
 console.log(fails.length ? `v7-check: ${fails.length} of ${Object.keys(out).length} failed` : `v7-check: ${Object.keys(out).length}/${Object.keys(out).length}`);
 process.exit(fails.length ? 1 : 0);

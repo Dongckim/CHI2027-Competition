@@ -242,7 +242,7 @@ function Today({ q, p, now, v }: { q: Question; p: Programme; now: number; v: V7
         : <Tiles q={q} p={p} />}
       {q.mode === 'question' && done && q.arc.tension === 'none' && <NoDepends arc={q.arc} />}
       {liveCard && (
-        <Card onClick={() => openTalk(liveCard.key)} className="border-v7-live shadow-[0_0_0_1px_var(--v7-live)]" label={`Live now: ${liveCard.title}. Tap to ask a question`}>
+        <Card onClick={() => openTalk(liveCard.key)} className="border-v7-live shadow-[0_0_0_1px_var(--v7-live)]">
           <span><span className="t-micro rounded-full bg-v7-live px-[7px] py-[2px] text-white">Live now</span></span>
           <span className="t-title-row">{liveCard.title}</span>
           <span className="t-fine text-v7-muted">{[liveCard.when, liveCard.room].filter(Boolean).join(' · ')} · Tap to ask a question</span>
