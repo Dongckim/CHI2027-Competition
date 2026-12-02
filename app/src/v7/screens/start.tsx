@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { update, useDevice } from '../../state/useDevice';
 import { arcOf, setQuery, setPaperStart, setWhen, toggleWhat, buildOptions, whenDays, walkOf } from '../../arc/draft.js';
 import { engine, topicHelp, type Arc } from '../../engine';
+import type { Theme } from '../../engine/types';
 import { isTopic, topicOf, questionOf } from '../../arc/topic.js';
 import { fold, sameName, findAuthors, type Author } from '../../arc/authors.js';
 import { TRIBE } from '../../arc/tribes.js';
@@ -14,7 +15,7 @@ import { loadSchedule, loadPeople } from '../../data/load';
 import { Page, Eyebrow, Lead, Fine, Card, CountUp, Credit, BottomAction } from '../shell';
 import { PrimaryButton, SecondaryButton, PillButton, Back, Chip, Field, Option, Glyph } from '../ui';
 import { push, replace, back } from '../nav';
-import { setV7, setCurrent } from '../state';
+import { setV7, setCurrent, setWild, setThemes } from '../state';
 import { useProgramme, DAYS, shortDay } from '../programme';
 
 const BIG = 'text-[30px] leading-[1.12] font-bold tracking-[-0.01em]'; // prototype .t-big
@@ -412,11 +413,13 @@ export function Building() {
     setStep(0);
     const started = Date.now();
     const tick = setInterval(() => setStep(s => Math.min(s + 1, 3)), MIN_MS / 4); // the last step waits for the save
-    warm().then(() => engine.buildArc(query, opts), e => { if (live) setStuck(true); throw e; }).then(async (arc: Arc) => {
+    warm().then(() => engine.buildArc(query, opts), e => { if (live) setStuck(true); throw e; }).then(async ({ themes, wild, ...arc }: Arc & { themes?: Theme[]; wild?: string[] }) => {
       if (!live) return;
       await new Promise(r => setTimeout(r, Math.max(0, MIN_MS - (Date.now() - started))));
       if (!live) return; // Back during 10 cancels: nothing saved
       await saveArc(arc);
+      if (themes?.length) setThemes(arc.id, themes); // a topic: the library's themes (model 12/02d)
+      if (wild) setWild(arc.id, wild.filter(k => !arc.nodes.some(n => n.key === k)));
       clearInterval(tick); setStep(4);
       setCurrent(arc.id);
       setTimeout(() => { if (live) replace(`hood/${encodeURIComponent(arc.id)}`); }, 450);

@@ -48,10 +48,11 @@
   --arc-shadow-lift: 0 4px 12px -4px rgba(10, 5, 32, 0.4);
   --arc-button-h: 54px;
 
-  /* 8 tribes (app/src/arc/tribes.js, same values). Colour is for tribes only, never for angles (↑ ↻ ⊣ stay white). */
+  /* 12 tribes (app/src/arc/tribes.js, same values). Colour is for tribes only, never for angles (↑ ↻ ⊣ stay white). */
   --tribe-ai: #a78bff; --tribe-xr: #6e8bff; --tribe-access: #4ccf9e; --tribe-health: #ff8e86;
   --tribe-learning: #ffcc70; --tribe-society: #f49ccb; --tribe-devices: #6ccfe3;
-  --tribe-design: #e6e0f6; /* TODO(designer): confirm; close to the white angle icons */
+  --tribe-creativity: #e6e0f6; /* TODO(designer): confirm; close to the white angle icons */
+  --tribe-safety: #8fa3c2; --tribe-critical: #9ccb3b; --tribe-senses: #c99ac0; --tribe-data: #d2a27f; /* 12/02d, 디자이너 확인 전 */
   --tribe: transparent;    /* the current Arc's tribe, set by <html data-tribe> (app/src/arc/theme.ts) */
 }
 :root[data-tribe="ai"] { --tribe: var(--tribe-ai); }
@@ -61,7 +62,11 @@
 :root[data-tribe="learning"] { --tribe: var(--tribe-learning); }
 :root[data-tribe="society"] { --tribe: var(--tribe-society); }
 :root[data-tribe="devices"] { --tribe: var(--tribe-devices); }
-:root[data-tribe="design"] { --tribe: var(--tribe-design); }
+:root[data-tribe="creativity"] { --tribe: var(--tribe-creativity); }
+:root[data-tribe="safety"] { --tribe: var(--tribe-safety); }
+:root[data-tribe="critical"] { --tribe: var(--tribe-critical); }
+:root[data-tribe="senses"] { --tribe: var(--tribe-senses); }
+:root[data-tribe="data"] { --tribe: var(--tribe-data); }
 
 /* "Larger text" (onboarding O-4): every size one step up, app-wide. Set by state/useDevice.ts on <html data-text>. */
 :root[data-text="large"] {

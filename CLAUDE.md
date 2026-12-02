@@ -188,4 +188,6 @@ CHI 2027 Digital Experience Competition 출품작. 모바일 웹, 로그인 없�
 - B3·B4 v7 결정·움직임 (2026-12-02, #145, stage/B4-v7-motion): 시작 단계 주 버튼 아래 고정(키보드 위), 09 All week, 15 표지 150, 개수 wildcard 포함, 16 아래 고정 막대·논문 제목 22, 회색 비활성 + 이유, 08 편집칸 하나(designer.md §40, 글자 크기 표)
 - 튕김 고침: 폰의 뒤로 제스처 위에 우리 슬라이드를 얹지 않음(hasUAVisualTransition·가장자리 터치), 표지 0.45초, 누름 놓을 때 280ms, 시트·토스트 닫힘 움직임. v7-check 176/176, qa:auto 10/10
 - 남은 것: 뒤로 스와이프·키보드 위 버튼은 실기기 확인 필요(docs/stages/B2-v7-polish.md ⑧), 모델은 원준 새 모델 대기
-
+- B5 모델 12/02d · 12종족 (2026-12-02, stage/B5-12-tribes): 원준 #137–#147 merge, Arc 0.3.0 `tribe` 12개(design → creativity, 예전 것 읽을 때 바꿈), 엔진 종족은 id로, 모델 zip 맨 위 폴더 벗김
+- 주제 모드 = 라이브러리 코너 테마, 질문 관점 = 엔진 `mix.tag`, 답 문장 1개 이하 정직하게, 공유 버튼 13·13b + 시트 안 미리보기 + Send link, 20에 관점 개수. v7-check(모델) 176/176, qa:auto 10/10
+- 남은 것: Vercel MODEL 값 교체 뒤 머지, 새 모양 4개 디자이너, 모델 약점 원준(docs/handoff/wonjune.md 끝) (docs/stages/B5-12-tribes.md)

@@ -162,7 +162,7 @@ function HowArcWorks() {
 
 // 06b chips: Figma's short names (tribes.js has the long ones), in Figma's order; the shapes are the tribe icons at 16, 62%
 const CHIPS: [TribeId, string][] = [['ai', 'AI & agents'], ['xr', 'XR & immersive'], ['access', 'Accessibility'], ['health', 'Health & care'],
-  ['learning', 'Learning'], ['society', 'Society'], ['devices', 'Devices'], ['design', 'Design']];
+  ['learning', 'Learning'], ['society', 'Society'], ['devices', 'Devices'], ['creativity', 'Design']];
 function YourColour() {
   // prototype (3) 11/26: people with shapes, "You" joined to the two with yours; each way has its picture (Figma's own art)
   const ways: [string, string, string][] = [[afarArt, 'From afar', 'Spot the shape on their phone or badge.'], [closeArt, 'Up close', 'Scan their QR to get their Arc.']];

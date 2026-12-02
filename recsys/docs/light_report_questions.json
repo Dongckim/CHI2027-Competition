@@ -1,0 +1,304 @@
+{
+ "note": "12/2: static_d256 retrained with 61,732 extra question texts (CHI_LIGHT_EXTRA); held-out papers, split run. Not deployed: the Arc engine got no Support gain (dev 0.263->0.246, holdout 0.192->0.231 recall; on-map and Reframe a little lower).",
+ "after": {
+  "static_d256 d1024": {
+   "dev": {
+    "dense": {
+     "R@1": 0.52,
+     "R@8": 0.8507
+    },
+    "hybrid": {
+     "R@1": 0.72,
+     "R@8": 0.9413
+    },
+    "encode_ms": 0.13
+   },
+   "test": {
+    "dense": {
+     "R@1": 0.5267,
+     "R@8": 0.852
+    },
+    "hybrid": {
+     "R@1": 0.7213,
+     "R@8": 0.9413
+    },
+    "encode_ms": 0.13
+   },
+   "size": {
+    "model_mb": 8.46,
+    "model_gzip_mb": 7.26,
+    "papers_f32_mb": 10.28,
+    "papers_int8_mb": 2.58
+   }
+  },
+  "static_d256 d512": {
+   "dev": {
+    "dense": {
+     "R@1": 0.5187,
+     "R@8": 0.8533
+    },
+    "hybrid": {
+     "R@1": 0.72,
+     "R@8": 0.9427
+    },
+    "encode_ms": 0.12
+   },
+   "test": {
+    "dense": {
+     "R@1": 0.528,
+     "R@8": 0.852
+    },
+    "hybrid": {
+     "R@1": 0.7227,
+     "R@8": 0.944
+    },
+    "encode_ms": 0.12
+   },
+   "size": {
+    "model_mb": 8.2,
+    "model_gzip_mb": 7.01,
+    "papers_f32_mb": 5.14,
+    "papers_int8_mb": 2.58
+   }
+  },
+  "static_d256 d256": {
+   "dev": {
+    "dense": {
+     "R@1": 0.528,
+     "R@8": 0.8507
+    },
+    "hybrid": {
+     "R@1": 0.7253,
+     "R@8": 0.9413
+    },
+    "encode_ms": 0.11
+   },
+   "test": {
+    "dense": {
+     "R@1": 0.5373,
+     "R@8": 0.852
+    },
+    "hybrid": {
+     "R@1": 0.7253,
+     "R@8": 0.9427
+    },
+    "encode_ms": 0.11
+   },
+   "size": {
+    "model_mb": 8.07,
+    "model_gzip_mb": 6.89,
+    "papers_f32_mb": 2.57,
+    "papers_int8_mb": 2.58
+   }
+  },
+  "static_d256 d128": {
+   "dev": {
+    "dense": {
+     "R@1": 0.5333,
+     "R@8": 0.8427
+    },
+    "hybrid": {
+     "R@1": 0.736,
+     "R@8": 0.9427
+    },
+    "encode_ms": 0.11
+   },
+   "test": {
+    "dense": {
+     "R@1": 0.528,
+     "R@8": 0.8467
+    },
+    "hybrid": {
+     "R@1": 0.744,
+     "R@8": 0.944
+    },
+    "encode_ms": 0.11
+   },
+   "size": {
+    "model_mb": 8.0,
+    "model_gzip_mb": 6.83,
+    "papers_f32_mb": 1.28,
+    "papers_int8_mb": 2.58
+   }
+  }
+ },
+ "before": {
+  "static_d256 d1024": {
+   "dev": {
+    "dense": {
+     "R@1": 0.4347,
+     "R@8": 0.824
+    },
+    "hybrid": {
+     "R@1": 0.7013,
+     "R@8": 0.9373
+    },
+    "encode_ms": 0.13
+   },
+   "test": {
+    "dense": {
+     "R@1": 0.4533,
+     "R@8": 0.8333
+    },
+    "hybrid": {
+     "R@1": 0.7067,
+     "R@8": 0.9387
+    },
+    "encode_ms": 0.13
+   },
+   "size": {
+    "model_mb": 8.46,
+    "model_gzip_mb": 7.14,
+    "papers_f32_mb": 10.28,
+    "papers_int8_mb": 2.58
+   }
+  },
+  "static_d256 d512": {
+   "dev": {
+    "dense": {
+     "R@1": 0.4373,
+     "R@8": 0.8267
+    },
+    "hybrid": {
+     "R@1": 0.7027,
+     "R@8": 0.9373
+    },
+    "encode_ms": 0.12
+   },
+   "test": {
+    "dense": {
+     "R@1": 0.456,
+     "R@8": 0.836
+    },
+    "hybrid": {
+     "R@1": 0.7093,
+     "R@8": 0.9387
+    },
+    "encode_ms": 0.12
+   },
+   "size": {
+    "model_mb": 8.2,
+    "model_gzip_mb": 6.89,
+    "papers_f32_mb": 5.14,
+    "papers_int8_mb": 2.58
+   }
+  },
+  "static_d256 d256": {
+   "dev": {
+    "dense": {
+     "R@1": 0.4507,
+     "R@8": 0.8293
+    },
+    "hybrid": {
+     "R@1": 0.7093,
+     "R@8": 0.936
+    },
+    "encode_ms": 0.12
+   },
+   "test": {
+    "dense": {
+     "R@1": 0.472,
+     "R@8": 0.836
+    },
+    "hybrid": {
+     "R@1": 0.7107,
+     "R@8": 0.94
+    },
+    "encode_ms": 0.11
+   },
+   "size": {
+    "model_mb": 8.07,
+    "model_gzip_mb": 6.77,
+    "papers_f32_mb": 2.57,
+    "papers_int8_mb": 2.58
+   }
+  },
+  "static_d256 d128": {
+   "dev": {
+    "dense": {
+     "R@1": 0.444,
+     "R@8": 0.8147
+    },
+    "hybrid": {
+     "R@1": 0.7253,
+     "R@8": 0.9387
+    },
+    "encode_ms": 0.11
+   },
+   "test": {
+    "dense": {
+     "R@1": 0.4653,
+     "R@8": 0.8213
+    },
+    "hybrid": {
+     "R@1": 0.7333,
+     "R@8": 0.944
+    },
+    "encode_ms": 0.11
+   },
+   "size": {
+    "model_mb": 8.0,
+    "model_gzip_mb": 6.71,
+    "papers_f32_mb": 1.28,
+    "papers_int8_mb": 2.58
+   }
+  }
+ },
+ "pairs": {
+  "note": "the same plus 47,245 question pairs (the questions one result answers) with an in-batch contrastive loss, weight 0.5; models/student_light_pairs",
+  "split_d128": {
+   "dev": {
+    "hybrid": {
+     "R@1": 0.7413,
+     "R@8": 0.9427
+    },
+    "dense": {
+     "R@1": 0.5293,
+     "R@8": 0.8453
+    }
+   },
+   "test": {
+    "hybrid": {
+     "R@1": 0.744,
+     "R@8": 0.9413
+    },
+    "dense": {
+     "R@1": 0.54,
+     "R@8": 0.844
+    }
+   }
+  },
+  "arc_engine": {
+   "dev_all": {
+    "accuracy": 0.69,
+    "support": [
+     0.7,
+     0.246
+    ],
+    "reframe": [
+     0.778,
+     0.796
+    ],
+    "on_map": [
+     0.875,
+     0.837
+    ]
+   },
+   "holdout": {
+    "accuracy": 0.613,
+    "support": [
+     0.545,
+     0.231
+    ],
+    "reframe": [
+     0.596,
+     0.715
+    ],
+    "on_map": [
+     0.677,
+     0.757
+    ]
+   }
+  }
+ }
+}

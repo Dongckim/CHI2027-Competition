@@ -1,6 +1,6 @@
 // My Arcs, on this phone only: IndexedDB database "arc", object store "arcs" (key = Arc.id). Never sent to a server.
 // When IndexedDB is blocked (some private windows) the Arcs live in memory until the tab closes; `persistent` says so.
-import { TRIBE } from './tribes.js';
+import { TRIBE, OLD_TRIBE, tribeNow } from './tribes.js';
 import { useSyncExternalStore } from 'react';
 import type { Arc } from '../engine/types';
 
@@ -44,6 +44,7 @@ export async function loadArcs(): Promise<Arc[]> {
   if (list) return list;
   // a record this version cannot draw is left out, not shown (audit 11/27: one bad record took Home down)
   const stored = ((await tx<Arc[]>('readonly', s => s.getAll() as IDBRequest<Arc[]>)) ?? [])
+    .map(a => (a && a.tribe in OLD_TRIBE ? { ...a, tribe: tribeNow(a.tribe) } : a)) // saved before the 12 tribes (12/02)
     .filter(a => a && typeof a.id === 'string' && typeof a.query === 'string' && Array.isArray(a.nodes) && a.tribe in TRIBE);
   memory = new Map([...stored, ...memory.values()].map(a => [a.id, a]));
   changed();

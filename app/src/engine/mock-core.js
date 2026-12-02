@@ -200,7 +200,7 @@ export const paperTribe = (index, p) => tribesOf(index).get(p.key).tribe;
 
 export function tribeOf(index, query) {
   const votes = candidates(index, query).map(({ paper: p }) => paperTribe(index, p));
-  return majority(votes) ?? { tribe: tribeOfText(query) ?? 'design', confidence: 0 };
+  return majority(votes) ?? { tribe: tribeOfText(query) ?? 'creativity', confidence: 0 };
 }
 
 // Sessions named after a format or a time slot, not a topic ("Posters (Tuesday)", "Interactivity Demos"): no use as a 08 chip.
@@ -234,7 +234,7 @@ export function buildArc(index, query, { angles, topicIds = [], days = [], types
   const nodes = ['S', 'R', 'T'].filter(a => angles.includes(a)).flatMap(a => (mode === 'crowded' ? groups[a] : groups[a].slice(0, CAPS[a])));
   const hasT = nodes.some(n => n.angle === 'T');
   return {
-    schema_version: '0.2.0', id, edition: index.corpus.meta.edition, query, tribe: tribeOf(index, query).tribe, nodes,
+    schema_version: '0.3.0', id, edition: index.corpus.meta.edition, query, tribe: tribeOf(index, query).tribe, nodes,
     tension: !wantT ? 'off' : mode === 'pending' ? 'pending' : hasT ? 'found' : 'none',
     filters: { days, types }, source: 'mine', engine: ENGINE, createdAt,
   };

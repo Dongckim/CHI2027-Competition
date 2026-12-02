@@ -196,7 +196,7 @@
  },
  "holdout": {
   "n": 480,
-  "accuracy": 0.625,
+  "accuracy": 0.627,
   "support": {
    "precision": 0.556,
    "recall": 0.192,
@@ -205,10 +205,10 @@
    "gold": 26
   },
   "reframe": {
-   "precision": 0.605,
+   "precision": 0.608,
    "recall": 0.745,
-   "f1": 0.668,
-   "predicted": 294,
+   "f1": 0.669,
+   "predicted": 293,
    "gold": 239
   },
   "challenge": {
@@ -219,15 +219,15 @@
    "gold": 3
   },
   "off": {
-   "precision": 0.657,
-   "recall": 0.542,
-   "f1": 0.594,
-   "predicted": 175,
+   "precision": 0.659,
+   "recall": 0.547,
+   "f1": 0.598,
+   "predicted": 176,
    "gold": 212
   },
-  "macro_f1": 0.587,
+  "macro_f1": 0.588,
   "on_map": {
-   "precision": 0.682,
+   "precision": 0.684,
    "recall": 0.776
   },
   "confusion": {
@@ -251,9 +251,9 @@
    },
    "off": {
     "support": 0,
-    "reframe": 97,
+    "reframe": 96,
     "challenge": 0,
-    "off": 115
+    "off": 116
    }
   }
  },

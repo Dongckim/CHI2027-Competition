@@ -5,6 +5,7 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import { buildIndex, buildArc, angleTopics, suggest, judge, wildcard, labelOf, classify, candidates, tribesOf, expandQuery, CAPS } from '../../app/src/engine/mock-core.js';
 import { arcRuleErrors } from '../../contracts/check.mjs';
 import { buildCorpus } from './corpus.mjs';
+import { TRIBES } from '../../app/src/arc/tribes.js';
 
 const paper = (id, title, abstract, sessionKey = 'chi2026:900', authors = ['chi2026:1']) =>
   ({ key: `chi2026:${id}`, title, abstract, type: 'Paper', authors, slots: [{ sessionKey, start: Date.UTC(2026, 3, 14, 9) }] });
@@ -100,7 +101,7 @@ test('chi2026: Arcs for 5 questions pass the schema and the evidence rules; sugg
   assert.ok(new Set(counts(['presence', 'sign language', 'older adults loneliness', 'Does VR fidelity raise presence?'])).size > 1, 'counts follow the scores');
   const tribes = tribesOf(i);
   assert.equal(tribes.size, corpus.papers.length);
-  assert.ok([...tribes.values()].every(t => ['ai', 'xr', 'access', 'health', 'learning', 'society', 'devices', 'design'].includes(t.tribe)), 'every talk in one of the 8');
+  assert.ok([...tribes.values()].every(t => TRIBES.map(x => x.id).includes(t.tribe)), 'every talk in one of the 8');
   // The way the app builds (08 chips → topicIds): posters and demos in format-block sessions still come in
   const t = angleTopics(i, 'presence');
   const ids = ['S', 'R', 'T'].flatMap(a => t[a].slice(0, 2).map(x => x.id));

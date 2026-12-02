@@ -19,7 +19,7 @@ import { abstractHit } from '../../arc/snip.js';
 import { useExploreData } from '../../explore/useExplore';
 import { searchTalks } from '../../../../data/scripts/search.mjs';
 import { Page, Eyebrow, Fine, Shelf, Card, Empty, Sheet, toast, useQuestion, isLive, TalkItem, type Question } from '../shell';
-import { Back, Field, GhostButton, Glyph, IconButton, KIND, MixTile, PendingTile, PrimaryButton, Segments, Tag, TextLink, type Kind } from '../ui';
+import { Back, Field, GhostButton, Glyph, IconButton, KIND, MixTile, PendingTile, PrimaryButton, Segments, ShareButton, Tag, TextLink, type Kind } from '../ui';
 import { useV7, addToDay, removeFromDay, setCurrent, setWild, choose, unchoose, pairKey, setV7, type V7 } from '../state';
 import { useProgramme, DAYS, longDay, shortDay, dateNum, initials, type Programme, type Talk } from '../programme';
 import { WHAT, PLAIN, kindIn, type Mix } from '../mixes';
@@ -42,9 +42,11 @@ const themeIndex = (mixes: Mix[], m: Mix) => mixes.filter(x => x.kind === 'theme
 
 /** 13 verdict from the counts of Agrees and It depends (prototype answerBlock; zero cases written out). */
 export function verdictOf(agree: number, depends: number) {
-  if (!agree && !depends) return 'By count, no talk here says yes or shows where it depends.';
+  // one talk is not a trend: say so instead of "mostly yes" (UX review 12/02, model 12/02d gives many questions 0–1)
+  if (!agree && !depends) return 'No talk here answers it head-on. The new angles come closest.';
+  if (agree + depends === 1) return agree ? 'One talk says yes. Too few to call it, so read the new angles too.' : 'One talk shows where it depends. Too few to call it, so read the new angles too.';
   if (agree > depends) return depends ? `By count, mostly yes. ${depends} talk${depends === 1 ? ' shows' : 's show'} when it doesn't hold.` : "By count, mostly yes. No talk here shows when it doesn't hold.";
-  if (depends > agree) return 'By count, it depends. Many results hold only sometimes.';
+  if (depends > agree) return `By count, it depends. ${depends} talks show it holds only sometimes.`;
   return 'By count, split between yes and it depends.';
 }
 
@@ -204,7 +206,7 @@ export function Home() {
           })}
         </div>
       )}
-      {seg === 'today' ? <Today key={q.arc.id} q={q} p={p} now={now} v={v} />
+      {seg === 'today' ? <Today key={q.arc.id} q={q} p={p} now={now} v={v} onShare={() => setShare(true)} />
         : seg === 'week' ? <Week q={q} p={p} now={now} v={v} over={over} />
         : <Wrapped q={q} p={p} v={v} onShare={() => setShare(true)} />}
       <ShareSheet arc={q.arc} open={share} onClose={() => setShare(false)} />
@@ -230,7 +232,7 @@ function useReveal(q: Question, n: number, wildLoaded: boolean) {
   return { revealed: on && !done ? Math.min(i, n) : undefined, done: !on || done }; // done: every real tile, no grey one left
 }
 
-function Today({ q, p, now, v }: { q: Question; p: Programme; now: number; v: V7 }) {
+function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: number; v: V7; onShare: () => void }) {
   const shown = q.mixes.filter(m => m.keys.length);
   const wildLoaded = v.wild[q.arc.id] !== undefined || q.arc.source !== 'mine';
   const { revealed, done } = useReveal(q, shown.length + (wildLoaded ? 0 : 1), wildLoaded);
@@ -248,7 +250,7 @@ function Today({ q, p, now, v }: { q: Question; p: Programme; now: number; v: V7
   return (
     <>
       <Presenting />
-      {q.mode === 'topic' ? <TopicBlock q={q} /> : <AnswerBlock q={q} revealed={revealed} done={done} />}
+      {q.mode === 'topic' ? <TopicBlock q={q} onShare={onShare} /> : <AnswerBlock q={q} revealed={revealed} done={done} onShare={onShare} />}
       <Shelf title={q.mode === 'topic' ? 'Themes' : 'Made for your question'} action={<TextLink arrow={false} onClick={() => push(`q/${q.arc.id}`)}>All talks ›</TextLink>} />
       {revealed != null && !done
         ? <div className="rise grid grid-cols-2 gap-[10px]">{Array.from({ length: shown.length + (wildLoaded ? 0 : 1) }, (_, i) => (i < revealed && shown[i]
@@ -293,7 +295,7 @@ function Today({ q, p, now, v }: { q: Question; p: Programme; now: number; v: V7
   );
 }
 
-function AnswerBlock({ q, revealed, done }: { q: Question; revealed?: number; done: boolean }) {
+function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: number; done: boolean; onShare: () => void }) {
   const count = (k: Kind) => q.mixes.filter(m => m.kind === k).reduce((s, m) => s + m.keys.length, 0);
   const c = Object.fromEntries(QUESTION_KINDS.map(k => [k, count(k)])) as Record<Kind, number>;
   const mixOf = (k: Kind) => q.mixes.find(m => m.kind === k);
@@ -318,7 +320,8 @@ function AnswerBlock({ q, revealed, done }: { q: Question; revealed?: number; do
             : <span key={k} className={cx('t-body-small flex min-h-[44px] items-center gap-[6px]', !shownKind(k) && 'opacity-40')}>{body}</span>;
         })}
       </div>
-      {done && <Fine>A count of the {countOf(q)} ARC picked, not a verdict. Read them before you quote it.</Fine>}
+      {done && <Fine>A count of the {plural(c.agree + c.depends + c.angle, 'talk')} ARC sorted (wildcards aside), not a verdict. Read them before you quote it.</Fine>}
+      {done && <ShareButton onClick={onShare}>Send to a colleague</ShareButton>}
     </section>
   );
 }
@@ -357,7 +360,7 @@ function topicQuestions(topic: string) {
   return topicCache.get(topic)!;
 }
 
-function TopicBlock({ q }: { q: Question }) {
+function TopicBlock({ q, onShare }: { q: Question; onShare: () => void }) {
   const [res, setRes] = useState<{ count: number; list: TopicQ[] } | null | 'error'>(null);
   const [own, setOwn] = useState('');
   useEffect(() => { let live = true; topicQuestions(q.arc.query).then(r => live && setRes(r), () => live && setRes('error')); return () => { live = false; }; }, [q.arc.query]);
@@ -375,6 +378,7 @@ function TopicBlock({ q }: { q: Question }) {
       <div className="flex flex-col gap-[3px]">
         <Eyebrow>Topic</Eyebrow><span className="text-[19px] leading-[1.25] font-semibold">{q.arc.query}</span>
         <Fine>{plural(n, 'talk')} in your themes{count ? ` · about ${count} at CHI` : ''}</Fine>
+        {count === 0 && <p className="t-body-small">No talk at CHI uses “{q.arc.query}”. These are the nearest themes ARC found.</p>}
       </div>
       <div className="flex flex-col gap-[2px] pt-[4px]">
         <h2 className="text-[15px] leading-[1.35] font-extrabold">What CHI talks study about this</h2>
@@ -402,6 +406,7 @@ function TopicBlock({ q }: { q: Question }) {
         </div>
         <Fine>Or skip questions and just browse the themes below.</Fine>
       </div>
+      <ShareButton onClick={onShare}>Send to a colleague</ShareButton>
     </section>
   );
 }

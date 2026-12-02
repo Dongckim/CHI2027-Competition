@@ -1,29 +1,43 @@
-// The 8 tribes (neighbourhoods) a research question can belong to. Colour + shape + name always together (never colour
-// alone). Keywords follow the CHI 2026 subcommittees and session names; the mock engine votes with them (tribeOf).
+// The 12 tribes (neighbourhoods) of Wonjune's CHI library (model 12/02d, recsys/docs/library.md): ids and names exactly
+// as the engine gives them. Colour + shape + name always together (never colour alone). Keywords follow the CHI 2026
+// subcommittees and session names; the mock engine and the title rule (37 Browse, 32 Find each other) vote with them.
 // Pure, so node (tests, tests/engine/try.mjs) and the phone share it.
 
-/** @typedef {'ai'|'xr'|'access'|'health'|'learning'|'society'|'devices'|'design'} TribeId */
+/** @typedef {'ai'|'safety'|'society'|'critical'|'health'|'access'|'learning'|'creativity'|'xr'|'senses'|'devices'|'data'} TribeId */
 
-// look: 11 "Look for the {look}." (colour + shape words, so the tribe is never colour alone).
+// look: "Look for the {look}." (colour + shape words, so the tribe is never colour alone).
 // Order matters: field keywords first, AI last; otherwise AI takes half of CHI (most sessions mention it somewhere).
+// The four new shapes and colours (safety ▼, critical ✿, senses ☾, data ◐) are 해석(확인 전), 디자이너 확인 전.
 export const TRIBES = [
-  { id: 'access', name: 'Accessibility & aging', shape: '●', color: '#4CCF9E', look: 'green circle',
+  { id: 'access', name: 'Accessibility & Aging', shape: '●', color: '#4CCF9E', look: 'green circle',
     keywords: ['accessib', 'disabilit', 'blind', 'low vision', 'deaf', 'hard of hearing', 'sign language', 'caption', 'screen reader', 'older adult', 'aging', 'ageing', 'later life', 'neurodiver', 'autis', 'adhd', 'dyslexi', 'assistive', 'wheelchair', 'sensory access', 'inclusion', 'impair'] },
-  { id: 'health', name: 'Health & wellbeing', shape: '✚', color: '#FF8E86', look: 'coral cross',
+  { id: 'health', name: 'Health & Wellbeing', shape: '✚', color: '#FF8E86', look: 'coral cross',
     keywords: ['health', 'wellbeing', 'well-being', 'mental', 'clinic', 'patient', 'care', 'therap', 'medical', 'stress', 'mindful', 'biofeedback', 'illness', 'diagnos', 'physical activity', 'behavior change', 'behaviour change', 'self-tracking', 'eating', 'food', 'sleep', 'reproductive'] },
-  { id: 'learning', name: 'Learning & families', shape: '■', color: '#FFCC70', look: 'yellow square',
+  { id: 'learning', name: 'Learning & Children', shape: '■', color: '#FFCC70', look: 'yellow square',
     keywords: ['learning', 'education', 'student', 'teach', 'tutor', 'classroom', 'school', 'child', 'youth', 'teen', 'famil', 'parent', 'literacy', 'training'] },
-  { id: 'xr', name: 'XR & immersive', shape: '◆', color: '#6E8BFF', look: 'blue diamond',
-    keywords: ['virtual reality', 'vr', 'augmented reality', 'ar', 'mixed reality', 'xr', 'immersive', 'spatial computing', 'metaverse', 'headset', '3dui', 'social vr', 'virtual world'] },
-  { id: 'devices', name: 'Devices & interaction', shape: '⬢', color: '#6CCFE3', look: 'teal hexagon',
-    keywords: ['haptic', 'wearable', 'tangible', 'fabrication', 'sensing', 'shape-chang', 'gesture', 'gaze', 'touch', 'input', 'device', 'robot', 'electrical stimulation', 'textile', 'thermal', 'mobile', 'driving', 'vehicle', 'pcb', 'hand pose'] },
-  { id: 'society', name: 'Society & communities', shape: '★', color: '#F49CCB', look: 'pink star',
-    keywords: ['privacy', 'security', 'social media', 'communit', 'justice', 'ethic', 'governance', 'policy', 'labor', 'labour', 'gender', 'identity', 'marginal', 'moderation', 'online harm', 'misinformation', 'deepfake', 'scam', 'dark pattern', 'sustainab', 'religio', 'culture', 'critical', 'equity', 'surveillance', 'workplace', 'collaborat', 'group work', 'relationship', 'social impact'] },
-  { id: 'design', name: 'Design & creativity', shape: '⬟', color: '#E6E0F6', look: 'white pentagon', // TODO(designer): confirm, near the white angle icons
-    keywords: ['design', 'creativ', 'art', 'music', 'sound', 'dance', 'game', 'play', 'player', 'visualization', 'visualisation', 'craft', 'speculative', 'fashion', 'heritage', 'more-than-human', 'storytelling', 'writing'] },
-  { id: 'ai', name: 'AI & agents', shape: '▲', color: '#A78BFF', look: 'purple triangle',
+  { id: 'xr', name: 'XR & Immersive', shape: '◆', color: '#6E8BFF', look: 'blue diamond',
+    keywords: ['virtual reality', 'vr', 'augmented reality', 'ar', 'mixed reality', 'xr', 'immersive', 'spatial computing', 'metaverse', 'headset', '3dui', 'social vr', 'virtual world', 'avatar'] },
+  { id: 'senses', name: 'Haptics & the Body', shape: '☾', color: '#C99AC0', look: 'mauve moon',
+    keywords: ['haptic', 'tactile', 'thermal', 'electrical stimulation', 'ems', 'vibrotactile', 'proprioce', 'olfact', 'smell', 'taste', 'skin', 'muscle', 'somat', 'body', 'bodies', 'embodi', 'force feedback'] },
+  { id: 'data', name: 'Data & Visualization', shape: '◐', color: '#D2A27F', look: 'tan half circle',
+    keywords: ['visualization', 'visualisation', 'chart', 'dashboard', 'data', 'analytics', 'notebook', 'spreadsheet', 'sensemaking'] },
+  { id: 'devices', name: 'Devices, Robots & Making', shape: '⬢', color: '#6CCFE3', look: 'teal hexagon',
+    keywords: ['wearable', 'tangible', 'fabrication', 'sensing', 'shape-chang', 'gesture', 'gaze', 'touch', 'input', 'device', 'robot', 'drone', 'textile', 'mobile', 'smartphone', 'driving', 'vehicle', 'pcb', 'hand pose', 'keyboard', 'smart home', 'internet of things', 'iot', 'making', 'maker'] },
+  { id: 'safety', name: 'Privacy, Safety & Responsible AI', shape: '▼', color: '#8FA3C2', look: 'slate down triangle',
+    keywords: ['privacy', 'security', 'surveillance', 'safety', 'online harm', 'harass', 'abuse', 'misinformation', 'deepfake', 'scam', 'fraud', 'dark pattern', 'moderation', 'fairness', 'bias', 'accountab', 'explainab', 'responsible', 'ethic', 'governance', 'policy', 'consent', 'audit'] },
+  { id: 'critical', name: 'Sustainability & Critical HCI', shape: '✿', color: '#9CCB3B', look: 'green flower',
+    keywords: ['sustainab', 'climate', 'environment', 'energy', 'ecolog', 'justice', 'equity', 'decoloni', 'feminis', 'critical', 'more-than-human', 'global south', 'politic', 'activis', 'religio', 'labor', 'labour', 'gig work'] },
+  { id: 'society', name: 'Communities & Social Media', shape: '★', color: '#F49CCB', look: 'pink star',
+    keywords: ['social media', 'communit', 'online', 'platform', 'creator', 'influencer', 'fandom', 'collaborat', 'group work', 'relationship', 'identity', 'gender', 'lgbtq', 'marginal', 'culture', 'workplace', 'remote work', 'social'] },
+  { id: 'creativity', name: 'Creativity, Design & Play', shape: '⬟', color: '#E6E0F6', look: 'white pentagon', // TODO(designer): confirm, near the white angle icons
+    keywords: ['design', 'creativ', 'art', 'music', 'sound', 'dance', 'game', 'play', 'player', 'craft', 'speculative', 'fashion', 'heritage', 'museum', 'storytelling', 'writing', 'fiction'] },
+  { id: 'ai', name: 'AI & Agents', shape: '▲', color: '#A78BFF', look: 'purple triangle',
     keywords: ['ai', 'artificial intelligence', 'llm', 'language model', 'genai', 'generative', 'agent', 'chatbot', 'conversational', 'machine learning', 'prompt', 'algorithm', 'model', 'automation'] },
 ];
+
+/** Arcs and links made before the 12 tribes (11/20–12/02) say 'design'; it is the library's 'creativity'. */
+export const OLD_TRIBE = { design: 'creativity' };
+export const tribeNow = id => OLD_TRIBE[id] ?? id;
 
 export const TRIBE = Object.fromEntries(TRIBES.map(t => [t.id, t]));
 

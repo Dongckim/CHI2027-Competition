@@ -135,7 +135,9 @@ async function pixelContrast(selectors) {
   const out = [];
   for (const b of boxes) {
     const sel = JSON.stringify(b.sel);
-    const r = await ev(`(() => { const el = document.querySelector(${sel}); el.scrollIntoView({ block: 'center' }); const q = el.getBoundingClientRect();
+    await ev(`document.querySelector(${sel}).scrollIntoView({ block: 'center', inline: 'center' })`);
+    await sleep(250); // a snapping row (people near your question) settles after the scroll
+    const r = await ev(`(() => { const el = document.querySelector(${sel}); const q = el.getBoundingClientRect();
       return { x: q.x + scrollX, y: q.y + scrollY, w: q.width, h: q.height, off: q.right <= 0 || q.left >= innerWidth || q.bottom <= 0 || q.top >= innerHeight }; })()`);
     if (!r || r.w < 2 || r.h < 2) continue;
     await sleep(80);
@@ -280,7 +282,7 @@ try {
       await press('Today'); await has('Made for your question');
       await ev(`[...document.querySelectorAll('main button')].find(b => /AGREES|Agrees/.test(b.innerText) && b.getBoundingClientRect().height > 150)?.click()`);
       await has('Not useful?'); await press('+ Add talks'); return (await waitFor(`!!document.querySelector('[role=dialog] input')`)) != null; }],
-    ['19', `#/v7/home`, 'Today', async () => { await press('Today'); await has('Made for your question'); await press('Share'); await has('The link shows'); await press('Preview in a chat'); return has('How it looks in a chat'); }],
+    ['19', `#/v7/home`, 'Today', async () => { await press('Today'); await has('Made for your question'); await press('Share'); await has('The link shows'); return has('How it looks in a chat'); }],
   ]) {
     await send('Page.navigate', { url: `${BASE}${hash}` });
     let ok = await has(want);

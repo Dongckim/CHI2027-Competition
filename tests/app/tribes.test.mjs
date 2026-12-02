@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TRIBES, tribeOfText, tribeByCount, majority } from '../../app/src/arc/tribes.js';
 
-test('tribes: 8, each with its own shape, and the same colour as tokens.css', () => {
-  assert.deepEqual(TRIBES.map(t => t.id).sort(), ['access', 'ai', 'design', 'devices', 'health', 'learning', 'society', 'xr']);
-  assert.equal(new Set(TRIBES.map(t => t.shape)).size, 8);
+test('tribes: 12, each with its own shape, and the same colour as tokens.css', () => {
+  assert.deepEqual(TRIBES.map(t => t.id).sort(), ['access', 'ai', 'creativity', 'critical', 'data', 'devices', 'health', 'learning', 'safety', 'senses', 'society', 'xr']);
+  assert.equal(new Set(TRIBES.map(t => t.shape)).size, 12);
   const css = readFileSync(new URL('../../app/src/tokens.css', import.meta.url), 'utf8');
   for (const t of TRIBES) assert.match(css, new RegExp(`--tribe-${t.id}: ${t.color.toLowerCase()};`), t.id);
 });

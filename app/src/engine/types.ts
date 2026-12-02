@@ -3,8 +3,8 @@
 
 export type Angle = 'S' | 'R' | 'T'; // Support ↑ · Reframe ↻ · Tension ⊣
 export type TribeId =
-  | 'ai' | 'xr' | 'access' | 'health'
-  | 'learning' | 'society' | 'devices' | 'design';
+  | 'ai' | 'safety' | 'society' | 'critical' | 'health' | 'access'
+  | 'learning' | 'creativity' | 'xr' | 'senses' | 'devices' | 'data'; // the 12 library tribes (model 12/02d)
 
 export interface Evidence { sentence: string; start: number; end: number } // abstract.slice(start, end) === sentence (UTF-16)
 
@@ -19,7 +19,7 @@ export interface ArcNode {
 export type ReframeKind = 'subject' | 'factor' | 'measure' | 'people';
 
 export interface Arc {
-  schema_version: '0.1.0' | '0.2.0'; // new Arcs are 0.2.0
+  schema_version: '0.1.0' | '0.2.0' | '0.3.0'; // new Arcs are 0.3.0 (12 tribes)
   id: string;                // random id made on the device
   edition: string;           // "chi2026"
   query: string;             // as the user wrote it (200 characters at most)
@@ -32,6 +32,9 @@ export interface Arc {
   createdAt: number;
 }
 
+// Topic mode (model 12/02d): the library corners the topic's talks sit in, named by Wonjune's Opus pass. Kept on the
+// phone with the Arc's id (v7 state), outside the Arc contract, like the wildcards. 원준 확인 필요
+export type Theme = { name: string; desc: string; keys: string[] };
 export type Progress = { stage: 'download' | 'warmup' | 'ready'; ratio: number };
 export type AngleTopic = { id: string; label: string }; // id = sessionKey
 
@@ -43,7 +46,7 @@ export interface Engine {
   angleTopics(query: string): Promise<Record<Angle, AngleTopic[]>>; // 08: 3–5 per angle
   // walk: 09 "How you walk" (calm, step_free); the mock engine ignores it
   // mine (07r, Figma 11/25 "Is this your paper?"): the person's own talks, never stops of their Arc. 원준 확인 필요
-  buildArc(query: string, opts: { angles: Angle[]; topicIds?: string[]; days: string[]; types: string[]; walk?: string[]; mine?: string[] }): Promise<Arc>;
+  buildArc(query: string, opts: { angles: Angle[]; topicIds?: string[]; days: string[]; types: string[]; walk?: string[]; mine?: string[] }): Promise<Arc & { themes?: Theme[]; wild?: string[] }>;
   // filters (user 11/25 「Swap·24b가 09의 날짜·형식 선택을 따르게 (엔진 선택 필드, 원준 확인 필요)」): the Arc's own days and
   // kinds, so a swap or 24b offers no poster or other day the person left out; none = the whole week, every kind
   suggest(query: string, angle: Angle, excludeKeys: string[], limit?: number, filters?: Arc['filters']): Promise<ArcNode[]>; // 15: same angle
