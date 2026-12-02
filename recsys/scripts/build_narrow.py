@@ -86,9 +86,13 @@ def main():
     import multiprocessing as mp
     workers = int(os.environ.get("CHI_WORKERS", "1"))
     todo = {t["key"]: t["term"] for t in json.load(open(os.path.join(PROC, "narrow_todo.json"), encoding="utf-8"))}
+    # CHI_NARROW_RAW: the written questions to read, in order (12/2: "narrow_raw_opus,narrow_raw",
+    # the Opus questions first, so on a tie they win)
     raw = {}
-    for f in sorted(glob.glob(os.path.join(PROC, "narrow_raw", "shard_*.json"))):
-        raw.update(json.load(open(f, encoding="utf-8")))
+    for d_ in os.environ.get("CHI_NARROW_RAW", "narrow_raw").split(","):
+        for f in sorted(glob.glob(os.path.join(PROC, d_, "shard_*.json"))):
+            for k, cands in json.load(open(f, encoding="utf-8")).items():
+                raw.setdefault(k, []).extend(cands)
     items = [(k, todo[k], c) for k, c in sorted(raw.items()) if k in todo]
     out, stats = {}, Counter()
     with mp.Pool(workers, initializer=_init) as pool:

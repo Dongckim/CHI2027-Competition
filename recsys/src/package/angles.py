@@ -681,6 +681,10 @@ class Angles:
         # neighbourhood's name (v7)
         cp_ = next((p for p in (os.path.join(adir, "clusters.json"), os.path.join(root, "clusters.json"))
                     if os.path.exists(p)), None)
+        # themes written offline for what attendees type (scripts/build_topic_themes.py, 12/2)
+        tp_ = next((p for p in (os.path.join(adir, "topic_themes.json"), os.path.join(root, "topic_themes.json"))
+                    if os.path.exists(p)), None)
+        self.topic_themes = json.load(open(tp_, encoding="utf-8")) if tp_ else {}
         self.sub_of = {}
         if cp_:
             for c in json.load(open(cp_, encoding="utf-8")).get("clusters", []):
@@ -1061,7 +1065,9 @@ class Angles:
     def _mix_tag(v):
         key = Angles._ring_key(v)
         if key == "answers":
-            return "agree" if v["angle"] == "support" else "depends"
+            # a Support whose talk also reports a result the other way or no effect (its caveat)
+            # says yes only in part: It depends (12/2)
+            return "agree" if v["angle"] == "support" and v.get("caveat") is None else "depends"
         return "angle" if key == "angles" else "wild"
 
     def _short_why(self, i, v, card, tag):
@@ -1073,6 +1079,14 @@ class Angles:
         f = short(self._said(i, card, "f")) if card else ""
         o = short(self._said(i, card, "o")) if card else ""
         m = v.get("match") or {}
+        if tag in ("agrees", "try_it") and v.get("caveat") is not None:
+            cav = (self.info.get(i) or {}).get("cards", [])[v["caveat"]]
+            co = short(self._said(i, cav, "o"))
+            # name the other outcome only when it is another one ("not for trust" on a trust question reads wrong)
+            mine = set(_W.findall((o or "").lower())) | set(_W.findall(show(self.phrases[card["o"]]).lower() if card else ""))
+            if co and not (set(_W.findall(co.lower())) & mine):
+                return f"Yes, but not for {co}."
+            return "Yes in one result here, not in another."
         if tag == "agrees":
             if m.get("answers"):
                 return "Answers your question with its own result."
@@ -1634,13 +1648,16 @@ class Angles:
                 out.append((i, v))
         return out, pool, score
 
-    def _topic_fill(self, asked, types, judged):
+    def _topic_fill(self, asked, types, judged, days=None):
         """A topic Arc ("mixed reality") is built on its sharpest question; the topic's own
-        first talks fill what that question leaves empty, as Reframes on the same subject."""
+        first talks fill what that question leaves empty, as Reframes on the same subject. On an
+        Arc for some days, the topic's first talks on those days (12/2: "How do people track
+        their sleep?" on Tuesday had 6 stops, its first 40 talks mostly on other days)."""
         have = {i for i, _ in judged}
         sc = self._rank(asked)
         order = [int(i) for i in np.argsort(-sc, kind="stable")]
-        pool = [i for i in order if i in self.alive_set and self.items[i]["type"] in types][:JUDGE_N]
+        pool = [i for i in order if i in self.alive_set and self.items[i]["type"] in types
+                and (days is None or self._on_days(i, days))][:JUDGE_N]
         return [(i, {"angle": "reframe", "subtype": "related", "conf": TOPIC_CONF, "card": None, "caveat": None,
                      "shared": self._shared(i, asked), "asked": [show(asked), ""]})
                 for i in pool if i not in have]
@@ -1837,25 +1854,40 @@ class Angles:
         days = self._days(req, now)
         on = [i for i in pool if self._on_days(i, days)]
         tribe = self._tribe(score, pool, q["text"], guess=warn is not None, vec=q["V"])
-        # themes: the named sub-clusters of the first TOPIC_POOL talks, by the search's score
-        top = on[:TOPIC_POOL]
-        groups, weight = {}, Counter()
-        for i in top:
-            sub = self.sub_of.get(self.items[i]["id"]) or ("other", "Other", "")
-            groups.setdefault(sub, []).append(i)
-            weight[sub] += float(score[i])
-        ranked = sorted(groups, key=lambda g: (-(len(groups[g]) >= 2), -weight[g], g[0]))
-        ranked = [g for g in ranked if g[0] != "other"][:TOPIC_THEMES]
         mixes, nodes, used = [], [], set()
-        for k, g in enumerate(ranked):
-            members = groups[g]
+
+        def add_theme(name, desc, cluster, source, members):
             ids, more = members[:TOPIC_MIX], members[TOPIC_MIX:TOPIC_MIX + TOPIC_MORE]
-            mid = f"t{k + 1}"
-            mixes.append({"id": mid, "tag": "theme", "name": g[1], "desc": g[2], "cluster": g[0],
+            mid = f"t{len(mixes) + 1}"
+            mixes.append({"id": mid, "tag": "theme", "name": name, "desc": desc, "cluster": cluster, "source": source,
                           "ids": [self.items[i]["id"] for i in ids], "pool": [self.items[i]["id"] for i in more]})
             for i in ids + more:
                 used.add(i)
                 nodes.append(self._topic_node(i, q["text"], "theme", mid))
+        # themes written offline for this word (Opus, 12/2), with the talks on the chosen days, in
+        # the search's order; a theme needs 2 talks left
+        rank = {i: r for r, i in enumerate(pool)}
+        for th in self.topic_themes.get(self._narrow_key(q["x"] or q["text"]), []):
+            if len(mixes) == TOPIC_THEMES:
+                break
+            members = [self.pos[x] for x in th["ids"] if x in self.pos]
+            members = [i for i in members if i in self.alive_set and self.items[i]["type"] in types
+                       and self._on_days(i, days) and i not in used]
+            members.sort(key=lambda i: (rank.get(i, len(pool)), i))
+            if len(members) >= 2:
+                add_theme(th["name"], th["desc"], None, "written", members)
+        # else (or to fill up): the named sub-clusters of the first TOPIC_POOL talks that use the
+        # topic's words, by the search's score
+        if len(mixes) < TOPIC_THEMES:
+            top = [i for i in on[:TOPIC_POOL] if i not in used and self._shared(i, q["text"])]
+            groups, weight = {}, Counter()
+            for i in top:
+                sub = self.sub_of.get(self.items[i]["id"]) or ("other", "Other", "")
+                groups.setdefault(sub, []).append(i)
+                weight[sub] += float(score[i])
+            ranked = sorted(groups, key=lambda g: (-(len(groups[g]) >= 2), -weight[g], g[0]))
+            for g in [g for g in ranked if g[0] != "other"][:TOPIC_THEMES - len(mixes)]:
+                add_theme(g[1], g[2], g[0], "cluster", groups[g])
         # one Wildcard mix: other tribes, further down the search, still using the topic's words
         mt = next((j for j, tr in enumerate(self.tribes) if tribe and tr["name"] == tribe["name"]), None)
         wild = []
@@ -2322,6 +2354,18 @@ class Angles:
                         taken[a] += 1
                         progress = True
                         break
+        # a quota no talk of that group could fill (a lone Support on another day) goes to the
+        # next talks that fit the day, in group order (12/2: the Tuesday sleep Arc had 6 stops)
+        for a in groups:
+            while len(chosen) < n and cursor[a] < len(by[a]):
+                _, _, i, v = by[a][cursor[a]]
+                cursor[a] += 1
+                if i in chosen:
+                    continue
+                got = self._place(placed, i, days, after, how)
+                if got:
+                    placed.append(got)
+                    chosen[i] = v
         return placed, reads, chosen
 
     def _on_days(self, i, days):
@@ -2404,7 +2448,7 @@ class Angles:
         days = self._days(req, now)
         judged, pool, score = self._judged(q, types)
         if asked:
-            judged = judged + self._topic_fill(asked, types, judged)
+            judged = judged + self._topic_fill(asked, types, judged, days)
         # an author's Arc from their own paper ("mine"): their own talks are not stops
         mine = set(self._ids(req.get("mine"), "mine"))
         if mine:

@@ -90,6 +90,7 @@ export async function loadPackage(base, opts = {}) {
     // how many talks of each tribe use each word (scripts/package_model.py), for _tribe
     pkg.tribeCounts = (await rd.exists("tribe_words.json")) ? await json(rd, "tribe_words.json") : null;
     pkg.tribeModel = (await rd.exists("tribe_model.json")) ? await json(rd, "tribe_model.json") : null;
+    pkg.topicThemes = (await rd.exists("topic_themes.json")) ? await json(rd, "topic_themes.json") : null;
     pkg.phraseEmb = await matrix(rd, "phrase", true);
   }
   pkg.programEmb = alignRows(await matrix(rd, "program"), program.map((it) => it.id),

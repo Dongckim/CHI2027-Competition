@@ -530,3 +530,26 @@ The Opus-data model is 5 better on words and 3 worse on questions than the Qwen-
 As before, the gold labels were written by Claude. Training on Opus labels moves the model toward the labeller's own judgement, so these numbers favour it and Opus; a set labelled by people is needed to say more.
 
 The engine, the size and the speed are unchanged: Python and JavaScript match on all 280 cases, `run_angle_cases.py` gives 47/48 (the known Tuesday sleep Arc), and Arc median is 0.05 s default and 0.07 s ring view. The 12/1 Qwen-data model is kept as `data/processed/tribe_model_qwen.json`.
+
+## 12/2 Topic themes written by Opus, It depends, a fuller day Arc; two tries that did not help
+
+**Topic themes (v7 topic screen).** Claude Opus 5.5 agents read, for 1,560 words and topics an attendee may type, the first 18 talks the phone's search finds (`scripts/build_topic_todo.py`). For each, they grouped the talks that are really about it into 2 to 3 named themes and wrote questions. 189 stray words were skipped ("correct", "helpful"); 1,371 have themes. The topic screen now uses these themes and falls back to the named sub-clusters only for words without them, and then only with talks that use the topic's words. Examples:
+- "AI explanations": "Explanations for older adults and patients", "Compliance, reliance and judgment", "Building better explanation methods" (before: "Interactive Data Narratives")
+- "caregivers": "Emotional support for caregivers", "Sharing the work of caregiving", "Caring for children's health"
+- "sleep": "Devices that improve sleep", "Sleep tracking and diaries", "Drowsiness and fatigue detection"
+
+The data is `topic_themes.json` (627 KB, 0.2 MB in the zip), made by `scripts/build_topic_themes.py`. The Opus pass took 32 agents and about 5 million tokens.
+
+**It depends.** A Support whose talk also reports a result the other way or no effect (its caveat) now goes to the It depends mix. The row line reads "Yes, but not for X." when the other result is about something else, else "Yes in one result here, not in another." Arcs of the 80 evaluation questions with an It depends stop: 8 to 11.
+
+**A fuller Arc on chosen days.** "How do people track their sleep?" on Tuesday had 6 stops, for two reasons:
+- The topic's own first talks that fill a topic Arc were taken from all days; now they come from the chosen days.
+- A quota no talk of its group could fill (a lone Support on another day) stayed empty; now the next talks that fit the day take it.
+
+`run_angle_cases.py` is now 49/49 for the first time since 11/22.
+
+**Tried, not kept:**
+- *Opus-written narrowing questions.* The same Opus pass wrote 5 questions per word, and `build_narrow.py` kept those with a Support (2,320 words, 4,961 questions). A blind judge (an Opus agent that did not know which was which) compared the first suggestion for 100 words. Of the 31 that changed, it preferred the old Qwen question 20 times and the new one 11 times. The new questions name a system too often ("Does PrivWeb increase …"). The old `narrow.json` stays; the rejected one is kept as `narrow_opus_rejected.json`.
+- *A question head for Answers recall.* A 128 x 128 map on question vectors was trained on (attendee question, nearest written question) pairs from the same talk, used only where a typed question meets the questions a result answers. Held-out recall@1 went from 0.403 to 0.39, no gain (`scripts/train_qhead.py`). The real fix, retraining the phone's encoder on question pairs, changes every vector and is left for after the submission.
+
+Python and JavaScript match on all 285 parity cases. Gold scores are unchanged. Topic screen: 0.24 s median in JavaScript.

@@ -467,6 +467,14 @@ def main():
                         errs.append(f"{t}: {i} quote not the abstract's words")
             if any(not isinstance(qq["yes"], int) or not isinstance(qq["depends"], int) for qq in r["questions"]):
                 errs.append(f"{t}: question counts")
+        # 12/2: a word with themes written offline (Opus) opens with them
+        r = eng.handle({"screen": "topic", "text": "caregivers", "when": "week"})
+        if not any(m.get("source") == "written" for m in r["mixes"]):
+            errs.append(f"caregivers: no written theme {[m['name'] for m in r['mixes']]}")
+        # a Support whose talk also reports a result the other way goes to It depends
+        a2 = eng.handle({"screen": "arc", "question": "Does VR fidelity really raise presence?", "when": "week", "view": "rings"})
+        if not any(nd["mix"]["tag"] == "depends" and nd["angle"] == "support" for nd in a2["nodes"] + a2["pool_nodes"]):
+            errs.append("no caveated Support in It depends")
         r = eng.handle({"screen": "topic", "text": "quantization", "when": "week"})
         if r["warning"] is None or r["questions"]:
             errs.append("off-topic word: no warning, or questions made up")

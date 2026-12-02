@@ -48,7 +48,9 @@ These use the existing `mine` screen:
   - Tapping a question calls `arc` with it and `view: "rings"`.
   - The list is empty when `warning` is set.
 - **Theme mixes** (TOPICMIX): `mixes[]`.
-  - Themes are `{id: t1..t3, tag: "theme", name, desc, cluster, ids, pool}`. Names and descriptions come from the sub-clusters the offline LLM named, for example "Large Language Models in Healthcare: The use of large language models in clinical decision-making…".
+  - Themes are `{id: t1..t3, tag: "theme", name, desc, cluster, source, ids, pool}`.
+  - For 1,371 common words, the themes were written offline by Opus from the word's own talks (`source: "written"`), for example "Explanations for older adults and patients".
+  - For other words, they are the named sub-clusters (`source: "cluster"`), using only talks that contain the topic's words.
   - The last mix is "Off your map" (`tag: "wild"`): talks from other areas that still use the topic's words. It is left out when there are none.
 - **Talks**: `nodes[]`. Each has `mix_id`, `tag`, `first_author`, `mix.why`, `mix.q` and `quote`. `quote` is the abstract sentence with the topic's words underlined.
   - `why` is the talk's result nearest the topic.

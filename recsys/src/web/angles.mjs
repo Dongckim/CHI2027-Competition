@@ -517,6 +517,8 @@ export class Angles {
     // the tribe model trained on what attendees type (scripts/train_tribe.py), for _tribe
     this.tribeModel = pkg.tribeModel || null;
     // the named sub-clusters (LLM names): a topic's themes, a neighbourhood's name (v7)
+    // themes written offline for what attendees type (scripts/build_topic_themes.py, 12/2)
+    this.topicThemes = pkg.topicThemes || {};
     this.subOf = new Map();
     for (const c of (pkg.clusters && pkg.clusters.clusters) || []) {
       for (const sc of c.subclusters || []) {
@@ -888,7 +890,8 @@ export class Angles {
 
   static _mixTag(v) {
     const key = Angles._ringKey(v);
-    if (key === "answers") return v.angle === "support" ? "agree" : "depends";
+    // a Support whose talk also reports a result the other way or no effect says yes only in part
+    if (key === "answers") return v.angle === "support" && (v.caveat === null || v.caveat === undefined) ? "agree" : "depends";
     return key === "angles" ? "angle" : "wild";
   }
 
@@ -902,6 +905,15 @@ export class Angles {
     const f = card ? short(this._said(i, card, "f")) : "";
     const o = card ? short(this._said(i, card, "o")) : "";
     const m = v.match || {};
+    if ((tag === "agrees" || tag === "try_it") && v.caveat !== null && v.caveat !== undefined) {
+      const cav = ((this.info.get(i) || {}).cards || [])[v.caveat];
+      const co = short(this._said(i, cav, "o"));
+      // name the other outcome only when it is another one
+      const mine = new Set([...((o || "").toLowerCase().match(W_RE()) || []),
+                            ...((card ? show(this.phrases[card.o]) : "").toLowerCase().match(W_RE()) || [])]);
+      if (co && !(co.toLowerCase().match(W_RE()) || []).some((w) => mine.has(w))) return `Yes, but not for ${co}.`;
+      return "Yes in one result here, not in another.";
+    }
     if (tag === "agrees") {
       if (m.answers) return "Answers your question with its own result.";
       return f && o ? `Tests ${f} on ${o}.` : "Tests your question with its own study.";
@@ -1475,10 +1487,12 @@ export class Angles {
 
   // a topic Arc ("mixed reality") is built on its sharpest question; the topic's own
   // first talks fill what that question leaves empty, as Reframes on the same subject
-  async _topicFill(asked, types, judged) {
+  // on an Arc for some days, the topic's first talks on those days
+  async _topicFill(asked, types, judged, days = null) {
     const have = new Set(judged.map(([i]) => i));
     const sc = await this._rank(asked);
-    const pool = argsortDesc(sc).filter((i) => this.aliveSet.has(i) && types.has(this.items[i].type)).slice(0, P.JUDGE_N);
+    const pool = argsortDesc(sc).filter((i) => this.aliveSet.has(i) && types.has(this.items[i].type)
+      && (days === null || this._onDays(i, days))).slice(0, P.JUDGE_N);
     return pool.filter((i) => !have.has(i))
       .map((i) => [i, { angle: "reframe", subtype: "related", conf: P.TOPIC_CONF, card: null, caveat: null,
                         shared: this._shared(i, asked), asked: [show(asked), ""] }]);
@@ -1668,26 +1682,42 @@ export class Angles {
     const days = this._days(req, now);
     const on = pool.filter((i) => this._onDays(i, days));
     const tribe = this._tribe(score, pool, q.text, warn !== null, q.V);
-    const top = on.slice(0, TOPIC_POOL);
-    const groups = new Map(), weight = new Map(), meta = new Map();
-    for (const i of top) {
-      const sb = this.subOf.get(this.items[i].id) || ["other", "Other", ""];
-      if (!groups.has(sb[0])) { groups.set(sb[0], []); weight.set(sb[0], 0); meta.set(sb[0], sb); }
-      groups.get(sb[0]).push(i);
-      weight.set(sb[0], weight.get(sb[0]) + score[i]);
-    }
-    const ranked = sortedBy([...groups.keys()], (g) => [groups.get(g).length >= 2 ? -1 : 0, -weight.get(g), g])
-      .filter((g) => g !== "other").slice(0, TOPIC_THEMES);
     const mixes = [], nodes = [], used = new Set();
-    for (let k = 0; k < ranked.length; k++) {
-      const g = ranked[k], members = groups.get(g), [, label, desc] = meta.get(g);
+    const addTheme = async (name, desc, cluster, source, members) => {
       const ids = members.slice(0, TOPIC_MIX), more = members.slice(TOPIC_MIX, TOPIC_MIX + TOPIC_MORE);
-      const mid = `t${k + 1}`;
-      mixes.push({ id: mid, tag: "theme", name: label, desc, cluster: g,
+      const mid = `t${mixes.length + 1}`;
+      mixes.push({ id: mid, tag: "theme", name, desc, cluster, source,
                    ids: ids.map((i) => this.items[i].id), pool: more.map((i) => this.items[i].id) });
       for (const i of ids.concat(more)) {
         used.add(i);
         nodes.push(await this._topicNode(i, q.text, "theme", mid));
+      }
+    };
+    // themes written offline for this word (Opus, 12/2), with the talks on the chosen days, in the
+    // search's order; a theme needs 2 talks left
+    const rank = new Map(pool.map((i, r) => [i, r]));
+    for (const th of this.topicThemes[Angles._narrowKey(q.x || q.text)] || []) {
+      if (mixes.length === TOPIC_THEMES) break;
+      let members = th.ids.filter((x) => this.pos.has(x)).map((x) => this.pos.get(x));
+      members = members.filter((i) => this.aliveSet.has(i) && types.has(this.items[i].type) && this._onDays(i, days) && !used.has(i));
+      members = sortedBy(members, (i) => [rank.has(i) ? rank.get(i) : pool.length, i]);
+      if (members.length >= 2) await addTheme(th.name, th.desc, null, "written", members);
+    }
+    // else (or to fill up): the named sub-clusters of the first talks that use the topic's words
+    if (mixes.length < TOPIC_THEMES) {
+      const top = on.slice(0, TOPIC_POOL).filter((i) => !used.has(i) && this._shared(i, q.text).length);
+      const groups = new Map(), weight = new Map(), meta = new Map();
+      for (const i of top) {
+        const sb = this.subOf.get(this.items[i].id) || ["other", "Other", ""];
+        if (!groups.has(sb[0])) { groups.set(sb[0], []); weight.set(sb[0], 0); meta.set(sb[0], sb); }
+        groups.get(sb[0]).push(i);
+        weight.set(sb[0], weight.get(sb[0]) + score[i]);
+      }
+      const ranked = sortedBy([...groups.keys()], (g) => [groups.get(g).length >= 2 ? -1 : 0, -weight.get(g), g])
+        .filter((g) => g !== "other").slice(0, TOPIC_THEMES - mixes.length);
+      for (const g of ranked) {
+        const [, label, desc] = meta.get(g);
+        await addTheme(label, desc, g, "cluster", groups.get(g));
       }
     }
     // one Wildcard mix: other tribes, further down the search, still using the topic's words
@@ -2141,6 +2171,16 @@ export class Angles {
         }
       }
     }
+    // a quota no talk of that group could fill goes to the next talks that fit the day
+    for (const a of groups) {
+      while (chosen.size < n && cursor[a] < by[a].length) {
+        const [, , i, v] = by[a][cursor[a]];
+        cursor[a] += 1;
+        if (chosen.has(i)) continue;
+        const got = this._place(placed, i, days, after, how);
+        if (got) { placed.push(got); chosen.set(i, v); }
+      }
+    }
     return [placed, reads, chosen];
   }
 
@@ -2229,7 +2269,7 @@ export class Angles {
     const now = this._nowOf(req);
     const days = this._days(req, now);
     let [judged, pool, score] = await this._judged(q, types);
-    if (asked) judged = judged.concat(await this._topicFill(asked, types, judged));
+    if (asked) judged = judged.concat(await this._topicFill(asked, types, judged, days));
     // an author's Arc from their own paper ("mine"): their own talks are not stops
     const mine = new Set(this._ids(req.mine, "mine"));
     if (mine.size) judged = judged.filter(([i]) => !mine.has(this.arc._canon(i)));
