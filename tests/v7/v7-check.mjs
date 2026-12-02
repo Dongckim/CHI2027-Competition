@@ -187,6 +187,10 @@ try {
   await type('textarea', 'Do AI explanations increase user trust?');
   await press('Next'); check('09 when', await has('When are you at CHI?'));
   await layout('09');
+  // All week is the one lit chip at first; a day turns it off; All week turns every day back on (사용자 결정 12/02)
+  const lit = () => ev(`[...document.querySelectorAll('main [aria-pressed=true]')].map(b => b.innerText.replace('✓', '').trim()).join(',')`);
+  const lit0 = await lit(); await press('Tue'); const lit1 = await lit(); await press('All week'); const lit2 = await lit();
+  check('09 All week, then one day, then All week again', lit0.startsWith('All week') && !lit0.includes('Tue') && lit1.startsWith('Tue') && !lit1.includes('All week') && lit2 === lit0, { lit0, lit1, lit2 });
   await press('Make my mixes');
   check('10 building (or already past it)', await waitFor(`/making your mixes|your neighbourhood/i.test(document.body.innerText)`) != null);
   check('11 neighbourhood', await waitFor(`document.body.innerText.includes('Your neighbourhood') || /neighbourhood/i.test(document.body.innerText)`, 60000) != null);
