@@ -60,6 +60,31 @@ export function Page({ children, className, label, tabs, bg, bare }: { children:
   return <div className="flex min-h-dvh flex-col">{main}<TabChrome active={inApp} /></div>;
 }
 
+// ── Bottom action (사용자 결정 「시작 단계 주 버튼 모두 화면 맨 아래 고정. 키보드 열리면 키보드 바로 위」) ──
+// Sticky at the end of the page: at the bottom of the screen while the content is short or scrolls under it, and lifted
+// over the on-screen keyboard (visualViewport: the keyboard shrinks the visual viewport, not the layout one, on iOS).
+function useKeyboardInset() {
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const f = () => setH(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    vv.addEventListener('resize', f); vv.addEventListener('scroll', f); f();
+    return () => { vv.removeEventListener('resize', f); vv.removeEventListener('scroll', f); };
+  }, []);
+  return h;
+}
+/** The step's main button(s), pinned to the bottom of the screen. The page using it passes `className="pb-0"` to Page. */
+export function BottomAction({ children }: { children: ReactNode }) {
+  const kb = useKeyboardInset();
+  return (
+    <div className="sticky z-10 mt-auto -mx-[18px] flex flex-col items-center gap-[10px] bg-v7-app px-[18px] pt-[12px] before:pointer-events-none before:absolute before:inset-x-0 before:-top-[20px] before:h-[20px] before:bg-[linear-gradient(to_top,var(--v7-app),transparent)] before:content-['']"
+      style={{ bottom: kb, paddingBottom: kb ? 12 : 'max(var(--safe-bottom), 16px)' }}>
+      {children}
+    </div>
+  );
+}
+
 export const Eyebrow = ({ children, className, style }: { children: ReactNode; className?: string; style?: React.CSSProperties }) =>
   <span className={cx('t-eyebrow text-v7-muted', className)} style={style}>{children}</span>;
 export const Lead = ({ children, className }: { children: ReactNode; className?: string }) => <p className={cx('t-body text-v7-muted', className)}>{children}</p>;

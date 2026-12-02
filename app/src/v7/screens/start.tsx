@@ -11,7 +11,7 @@ import { TRIBE_ICON } from '../../arc/tribeIcons';
 import { warm, useWarm, useWarmRatio } from '../../arc/live';
 import { saveArc, useArcs } from '../../arc/store';
 import { loadSchedule, loadPeople } from '../../data/load';
-import { Page, Eyebrow, Lead, Fine, Card, CountUp, Credit } from '../shell';
+import { Page, Eyebrow, Lead, Fine, Card, CountUp, Credit, BottomAction } from '../shell';
 import { PrimaryButton, SecondaryButton, PillButton, Back, Chip, Field, Option, Glyph } from '../ui';
 import { push, replace, back } from '../nav';
 import { setV7, setCurrent } from '../state';
@@ -170,7 +170,7 @@ export function Ask() {
   const label = !ready || !asTopic ? 'Next' : `Explore “${asTopic.length > 24 ? `${asTopic.slice(0, 22)}…` : asTopic}”`;
 
   return (
-    <Page label="Ask">
+    <Page label="Ask" className="pb-0">
       <div className="rise"><Back onClick={() => back('welcome')} /></div>
       <div className="rise flex flex-col gap-[10px] pt-[12px]">
         <h1 className={MID}>What do you want to explore at CHI?</h1>
@@ -207,10 +207,10 @@ export function Ask() {
           </Card>
         ) : null}
       </div>
-      <div className="rise flex flex-col items-center gap-[12px]">
+      <BottomAction>
         <PrimaryButton disabled={!ready} onClick={next}>{label}</PrimaryButton>
         <SecondaryButton onClick={() => push('find')}>I have a paper at CHI</SecondaryButton>
-      </div>
+      </BottomAction>
     </Page>
   );
 }
@@ -259,7 +259,7 @@ export function Papers({ person }: { person: string }) {
   const [sel, setSel] = useState<string | null>(null);
   const chosen = sel ?? a?.papers[0] ?? null;
   return (
-    <Page label="Which paper">
+    <Page label="Which paper" className="pb-0">
       <div className="rise"><Back /></div>
       {failed ? <Lead>Could not load the programme. Connect to the internet once and try again.</Lead>
         : !list ? <Lead>Loading the programme…</Lead>
@@ -281,7 +281,7 @@ export function Papers({ person }: { person: string }) {
               );
             })}
           </div>
-          <PrimaryButton className="rise" disabled={!chosen} onClick={() => { pickedAuthor = a; push(`confirm/${encodeURIComponent(chosen!)}`); }}>Continue</PrimaryButton>
+          <BottomAction><PrimaryButton disabled={!chosen} onClick={() => { pickedAuthor = a; push(`confirm/${encodeURIComponent(chosen!)}`); }}>Continue</PrimaryButton></BottomAction>
         </>}
     </Page>
   );
@@ -314,7 +314,7 @@ export function ConfirmPaper({ paper }: { paper: string }) {
     push('when');
   };
   return (
-    <Page label="Your paper">
+    <Page label="Your paper" className="pb-0">
       <div className="rise"><Back /></div>
       {!p ? <Lead>Loading the programme…</Lead>
         : !t ? <><Lead>This paper is not in the programme.</Lead><SecondaryButton onClick={() => replace('find', 'pop')}>Search again</SecondaryButton></>
@@ -333,8 +333,8 @@ export function ConfirmPaper({ paper }: { paper: string }) {
               <Eyebrow>Edit if you like</Eyebrow>
               <Field multi label="Your question" value={text} onChange={v => setText(v.replace(/\n/g, ' '))} onEnter={next} />
             </div>
-            <PrimaryButton className="rise" disabled={!text.trim()} onClick={next}>Next</PrimaryButton>
             <Fine className="rise">Your own talks are left out of your mixes.</Fine>
+            <BottomAction><PrimaryButton disabled={!text.trim()} onClick={next}>Next</PrimaryButton></BottomAction>
           </>}
         </>}
     </Page>
@@ -347,15 +347,14 @@ export function When() {
   const { draft } = arcOf(useDevice());
   const [none, setNone] = useState(false); // no day picked: draft.when has no "none" ('' / all = every day), so it lives here
   const chosen = none ? [] : (whenDays(draft.when, DAYS) as string[]).length ? whenDays(draft.when, DAYS) as string[] : DAYS;
-  const toggleDay = (day: string) => {
-    const list = chosen.includes(day) ? chosen.filter(x => x !== day) : DAYS.filter(x => x === day || chosen.includes(x));
-    setNone(!list.length);
-    if (list.length) update(s => setWhen(s, list.length === DAYS.length ? 'all' : list.join(',')));
-  };
+  // 사용자 결정 「09: 기본은 "All week ✓" 하나만 선택된 모양. 날짜 하나 누르면 All week 해제」: every day = All week lit, days unlit
+  const allWeek = chosen.length === DAYS.length;
+  const setDays = (list: string[]) => { setNone(!list.length); if (list.length) update(s => setWhen(s, list.length === DAYS.length ? 'all' : list.join(','))); };
+  const toggleDay = (day: string) => setDays(allWeek ? [day] : chosen.includes(day) ? chosen.filter(x => x !== day) : DAYS.filter(x => x === day || chosen.includes(x)));
   const kinds = KINDS.filter(([k]) => (draft.what as string[]).includes(k));
   const ok = chosen.length > 0 && kinds.length > 0;
   return (
-    <Page label="When are you at CHI">
+    <Page label="When are you at CHI" className="pb-0">
       <div className="rise"><Back /></div>
       <div className="rise flex flex-col gap-[8px] pt-[8px]">
         <h1 className={MID}>When are you at CHI?</h1>
@@ -363,8 +362,10 @@ export function When() {
       </div>
       <div className="rise flex flex-col gap-[10px]" role="group" aria-labelledby="w-days">
         <Eyebrow><span id="w-days">Days</span></Eyebrow>
-        <div className="flex flex-wrap gap-[8px]">
-          {DAYS.map(day => <Chip key={day} selected={chosen.includes(day)} onClick={() => toggleDay(day)}>{shortDay(day)}</Chip>)}
+        {/* All week on its own line, the five days as five equal columns (in one wrapping row, Fri fell to a line alone) */}
+        <div className="flex"><Chip selected={allWeek} onClick={() => setDays(DAYS)}>All week</Chip></div>
+        <div className="grid grid-cols-5 gap-[8px]">
+          {DAYS.map(day => <Chip key={day} selected={!allWeek && chosen.includes(day)} onClick={() => toggleDay(day)}>{shortDay(day)}</Chip>)}
         </div>
       </div>
       <div className="rise flex flex-col gap-[10px] py-[4px]" role="group" aria-labelledby="w-what">
@@ -373,10 +374,12 @@ export function When() {
           {KINDS.map(([k, name]) => <Chip key={k} selected={(draft.what as string[]).includes(k)} onClick={() => update(s => toggleWhat(s, k))}>{name}</Chip>)}
         </div>
       </div>
-      <PrimaryButton className="rise" disabled={!ok} onClick={() => replace('building')}>Make my mixes</PrimaryButton>
-      {!ok && <Fine className="rise" >{!chosen.length ? 'Pick at least one day.' : 'Pick at least one kind of talk.'}</Fine>}
       {/* Figma says the question goes to a server and Claude; today the engine runs on the phone, so this says that */}
       <Fine className="rise">ARC builds your mixes on this phone. Your question, saves and schedule stay here.</Fine>
+      <BottomAction>
+        {!ok && <Fine className="self-start">{!chosen.length ? 'Pick at least one day.' : 'Pick at least one kind of talk.'}</Fine>}
+        <PrimaryButton disabled={!ok} onClick={() => replace('building')}>Make my mixes</PrimaryButton>
+      </BottomAction>
     </Page>
   );
 }
@@ -476,11 +479,12 @@ export function Hood({ id }: { id: string }) {
   const deep = 'var(--v7-ink)';
   const vars = tribe ? { '--tribe': deep, '--tribe-soft': `color-mix(in srgb, ${deep} 40%, transparent)`, '--tribe-disc': `color-mix(in srgb, ${deep} 14%, transparent)` } as React.CSSProperties : undefined;
   return (
-    <Page label="Your neighbourhood" className="pb-[max(var(--safe-bottom),16px)]">
+    <Page label="Your neighbourhood" className="pb-0">
       <Style />
-      <Eyebrow className="rise self-center pt-[22px]">Your neighbourhood</Eyebrow>
+      {/* label, shape and name read as one group in the middle (사용자 결정 「11 라벨·모양·이름 한 덩어리로 가운데」) */}
       {tribe && arc && <>
-        <div className="flex flex-1 flex-col items-center justify-center gap-[18px]" style={vars}>
+        <div className="flex flex-1 flex-col items-center justify-center gap-[14px]" style={vars}>
+          <Eyebrow className="rise">Your neighbourhood</Eyebrow>
           <div className="nh-stage" key={run}>
             <span className="nh-wave" /><span className="nh-wave w2" />
             <button type="button" className="nh-core" aria-label={`Your shape, ${tribe.look}. Tap to replay`} onClick={() => setRun(r => r + 1)}>
@@ -499,10 +503,10 @@ export function Hood({ id }: { id: string }) {
             <Lead className="rise">People with questions like yours get this shape too.<br />Spot it on badges and screens to find them.</Lead>
           </div>
         </div>
-        <PrimaryButton className="rise" onClick={() => {
+        <BottomAction><PrimaryButton onClick={() => {
           try { sessionStorage.setItem('v7.reveal', arc.id); } catch { /* private mode: Home just shows the mixes */ }
           replace('home');
-        }}>See my mixes</PrimaryButton>
+        }}>See my mixes</PrimaryButton></BottomAction>
       </>}
     </Page>
   );

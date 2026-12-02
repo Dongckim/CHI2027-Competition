@@ -224,7 +224,7 @@ export function Received({ payload }: { payload: string }) {
           <div className="rise flex flex-col items-start gap-[10px]">
             <div className="flex flex-wrap gap-[8px]">
               {kept
-                ? <GhostButton aria-disabled="true" className="border-v7-ink">In your library ✓</GhostButton>
+                ? <GhostButton aria-disabled="true" className="border-v7-ink">✓ In your library</GhostButton>
                 : <PrimaryButton size="small" onClick={add} disabled={none}>Add to my library</PrimaryButton>}
               <GhostButton onClick={() => push(`r/${payload}/pick`)} disabled={none}>Pick some</GhostButton>
             </div>

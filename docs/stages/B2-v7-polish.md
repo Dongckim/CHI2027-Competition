@@ -58,3 +58,9 @@
 
 ## ⑥ 비용·토큰
 - 메인 검토·수정 + 독립 검토 에이전트 1명(약 13만 토큰)
+
+## ⑦ 12/02 결정 5개 반영 (stage/B3-v7-decisions)
+사용자 「5개 모두 네 추천대로」 → designer.md §40. 주 버튼 아래 고정(`BottomAction`, 키보드 위로 올라감), 09 All week + 다섯 칸 요일 + 테두리·✓ 칩, 15 표지 150px, 13b 구분선 줄, 11 가운데 묶음. v7-check에 "09 All week → 요일 → All week" 검사 추가(172개). 키보드 위로 올라가는 것은 헤드리스로 확인할 수 없음(실기기 확인 필요).
+- 두 번째 독립 검토(교차검증)에서 고친 것: 완료 상태는 모두 진한 테두리 + 앞에 ✓("✓ In your day"·"✓ Saved"·"✓ In your library"·"✓ Heard"; 파란 주 버튼이 완료를 가장 크게 외치던 것), 13 사람 이름 두 줄 높이 고정(아래 줄이 칸마다 어긋남), 13b Ask 48px(입력창과 같은 높이), 한쪽이 0일 때 "Tap to see the talks"(데이터와 맞지 않던 "both sides"), 묶음 테마 "Other talks"는 맨 뒤
+- 결과: npm test 185/185, typecheck·contracts 통과, v7-check 172/172, v7-webkit 29/29, qa:auto 10/10
+- Figma 그대로라 둔 것: 08 질문 카드 + 편집칸, 15 줄마다 관점 태그, 27 "NOW TUE 10:00"

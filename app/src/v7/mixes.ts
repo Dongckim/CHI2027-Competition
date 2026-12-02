@@ -41,7 +41,8 @@ export function mixesOf(arc: Arc, wild: string[], p: Programme | null): Mix[] {
   if (modeOf(arc) === 'topic' && p) {
     const by = new Map<string, string[]>();
     for (const n of arc.nodes) { const s = p.talk(n.key)?.session ?? 'Other talks'; by.set(s, [...(by.get(s) ?? []), n.key]); }
-    const themes = [...by.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 3)
+    // biggest first; the catch-all "Other talks" never leads
+    const themes = [...by.entries()].sort((a, b) => Number(a[0] === 'Other talks') - Number(b[0] === 'Other talks') || b[1].length - a[1].length).slice(0, 3)
       .map(([name, keys], i): Mix => ({ id: `t${i}`, kind: 'theme', title: name, sub: `${keys.length} talk${keys.length === 1 ? '' : 's'} from this session`, keys }));
     return [...themes, wildMix].filter(m => m.keys.length);
   }
