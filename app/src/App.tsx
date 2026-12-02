@@ -58,15 +58,27 @@ class ScreenGuard extends Component<{ children: ReactNode }, { failed: boolean }
   }
 }
 
+const legacyUi = (() => {
+  try {
+    if (new URLSearchParams(location.search).get('ui') === 'v6') sessionStorage.setItem('arc.ui', 'v6');
+    return sessionStorage.getItem('arc.ui') === 'v6';
+  } catch { return false; }
+})();
+
 export function App() {
   const route = useRoute();
   const state = useDevice();
   const [head, step, sub] = route.split('/');
   const { onboarded } = arcOf(state);
-  // Opening the app: first time → 01, afterwards → My Arcs.
-  useEffect(() => { if (!route) go(onboarded ? 'home' : 'start/1', { replace: true }); }, [route, onboarded]); // #/r/… opens as is, onboarded or not
+  // Opening the app goes to ARC v7 (docs/stages/B1-v7-plan.md); a shared link #/r/<payload> opens in v7 too. The earlier
+  // UI stays at its own addresses and is the default only with ?ui=v6 (its headless checks; kept for this tab).
+  useEffect(() => {
+    if (route && !route.startsWith('r/')) return;
+    if (legacyUi) { if (!route) go(onboarded ? 'home' : 'start/1', { replace: true }); return; }
+    location.replace(`#/v7/${route}`);
+  }, [route, onboarded]);
   useEffect(() => { if (TITLES[head]) { document.title = `${TITLES[head]} · ARC`; window.scrollTo(0, 0); } }, [route, head]);
-  if (!route) return null;
+  if (!route || (!legacyUi && route.startsWith('r/'))) return null;
 
   const screen = (() => {
     switch (head) {
