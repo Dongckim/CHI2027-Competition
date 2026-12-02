@@ -476,7 +476,7 @@ Figma 갱신: 07p "Do you have a paper at CHI?"(950:2182)와 07r "Is this your p
 1. 「Wildcard: 폰에만 저장 유지. 공유 링크 제외. 계약 반영은 결선 전(원준 확인 후).」 — 지금 그대로(`DeviceState.v7.wild`).
 2. 「색 규칙 변경 승인: 색 = 관점(Agrees/It depends/New angle/Wildcard), 동네 = 모양. 색만으로 구분되는 곳 없는지 확인.」
    - 동네(종족)는 잉크색 모양으로만: 26 Browse neighbourhoods 타일(흰 카드 + 모양, 고르면 잉크 바탕), 11 모양·원, 32 모양·배경, 14 머리 모양. 종족 색은 v7 화면에서 안 씀.
-   - 관점 색을 관점이 아닌 데 쓰던 곳도 뺌: 23 "Overlap sorted"·"Stay put" 머리(초록·보라 → 회색), 겹침 경고(It depends 색 → 잉크 테두리 + ⚠), 내 발표 카드 머리(Agrees 초록 → 회색).
+   - 해석(확인 전): 관점 색을 관점이 아닌 뜻으로 쓰던 곳도 뺌 — 23 "Overlap sorted"·"Stay put" 머리(초록·보라 → 회색), 겹침 경고(It depends 색 → 잉크 테두리 + ⚠), 내 발표 카드 머리(Agrees 초록 → 회색). "Both sides, one day"는 Agrees·It depends 개수를 말하는 카드라 관점 색 그대로.
    - 색만으로 구분되는 곳: 없음. 관점은 늘 기호(✓ 모양 등 4가지) + 이름(Agrees/It depends/New angle/Wildcard)이 같이, 동네는 모양 + 이름, 겹침은 ⚠ + "Overlaps".
    - 남은 곳: 공유용 잠금화면 그림(arc/lockscreen.ts, 예전 화면과 같이 씀)은 종족 색 빛이 남음(모양·이름도 있어 색만은 아님). 예전 화면을 지울 때 v7 그림으로.
 3. 「동네 이름: 지금 종족 이름 유지.」

@@ -181,4 +181,4 @@ CHI 2027 Digital Experience Competition 출품작. 모바일 웹, 로그인 없�
 - B0·B1 v7 (2026-12-01, stage/B1-v7): Figma v7 37화면 + 프로토타입 인터랙션(View Transition 밀기·표지로 자라기, 차례로 떠오름, 숫자 올라감, 시트, Undo 토스트, 미니 플레이어), 기본 화면 전환(`?ui=v6` 예전), 링크 미리보기 v7 파란 카드. 계약 안 바꿈
 - v7-check 93/93(26화면, 움직임 켠 채도, 뒤로 가면 스크롤 그대로), v7-webkit 20/20, link 10/10, offline 6/6. 01까지 받은 바이트 127 → 129 KB, 1.09 → 1.31 s(index만 99.4 → 87.6 KB). LLM 자리는 지어내지 않고 비움(docs/handoff/claude-api-plan.md 끝 표)
 - 미리보기 배포(ondevice·Upstash): preview-check 7/7, v7-check --url 93/93. PR #139 머지 안 함(사용자 확인 뒤)
-- 남은 것: 실기기, 예전 화면 검사 12개 정리, 사용자 확인 14개(B1-v7.md "확인 필요")
+- 12/02 사용자 결정 14개 반영(designer.md §39: 동네 = 잉크색 모양, 믹스 제목, 36 숨김, 01 데모 배너). 남은 것: 머지 승인, 12/10 예전 화면·검사 12개 삭제, 실기기
