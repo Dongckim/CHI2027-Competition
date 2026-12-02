@@ -136,3 +136,11 @@ html[data-nav=fade]::view-transition-old(root) { animation-name: v7-out-fade; an
 /* A sideways rail (neighbourhoods, people, question chips) scrolls inside itself; WebKit let its content widen the page
    (v7-webkit 11/30: Search 741 px wide on an iPhone). The page clips sideways overflow without becoming a scroller. */
 .v7 .v7-page { min-width: 0; max-width: 100vw; overflow-x: clip; }
+
+/* While v7 shows (<html data-v7>, V7App): the page, the strip under the status bar and Safari's overscroll are the light
+   app colour, not the earlier dark one; v7 pages pad the safe area themselves (the body's own padding would double it);
+   the earlier tribe glow round the screen edge is not part of v7. */
+:root[data-v7] { background: #f7f8fa; color: #14161b; }
+:root[data-v7] body { padding-top: 0; }
+:root[data-v7] body::before { background: #f7f8fa; }
+:root[data-v7] body::after { content: none; }

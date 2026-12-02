@@ -9,10 +9,21 @@ const read = () => location.hash.replace(/^#\/?v7\/?/, '');
 let route = read();
 let depth = (history.state as { v7?: number } | null)?.v7 ?? 0;
 const listeners = new Set<() => void>();
+// Back returns to where the person was on that screen (prototype saveY). The browser's own restore runs before a lazily
+// loaded screen has its height, so positions are kept per depth and set again once the page is tall enough (≤ 1 s).
+history.scrollRestoration = 'manual';
+const scrolls = new Map<number, number>();
+function restore(y: number) {
+  const t0 = performance.now();
+  const step = () => { window.scrollTo(0, y); if (Math.abs(window.scrollY - y) > 2 && performance.now() - t0 < 1000) requestAnimationFrame(step); };
+  step();
+}
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function apply(next: string, dir: Dir) {
-  const swap = () => { route = next; listeners.forEach(l => l()); };
+  // the new screen starts at its top; scrolling inside the swap keeps the old screen where it was in the snapshot (a push
+  // from far down a list no longer shows the old screen jumping up first). Back keeps the browser's own scroll restore.
+  const swap = () => { route = next; listeners.forEach(l => l()); if (dir !== 'pop') window.scrollTo(0, 0); else restore(scrolls.get(depth) ?? 0); };
   type VT = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> };
   const doc = document as Document & { startViewTransition?: (cb: () => void) => VT };
   if (!doc.startViewTransition || reduced() || next === route) { swap(); return; }
@@ -30,7 +41,6 @@ addEventListener('hashchange', () => {
   pendingDir = null;
   depth = d;
   apply(read(), dir);
-  if (dir !== 'pop') window.scrollTo(0, 0);
 });
 let pendingDir: Dir | null = null;
 
@@ -39,6 +49,7 @@ export const v7href = (path: string) => `#/v7/${path}`;
 
 /** Open a screen on top (Back returns here). */
 export function push(path: string) {
+  scrolls.set(depth, window.scrollY);
   pendingDir = 'push';
   history.pushState({ v7: depth + 1 }, '', v7href(path));
   dispatchEvent(new HashChangeEvent('hashchange'));

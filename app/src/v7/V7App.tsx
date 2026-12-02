@@ -142,6 +142,13 @@ export function V7App() {
   const arcs = useArcs();
   useEffect(() => { if (!route && arcs) replace(v.welcomed || arcs.length ? 'home' : 'welcome'); }, [route, v.welcomed, arcs]);
   useEffect(() => { document.title = `${TITLES[head] ?? 'ARC'} · ARC`; }, [head]);
+  // light page under the status bar and the browser's own bars (v7.css :root[data-v7]); the earlier screens are dark
+  useEffect(() => {
+    const root = document.documentElement, meta = document.querySelector('meta[name="theme-color"]'), before = meta?.getAttribute('content');
+    root.dataset.v7 = '';
+    meta?.setAttribute('content', '#f7f8fa');
+    return () => { delete root.dataset.v7; if (before) meta?.setAttribute('content', before); };
+  }, []);
   // Skip ahead (mini player): outside CHI the demo clock moves to the end of the talk; during CHI the talk leaves My day
   const skip = () => {
     if (!next) return;

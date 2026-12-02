@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useArcs, saveArc } from '../../arc/store';
 import { engineFor, topicHelp, type Arc, type ArcNode } from '../../engine';
 import { useNow } from '../../clock.js';
-import { heardOf, votedOf, hideTalk, unhideTalk, hiddenOf, setQuery } from '../../arc/draft.js';
+import { heardOf, hideTalk, unhideTalk, hiddenOf, setQuery } from '../../arc/draft.js';
 import { update, useDevice } from '../../state/useDevice';
 import { isOver } from '../../arc/period.js';
 import { localDay } from '../../planner/plan.js';
@@ -158,6 +158,9 @@ export function Home() {
   const q = useQuestion(), p = useProgramme(), now = useNow(), arcs = useArcs(), v = useV7();
   const [share, setShare] = useState(false);
   const over = p ? isOver(now, { days: DAYS, timeZone: p.tz }) : false;
+  // a question just made (11 → Home) opens on Today, where its mixes appear one by one, whatever segment was last open
+  const fresh = (() => { try { return !!sessionStorage.getItem('v7.reveal'); } catch { return false; } })();
+  if (fresh) lastSeg = 'today';
   const [seg, setSegState] = useState<Seg>(lastSeg ?? (over ? 'after' : 'today'));
   const setSeg = (s: Seg) => { lastSeg = s; setSegState(s); };
   useEffect(() => { if (!lastSeg && over) setSegState('after'); }, [over]);
@@ -504,7 +507,7 @@ function InsightCard({ i }: { i: Insight }) {
 // ── 37 After CHI ──
 function Wrapped({ q, p, v, onShare }: { q: Question; p: Programme; v: V7; onShare: () => void }) {
   const dev = useDevice();
-  const heard = heardOf(dev) as Set<string>, voted = votedOf(dev) as Set<string>;
+  const heard = heardOf(dev) as Set<string>;
   const byKind = QUESTION_KINDS.map(k => [k, q.keys.filter(x => heard.has(x) && kindIn(q.arc, q.wild, x) === k).length] as const).filter(([, n]) => n);
   const WORDS: Record<string, (n: number) => string> = {
     agree: n => `${n} that ${n === 1 ? 'agrees' : 'agree'}`, depends: n => `${n} that ${n === 1 ? 'shows' : 'show'} where it depends`,
@@ -534,7 +537,7 @@ function Wrapped({ q, p, v, onShare }: { q: Question; p: Programme; v: V7; onSha
         <span className="text-[26px] leading-[1.15] font-bold">You came with one question. Here's where it went.</span>
       </div>
       <div className="grid grid-cols-3 gap-[8px]">
-        {([[heard.size, 'talks heard'], [voted.size, 'questions asked'], [v.saved.length, 'saved to read']] as const).map(([n, l]) => (
+        {([[heard.size, 'talks heard'], [v.asked.length, v.asked.length === 1 ? 'question asked' : 'questions asked'], [v.saved.length, 'saved to read']] as const).map(([n, l]) => (
           <div key={l} className="rise flex flex-col items-center gap-[2px] rounded-[14px] border border-v7-line bg-v7-card p-[12px] text-center">
             <b className="text-[28px] leading-[1.1] font-extrabold">{n}</b><span className="t-fine text-v7-muted">{l}</span>
           </div>

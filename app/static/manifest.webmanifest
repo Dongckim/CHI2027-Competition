@@ -1,12 +1,12 @@
 {
   "name": "ARC · Academic Research Compass",
   "short_name": "ARC",
-  "description": "One research question, CHI talks around it. Unofficial. Stays on your phone.",
+  "description": "Bring one question. ARC makes mixes of CHI talks for it. Unofficial. Stays on your phone.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#121119",
-  "theme_color": "#121119",
+  "background_color": "#f7f8fa",
+  "theme_color": "#f7f8fa",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },

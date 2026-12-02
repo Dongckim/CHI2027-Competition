@@ -5,6 +5,9 @@ import { createPortal } from 'react-dom';
 import { useArcs, saveArc } from '../arc/store';
 import { engineFor, type Arc } from '../engine';
 import { useNow } from '../clock.js';
+import { EDITION } from '../data/load';
+import { isAutoDemo, DEMO_TZ } from '../arc/demoClock';
+import { venueClock } from '../time.js';
 import { heardOf } from '../arc/draft.js';
 import { useDevice } from '../state/useDevice';
 import { MiniPlayer, TabBar, TalkRow, type TabId } from './ui';
@@ -15,6 +18,18 @@ import { push, useV7Route } from './nav';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
+// ── Demo time: outside CHI the clock is the second day 10:00 at the venue (arc/demoClock.ts); every screen that depends on
+// the time says so, as the earlier screens did (CLAUDE.md 데모 시계) ──
+function DemoNote() {
+  const now = useNow();
+  if (!isAutoDemo()) return null;
+  const day = new Intl.DateTimeFormat('en-GB', { timeZone: DEMO_TZ, weekday: 'short', day: 'numeric', month: 'short' }).format(now);
+  return <p role="note" className="t-fine -mx-[4px] rounded-[10px] border border-v7-line bg-v7-card px-[10px] py-[6px] text-center text-v7-muted">Demo time: {day}, {venueClock(now, DEMO_TZ)} at the venue. CHI 2026 is over.</p>;
+}
+
+/** The licence line the programme data needs (CLAUDE.md 출처 표기): under each tab, on 01 and on a talk. */
+export const Credit = () => <p className="t-fine mt-auto pt-[16px] text-v7-muted">Programme data © ACM CHI {EDITION.replace(/\D/g, '')}, licensed under CC BY-NC-SA 4.0. ARC is unofficial.</p>;
+
 // ── Page ──
 // Screens opened from a tab keep the tab bar and the mini player under them (prototype inApp); the tab they came from stays lit.
 // Find each other and live translation are full-screen moments, so they have none.
@@ -24,7 +39,7 @@ let lastTab: TabId = 'home';
 export function Page({ children, className, label, tabs, bg }: { children: ReactNode; className?: string; label: string; tabs?: TabId; bg?: string }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => { ref.current?.querySelectorAll<HTMLElement>('.rise').forEach((el, i) => el.style.setProperty('--i', String(Math.min(i, 14)))); });
-  const main = (
+  let main = (
     <main ref={ref} aria-label={label} className={cx('v7-page flex flex-1 flex-col gap-[12px] px-[18px] pt-[max(env(safe-area-inset-top,0px),14px)] pb-[28px]', className)} style={bg ? { background: bg } : undefined}>
       {children}
     </main>
@@ -32,6 +47,7 @@ export function Page({ children, className, label, tabs, bg }: { children: React
   const route = useV7Route(), head = route.split('/')[0];
   if (tabs) lastTab = tabs;
   const inApp = tabs ?? (IN_APP.test(route) || head === 'present' ? lastTab : null);
+  if (inApp) main = <main {...main.props}><DemoNote />{main.props.children}{tabs && <Credit />}</main>;
   if (!inApp) return <div className="flex min-h-dvh flex-col">{main}</div>;
   return <div className="flex min-h-dvh flex-col">{main}<TabChrome active={inApp} /></div>;
 }

@@ -11,7 +11,7 @@ import { TRIBE_ICON } from '../../arc/tribeIcons';
 import { warm, useWarm, useWarmRatio } from '../../arc/live';
 import { saveArc, useArcs } from '../../arc/store';
 import { loadSchedule, loadPeople } from '../../data/load';
-import { Page, Eyebrow, Lead, Fine, Card, CountUp } from '../shell';
+import { Page, Eyebrow, Lead, Fine, Card, CountUp, Credit } from '../shell';
 import { PrimaryButton, SecondaryButton, PillButton, Back, Chip, Field, Option, Glyph } from '../ui';
 import { push, replace, back } from '../nav';
 import { setV7, setCurrent } from '../state';
@@ -66,6 +66,7 @@ export function Welcome() {
         <SecondaryButton className="rise" onClick={() => go('find')}>I have a paper at CHI</SecondaryButton>
         <PillButton className="rise" onClick={() => go('tour/0')}>New to CHI? 1 min tour</PillButton>
       </div>
+      <Credit />
     </Page>
   );
 }

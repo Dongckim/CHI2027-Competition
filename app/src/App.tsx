@@ -66,6 +66,24 @@ const legacyUi = (() => {
   } catch { return false; }
 })();
 
+// v7's own error screen (light, its words, a way Home): the same reasons as ScreenGuard
+class V7Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+    return (
+      <main className="flex min-h-dvh flex-col justify-center gap-4 bg-[#f7f8fa] px-6 text-[#14161b]" role="alert">
+        <h1 className="text-[25px] leading-[1.15] font-bold">{offline ? "This screen isn't on your phone yet" : 'Something went wrong on this screen'}</h1>
+        <p className="text-[16px] text-[#5a6070]">{offline ? 'Connect to the internet once and try again.' : 'Try again. If it keeps happening, go Home.'} Your questions and saves are safe on this phone.</p>
+        <button type="button" onClick={() => location.reload()} className="min-h-[46px] rounded-full bg-[#2c47c9] text-[15px] font-bold text-white">Try again</button>
+        <a href="#/v7/home" onClick={() => setTimeout(() => location.reload(), 0)} className="flex min-h-[46px] items-center justify-center rounded-full border border-[#dde1e8] bg-white text-[15px] font-bold">Home</a>
+      </main>
+    );
+  }
+}
+
 export function App() {
   const route = useRoute();
   const state = useDevice();
@@ -103,5 +121,6 @@ export function App() {
   })();
   // 12 ↔ 24b is one screen: the map slides toward an angle and back (prototype, 900 ms). Keyed by the whole address it was
   // thrown away and built again, replaying its first bloom (user 11/28 「영역 열어볼때 애니메이션이 끊기는 문제」)
+  if (head === 'v7') return <V7Guard><Suspense fallback={<div className="min-h-dvh bg-[#f7f8fa]" />}>{screen}</Suspense></V7Guard>; // light, as v7
   return <ScreenGuard key={route.replace(/^(arc\/[^/]+)\/[SRT]$/, '$1')}><Suspense fallback={<div className="min-h-dvh bg-arc-bg" />}>{screen}</Suspense></ScreenGuard>;
 }

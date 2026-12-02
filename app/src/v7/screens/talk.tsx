@@ -48,7 +48,7 @@ function useQA(key: string) {
       if (isVoted(q)) return true;
       try { await vote(token, q.id); update(s => addVoted(s, q.id)); reload(); return true; } catch (e) { return fail(e); }
     },
-    post: async (text: string) => { try { await ask(token, key, text); reload(); return true; } catch (e) { return fail(e); } },
+    post: async (text: string) => { try { const q = await ask(token, key, text); setV7(v => ({ asked: [...v.asked, q.id] })); reload(); return true; } catch (e) { return fail(e); } },
     // one tap is easy to make by mistake: both ask first (as the old Q&A)
     report: (q: Question) => { if (confirm('Report this question? Three reports hide it.')) flag(token, q.id).then(() => { toast('Reported. Three reports hide a question.'); reload(); }, fail); },
     del: (q: Question) => { if (confirm('Delete your question?')) remove(token, q.id).then(() => { toast('Your question was deleted.'); reload(); }, fail); },
