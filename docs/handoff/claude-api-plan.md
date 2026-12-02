@@ -29,3 +29,22 @@
 ## 평가 (붙이기 전에)
 - 지금 질문 54개(`tests/qa/questions.mjs`) + 원준 38문항으로 작은 평가 세트: 인용 재발견률 100%, 후보 밖 key 0개, 제목 길이 상한, 각도 판정은 원준 정답과 일치율
 - 호출당 토큰·비용을 재서 하루 상한을 정함(실제 호출은 사용자 승인 뒤)
+
+## v7 화면에서 지금 비워 둔 자리 (2026-12-01 구현 뒤, 화면별)
+Claude가 붙기 전까지 아래 자리는 실제 데이터나 규칙 문장으로 채웠거나 비워 두었다. 지어낸 문장은 없다.
+
+| 화면 | Figma/프로토타입 | 지금 | Claude가 붙으면 |
+|---|---|---|---|
+| 09 안내 문구 | "Your question goes to our server and Claude…" | "ARC builds your mixes on this phone…" (사실대로) | Figma 문구로 |
+| 13·14·15 믹스 제목 | "Explanations that build trust" | 종류별 고정: Findings that line up · Where it holds, and where not · Seen differently · Off your map | 질문마다 제목(우선 1) |
+| 15·16 한 줄 이유 | "Tests your exact question with 240 clinicians." | 줄: 엔진 근거 문장(초록 원문), 16: 종류 설명 문장 | 한 줄 요약 + 근거 문장(우선 1) |
+| 05b 주제 → 테마 | "grouped into themes" | CHI 세션 이름으로 묶음 | 테마 이름 붙이기(우선 2) |
+| 05b·13b CHI가 묻는 질문 | 초록에서 만든 질문 | 엔진/제목에서 만든 질문, 개수는 그 질문 Arc의 실제 개수 | 질문 만들기(우선 2) |
+| 08 내 논문에서 질문 | 초록에서 질문 3개 | `paperQuestions`(mock은 제목 질문 1개) | 질문 3개 |
+| 10b 단계 이름 | "Grouping them into themes", "Finding the questions CHI is asking" | 진행 표시로만 | 실제 작업과 맞춤 |
+| 23 "Both sides, one day" | 사람이 쓴 문장 | 규칙 문장 | 다듬기(우선 3) |
+| 23b 빈 날 제목 | "Closing day: keynote and awards" | "Your mixes have no talks on <Day>." | 그날 프로그램 요약 |
+| 31 비슷한 질문 | "12 people asked something close." | 기존 단어 겹침 규칙(closeQuestion) | 뜻으로 묶기(우선 3) |
+| 36 발표자: 테마·말 걸 사람·언어 | "14 questions, 3 themes", "4 people want to talk more", "Languages: KO · EN · 中文" | "N questions" + 인기순 목록만 | 테마 묶기 + **새 서버 데이터(결정 007 넓혀야)** |
+| 37 After CHI 한 문장 | "Most of what you heard agreed. One talk showed where it breaks…" | 들은 발표 종류로 만든 규칙 문장 | 요약(개인 기록이 나감 → 동의 필요) |
+| 34 통역 상대 쪽 안내 | 상대 언어로 된 안내 | 상대 언어 이름만 | 안내 문장 번역 |

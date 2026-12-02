@@ -6,7 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 CHI 2027 Digital Experience Competition 출품작. 모바일 웹, 로그인 없음, 오픈소스, 비상업.
 제출 마감 2026-12-04. 학회 2027-05-10~14, Pittsburgh (David L. Lawrence Convention Center).
 
-## 현재 상태 (Arc, 결정 006)
+## 현재 상태 (v7, 결정 008 · 그 전 Arc, 결정 006)
+- **v7이 기본 화면** (2026-12-01): Figma v7 `1115:2272` + 프로토타입. 질문 하나 = 믹스 4개(Agrees=S · It depends=T · New angle=R · Wildcard=엔진 wildcard, 폰에 저장), 탭 Home/Search/My CHI, 라이트. 코드 `app/src/v7/`, 주소 `#/v7/…`, 예전 화면은 `?ui=v6`. docs/stages/B1-v7.md
 - 질문 하나 → 세 관점의 발표 묶음(Arc). 화면 이름 Supports ↑ / Reframes ↻ / Challenges ⊣, 코드·계약 키 S/R/T (개발 지시서의 "Tension" = 화면의 Challenges). 8개 종족 색 테두리, 링크·QR 공유·받기
 - 단계 A0~A4 (`stage/A0-arc-contract`…), 11/23 동결, 마감 12/4. A0~A4 코드 끝, 남은 것은 동결 전 체크리스트(docs/stages/A4-ship.md ⑦: 토큰·Upstash·폰)
 - 계약: `contracts/Arc.schema.json` 0.2.0(0.1.0에 Reframe `kind` 선택 필드, 11/21)과 엔진 인터페이스 `app/src/engine/types.ts`(사용자 승인). 그 밖의 필드는 임의로 추가하지 말고 물어볼 것. 계약을 바꾸면 PR에 "원준 확인 필요"
@@ -20,7 +21,8 @@ CHI 2027 Digital Experience Competition 출품작. 모바일 웹, 로그인 없�
 - 데이터: `npm run data:fetch [edition...]`(version.json 조회 → 새 리비전만 data/raw) · `npm run data:validate`(공식 스키마, chi2025 외 실패가 정상) · `npm run data:ror`(새 기관 이름만 ROR 캐시) · `npm run data:build [edition...]`(data/build, 네트워크 안 씀) · `node data/scripts/report.mjs`(V0 측정값) · `npm run data:venue -- <CCIB PDF>` · `npm run data:venue:check [edition]`
 - 검사: `npm test`(하나만 `node --test --test-name-pattern="talk slots" tests/`) · `npm run typecheck` · `npm run contracts:check`
 - 헤드리스(빌드 먼저, 서버를 스스로 켜고 끔): `node --experimental-websocket tests/arc/create-check.mjs [--shots <dir>]`(01 → 12 → 14) · `tests/arc/arc-check.mjs`(12·13·14·15·23–25, mock Arc를 IndexedDB에 넣고 데모 시계) · `tests/arc/share-check.mjs`(16–20, /s/ 링크, 14 Q&A; vite preview가 /api/share·/api/qa·/api/og를 붙임) · `tests/arc/offline-check.mjs`(첫 방문 뒤 서버를 끄고 07 → 12 → 14) · `tests/arc/a11y-check.mjs [--shots <dir>]`(axe 24개 화면 + 글자 획 밑 픽셀 대비)
-- QA 한 번에: `npm run qa:auto [-- --no-build] [--only two-tabs,perf] [--deploy <주소>]`(빌드 → 두 탭·성능·바깥 요청·링크·실제 터치(press)·원 대비 8종족(orb)·WebKit(넘침·버튼 한 줄·터치·01→14, 처음 한 번 `npx playwright install webkit`)·a11y(넘침·44px·12px)·create·arc·share·offline, 알려진 실패는 tests/qa/known-failures.json, 결과 docs/validation/V7-qa.md·perf.json). 비밀·링크 인코딩은 npm test(tests/qa/*.test.mjs)
+- v7 검사: `node --experimental-websocket tests/v7/v7-check.mjs [--shots <dir>]`(Chrome 01→37 + 넘침·44px·12px·axe) · `node tests/v7/v7-webkit.mjs`(iPhone 14 WebKit 터치)
+- QA 한 번에: `npm run qa:auto [-- --no-build] [--only v7,perf] [--deploy <주소>] [--legacy]`(기본은 v7 목록: v7·v7-webkit·two-tabs·perf·requests·link·desktop·offline. `--legacy`는 예전 화면 검사 12개, v7로 안 옮김. 알려진 실패는 tests/qa/known-failures.json, 결과 docs/validation/V7-qa.md·perf.json). 비밀·링크 인코딩은 npm test(tests/qa/*.test.mjs)
 - 배포 확인: `VERCEL_BYPASS_TOKEN=… node --experimental-websocket tests/arc/preview-check.mjs <미리보기 주소> [--expect-upstash] [--expect-ondevice]` (보호 해제 토큰은 헤더로만, 출력은 가림. 토큰은 커밋·로그 금지) · 프로덕션은 `… preview-check.mjs <주소> --public`(로그인 없이 열리는지)
 - 엔진: `node tests/engine/try.mjs ["질문" ...] [--mode none|pending|crowded] [--no-t]`(mock Arc JSON + 계약 검사) · `node tests/engine/tribes-report.mjs`(종족 분포)
 - 앱: `npm run dev`(같은 Wi-Fi 폰에서도 열림) · `npm run build`(dist/, data/build/chi2026 필요) · `npm run build:deploy`(Vercel: 피드 받기 → 빌드 → 앱 → 모델)
@@ -81,7 +83,7 @@ CHI 2027 Digital Experience Competition 출품작. 모바일 웹, 로그인 없�
 - tests/ : 단위 테스트(`*.test.mjs`), tests/arc/(Arc 헤드리스), tests/engine/, tests/legacy/(옛 헤드리스·벤치)
 
 ## 디자인
-- 기준: Figma Final UI 페이지 https://www.figma.com/design/UfKtv7eGMTOrCZEzszq9GS/ARC-Mobile-Wireframes?node-id=582-7 (25화면 + Components 588:446). 프레임 id 표는 docs/stages/A0-arc-contract.md
+- 기준(2026-12-01~): Figma **v7** 페이지 `1115:2272` (37화면 + `ARC v7 · Components` 1119:446) + 프로토타입 `ARC-v7-prototype.html`(사용자 제공, 인터랙션 기준). 그 전 기준 Final UI 582:7은 예전 화면(`?ui=v6`)
 - Figma와 개발 지시서가 다르면: 화면 구성은 Figma, 데이터 규칙은 지시서. 판단이 안 서면 물어볼 것
 - Figma MCP는 읽기 도구만 (get_metadata·get_design_context·get_screenshot 등). `use_figma` 등 파일을 바꾸는 도구 금지 (2026-11-20 사용자). 서브에이전트에게도 같은 지시
 - 390×844 기준, 본문·입력창 16px, 글씨 12px 이상, 터치 44px, 대비 4.5:1, safe area, dvh. Figma가 기준보다 작으면 모양은 두고 크기·누르는 영역만 올리고 stage 문서에 표로
@@ -176,3 +178,6 @@ CHI 2027 Digital Experience Competition 출품작. 모바일 웹, 로그인 없�
 - A9 이후 (11/25–11/29, #102–#136): 07p 내 논문으로 시작, 01 → 07 바로·08 없앰, See all·Swap 버튼, Edit 흐름·Not relevant, 믿음 묶음(근거 문장·Undo), 14g 통역, Home Screen 앱, 링크 v2, 데스크톱 폰 틀, 모델 11-27b
 - B0 리디자인 준비 (2026-12-01, docs/pre-redesign-snapshot): 새 UI로 갈아엎기 전 스냅샷, 되돌아갈 지점 태그 `arc-ui-v1`(38bcfed). 남길 것(데이터·엔진·계약·서버·arc/ 로직) / 바꿀 것(screens/arc·components·tokens·검사) 표
 - 남은 것: 새 Figma 기준 받기, 옛 화면 삭제 vs legacy 이동 결정 (docs/stages/B0-redesign-prep.md)
+- B0·B1 v7 (2026-12-01, stage/B1-v7): Figma v7 37화면 + 프로토타입 인터랙션(View Transition 밀기·표지로 자라기, 차례로 떠오름, 숫자 올라감, 시트, Undo 토스트, 미니 플레이어), 기본 화면 전환(`?ui=v6` 예전), 링크 미리보기 v7 파란 카드. 계약 안 바꿈
+- v7-check 56/56, v7-webkit 20/20, link 10/10, offline 6/6, 첫 화면 98.3 → 87.6 KB. LLM 자리는 지어내지 않고 비움(docs/handoff/claude-api-plan.md 끝 표)
+- 남은 것: 실기기·ondevice 엔진으로 v7 흐름, 예전 화면 검사 12개 정리, 사용자 확인 목록(B1-v7.md·결정 008)
