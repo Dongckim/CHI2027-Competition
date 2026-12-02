@@ -63,3 +63,11 @@
 
 ## ⑥ 비용·토큰
 - 메인 작업만(서브에이전트 없음)
+
+## ⑦ 머지 뒤 프로덕션 검사와 고친 것 (12/02, fix/b6-share-and-bounce)
+사용자 「환경변수 바꿨는데 다시 한번 검사해볼래? 유저테스트 전반적으로 다」, 「질문 등록할때도 한번 튕기는 형상이 있어 … delete, 질문 등록 등등 모두 포함해서」.
+- 프로덕션(모델 c5886d53): preview-check --public --expect-ondevice 6/6, v7-check --url 176/176. WebKit iPhone 14로 단어 7개(VR·privacy·sleep·trust·older adults·pizza·asdf) 만들기 → 공유 시트 → 받은 화면까지 모두 열림
+- 받은 링크가 처음 여는 폰에서 6–8초 빈 화면("Opening the shared question…"): 인용을 다시 찾느라 모델(29 MB)을 최대 4초 기다림 → 화면은 바로, 인용은 준비되면 채움. "Add to my library"만 예전처럼 인용을 최대 4초 기다리고 도착하면 한 번 더 저장
+- 주제(단어) 공유 미리보기·링크 설명·og 그림이 "0 agree · 0 it depends · 9 new angles" → 주제는 개수 대신 "9 CHI talks on this topic"(받은 화면과 같게)
+- 튕김: (1) 새 질문 홈 공개가 끝날 때 답 카드가 약 75px 자라 타일을 밀어냄 → 판정 줄·개수 문장·공유 버튼 자리를 처음부터 잡아 두고 페이드 (2) 공개가 끝날 때 타일 격자가 새로 붙어 다시 떠오름 → 같은 격자·같은 키 유지 (3) 발표 Q&A 질문 올린 뒤 "Loading questions…" → 목록으로 바뀌며 밀림 → 발표별 목록을 기억, 올린 질문·Me too는 바로 반영 (4) Delete가 브라우저 confirm() → 바로 사라지고 Undo 토스트(4.5초 뒤 서버 삭제, 창을 닫으면 pagehide에 보냄), Report는 앱 시트로 확인(되돌릴 수 없어서)
+- 검사 추가(v7-check 179): 31 → 16 로딩 단계 없음, Delete·Undo·confirm 없음, 13 공개 중 답 카드 높이 그대로. 해석(확인 전): Delete를 확인 없이 Undo로, Report만 시트 — 디자이너 확인 전
