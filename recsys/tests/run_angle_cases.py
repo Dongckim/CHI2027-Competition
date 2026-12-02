@@ -441,6 +441,45 @@ def main():
         return errs, " | ".join(seen)
     case("reasons: read as sentences, the question's words, costs for the people asked about", reasons_read)
 
+    def v7_topic():
+        # 12/2, v7 topic mode: a word opens as named themes (sub-clusters) and a Wildcard mix, every
+        # talk in exactly the mixes that list it, with a why and a quote from its abstract; the
+        # questions CHI asks come with yes / it-depends counts; the question view's answer card counts
+        # its mixes; talks carry their first author
+        errs, seen = [], []
+        for t in ("AI explanations", "accessibility", "loneliness"):
+            r = eng.handle({"screen": "topic", "text": t, "when": "week"})
+            byid = {nd["id"]: nd for nd in r["nodes"]}
+            themes = [m for m in r["mixes"] if m["tag"] == "theme"]
+            seen.append(f"{t}: {len(themes)} themes, {len(r['questions'])} questions")
+            if not themes or any(not m["name"] for m in themes):
+                errs.append(f"{t}: themes {[m['name'] for m in themes]}")
+            for m in r["mixes"]:
+                for i in m["ids"] + m["pool"]:
+                    nd = byid.get(i)
+                    if nd is None or nd["mix_id"] != m["id"]:
+                        errs.append(f"{t}: {i} in {m['id']} has no node of that mix")
+                        continue
+                    if not nd["mix"]["why"] or not nd["first_author"]:
+                        errs.append(f"{t}: {i} without why or first author")
+                    qt = nd["quote"]
+                    if qt and eng.items[eng.pos[i]]["abstract"][qt["start"]:qt["end"]] != qt["text"]:
+                        errs.append(f"{t}: {i} quote not the abstract's words")
+            if any(not isinstance(qq["yes"], int) or not isinstance(qq["depends"], int) for qq in r["questions"]):
+                errs.append(f"{t}: question counts")
+        r = eng.handle({"screen": "topic", "text": "quantization", "when": "week"})
+        if r["warning"] is None or r["questions"]:
+            errs.append("off-topic word: no warning, or questions made up")
+        a = eng.handle({"screen": "arc", "question": "Do AI explanations increase user trust?", "when": "week", "view": "rings"})
+        ans = a["answer"]
+        if ans["total"] != len(a["nodes"]) or not ans["line"].startswith("By count"):
+            errs.append(f"answer card {ans}")
+        k = eng.handle({"screen": "ask", "text": "explanations"})
+        if not k["talks"] or any("explanations" not in x["title"].lower() for x in k["talks"]):
+            errs.append(f"ask title hits {k['talks']}")
+        return errs, " | ".join(seen)
+    case("v7: topic themes, answer card, title hits, first author", v7_topic)
+
     def acronyms():
         out = eng.handle({"screen": "angles", "question": Q})
         labels = [c["label"] for a in out["angles"] for c in a["chips"]]

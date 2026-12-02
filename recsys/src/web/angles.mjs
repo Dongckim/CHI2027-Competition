@@ -77,6 +77,10 @@ const MIX_WORDS = 4;  // a phrase longer than this stays out of the short why
 // a card phrase cut off mid-thought ("interaction with", "four conditions: face-to-face") is
 // left out of a sentence the person reads
 const ABBR_RE = /\b(?:e\.g|i\.e|et al|vs|cf|approx|fig|eq)\.$/i;
+// v7 topic mode (12/2): a typed word opens as themes, the named sub-clusters of its first talks
+const TOPIC_POOL = 48, TOPIC_THEMES = 3, TOPIC_MIX = 3, TOPIC_MORE = 3, TOPIC_WILD = 3, TOPIC_WILD_FROM = 120;
+// the answer card of a question's mixes (v7): a count, not a verdict
+const ANSWER_NOTE = (n) => `A count of the ${n} talks ARC picked, not a verdict. Read them before you quote it.`;
 const CUT_END = new Set(["with", "of", "to", "for", "in", "on", "and", "or", "the", "a", "an", "by", "from", "at", "as", "than"]);
 // Python's str.isupper / str.islower on a piece of text
 const pyUpper = (t) => t.toUpperCase() === t && t.toLowerCase() !== t;
@@ -512,6 +516,16 @@ export class Angles {
     this.tribeCounts = pkg.tribeCounts || null;
     // the tribe model trained on what attendees type (scripts/train_tribe.py), for _tribe
     this.tribeModel = pkg.tribeModel || null;
+    // the named sub-clusters (LLM names): a topic's themes, a neighbourhood's name (v7)
+    this.subOf = new Map();
+    for (const c of (pkg.clusters && pkg.clusters.clusters) || []) {
+      for (const sc of c.subclusters || []) {
+        let desc = (sc.description || "").trim().replace(/^(Discusses|Explores|Exploring|Examines|Investigates|Covers|Focuses on)\s+/, "");
+        desc = desc.replace(/\.+$/, "");
+        desc = desc.slice(0, 1).toUpperCase() + desc.slice(1);
+        for (const xid of sc.items || []) if (!this.subOf.has(Number(xid))) this.subOf.set(Number(xid), [sc.id, sc.label, desc]);
+      }
+    }
     // "AI", "health", "XR": the words of each tribe's own name (see _tribe)
     this.tribeWords = this.tribes.map((t) => new Set(t.name.toLowerCase().match(W_RE()) || []));
     this.phrases = d.phrases;
@@ -1251,7 +1265,7 @@ export class Angles {
              day: c.day ?? null, day_label: c.day_label ?? null, time: c.time ?? null, start: c.start ?? null,
              end: c.end ?? null, room: c.room ?? null, where: this._where(slot, c.badge), session: c.session ?? null,
              talk_order: c.talk_order ?? null, doi: c.doi, tribe: tribe ? tribe.name : null,
-             debut: Boolean(info.first_debut), why: this._why(i, v), ...this._ring(i, v) };
+             debut: Boolean(info.first_debut), first_author: this._firstAuthor(i), why: this._why(i, v), ...this._ring(i, v) };
   }
 
   // -- request helpers ------------------------------------------------------------
@@ -1532,6 +1546,9 @@ export class Angles {
                   tribe: this._tribe(score, pool, q.text, warn !== null, q.V), matching: nMatch, corrected: q.corrected };
     out.warning = warn;
     out.on_topic = out.warning === null;
+    // v7 05b: the neighbourhood (a named sub-cluster) and up to two talks whose title holds the words
+    out.neighbourhood = this._neighbourhood(score, pool);
+    out.talks = this._titleHits(q.text, types);
     if (q.kind === "relation") {
       out.counts = this._counts(judged);
       out.suggestions = [];
@@ -1552,6 +1569,155 @@ export class Angles {
     }
     out.help = HELP;
     return out;
+  }
+
+  // "L. Moreno": the first author as the v7 rows print it
+  _firstAuthor(i) {
+    const au = this.items[i].authors || [];
+    const name = au.length ? (au[0].name || "").split(/\s+/).filter(Boolean).join(" ") : "";
+    const parts = name.split(" ");
+    return parts.length < 2 ? name : `${parts[0].slice(0, 1)}. ${parts[parts.length - 1]}`;
+  }
+
+  // the named sub-cluster most of the first 20 talks sit in (v7 "Your neighbourhood")
+  _neighbourhood(score, pool) {
+    const w = new Map(), sub = new Map();
+    for (const i of pool.slice(0, 20)) {
+      const sb = this.subOf.get(this.items[i].id);
+      if (sb) { w.set(sb[0], (w.get(sb[0]) || 0) + score[i]); sub.set(sb[0], sb); }
+    }
+    if (!w.size) return null;
+    const [sid] = sortedBy([...w.entries()], ([k, v]) => [-v, k])[0];
+    const [, label, desc] = sub.get(sid);
+    return { id: sid, name: label, desc };
+  }
+
+  // talks whose title holds what was typed (v7 05b "Talks"), at most k
+  _titleHits(text, types, k = 2) {
+    const t = (text || "").toLowerCase().split(/\s+/).filter(Boolean).join(" ");
+    if (t.length < 2) return [];
+    const out = [];
+    for (let i = 0; i < this.items.length; i++) {
+      const it = this.items[i];
+      if (this.aliveSet.has(i) && types.has(it.type) && it.title.toLowerCase().includes(t)) {
+        const slot = (this.arc.slots.get(i) || [null])[0] || null;
+        const c = this.arc._card(i, slot);
+        out.push({ id: c.id, title: c.title, day_label: c.day_label ?? null, time: c.time ?? null, room: c.room ?? null });
+        if (out.length === k) break;
+      }
+    }
+    return out;
+  }
+
+  // a talk in a topic's theme: where and when, its tribe, and why it is here in its own words
+  async _topicNode(i, text, tag, mixId) {
+    const slot = (this.arc.slots.get(i) || [null])[0] || null;
+    const c = this.arc._card(i, slot);
+    const info = this.info.get(i) || {};
+    const tribe = info.tribe !== undefined && info.tribe !== null ? this.tribes[info.tribe] : null;
+    const Q = await this._phrase(text);
+    let best = null, bs = 0.0;
+    if (Q !== null && Q !== undefined) {
+      const absset = this._absset(i);
+      (info.cards || []).forEach((cd, k) => {
+        if (cd.st !== "result" && cd.st !== "claim") return;
+        const m = Math.max(this._pmg(Q, cd.f, info, absset), this._pmg(Q, cd.o, info, absset));
+        if (m > bs) { best = k; bs = m; }
+      });
+    }
+    const shared = this._shared(i, text);
+    let why = "", quote = null;
+    if (best !== null && bs >= P.MATCH) {
+      const cd = info.cards[best];
+      why = (info.sum && info.sum.get(best)) || "";
+      quote = this._sentence(i, cd);
+    }
+    if (!why && shared.length) {
+      const qw = shared.slice(0, 2).map(([w]) => `\u201c${w}\u201d`);
+      why = `Shares ${qw.join(" and ")} with your topic.`;
+    }
+    if (quote === null && shared.length) quote = this._sentenceAt(i, shared);
+    if (!why) {
+      // nothing on the topic's own words: what the talk found, its first result
+      const k = (info.cards || []).findIndex((cd, kk) => cd.st === "result" && info.sum && info.sum.get(kk));
+      if (k >= 0) {
+        why = info.sum.get(k);
+        quote = quote || this._sentence(i, info.cards[k]);
+      }
+    }
+    if (!why) why = "Near your topic in the search.";
+    return { id: c.id, title: c.title, type: c.type, badge: c.badge, day: c.day ?? null, day_label: c.day_label ?? null,
+             time: c.time ?? null, start: c.start ?? null, end: c.end ?? null, room: c.room ?? null,
+             where: this._where(slot, c.badge), session: c.session ?? null, doi: c.doi,
+             tribe: tribe ? tribe.name : null, first_author: this._firstAuthor(i), tag, mix_id: mixId,
+             mix: { tag, label: tag === "theme" ? "Theme" : "Wildcard", why: show(why), q: quote ? quote.text.trim() : show(why) },
+             quote };
+  }
+
+  // v7 topic mode: the topic's themes, a Wildcard mix, and the questions CHI talks study about it,
+  // each with how many talks say yes and how many say it depends
+  async topic(req) {
+    const t0 = performance.now();
+    const text = "text" in req ? req.text : req.topic;
+    const q = await this.question(text);
+    const types = this._types(this._formats(req));
+    const [, pool, score] = await this._judged(q, types);
+    const nMatch = await this._matching(q, pool);
+    const warn = await this._warning(q, types, nMatch);
+    const now = this._nowOf(req);
+    const days = this._days(req, now);
+    const on = pool.filter((i) => this._onDays(i, days));
+    const tribe = this._tribe(score, pool, q.text, warn !== null, q.V);
+    const top = on.slice(0, TOPIC_POOL);
+    const groups = new Map(), weight = new Map(), meta = new Map();
+    for (const i of top) {
+      const sb = this.subOf.get(this.items[i].id) || ["other", "Other", ""];
+      if (!groups.has(sb[0])) { groups.set(sb[0], []); weight.set(sb[0], 0); meta.set(sb[0], sb); }
+      groups.get(sb[0]).push(i);
+      weight.set(sb[0], weight.get(sb[0]) + score[i]);
+    }
+    const ranked = sortedBy([...groups.keys()], (g) => [groups.get(g).length >= 2 ? -1 : 0, -weight.get(g), g])
+      .filter((g) => g !== "other").slice(0, TOPIC_THEMES);
+    const mixes = [], nodes = [], used = new Set();
+    for (let k = 0; k < ranked.length; k++) {
+      const g = ranked[k], members = groups.get(g), [, label, desc] = meta.get(g);
+      const ids = members.slice(0, TOPIC_MIX), more = members.slice(TOPIC_MIX, TOPIC_MIX + TOPIC_MORE);
+      const mid = `t${k + 1}`;
+      mixes.push({ id: mid, tag: "theme", name: label, desc, cluster: g,
+                   ids: ids.map((i) => this.items[i].id), pool: more.map((i) => this.items[i].id) });
+      for (const i of ids.concat(more)) {
+        used.add(i);
+        nodes.push(await this._topicNode(i, q.text, "theme", mid));
+      }
+    }
+    // one Wildcard mix: other tribes, further down the search, still using the topic's words
+    const mtk = this.tribes.findIndex((tr) => tribe && tr.name === tribe.name);
+    const mt = mtk < 0 ? null : mtk;
+    const wild = [];
+    for (const i of on.slice(TOPIC_POOL, TOPIC_WILD_FROM)) {
+      const info = this.info.get(i) || {};
+      if (used.has(i) || (info.tribe ?? null) === mt || !this._shared(i, q.text).length) continue;
+      wild.push(i);
+      if (wild.length === TOPIC_WILD * 2) break;
+    }
+    if (wild.length) {
+      const wid = `t${mixes.length + 1}`;
+      mixes.push({ id: wid, tag: "wild", name: "Off your map", desc: "Outside your topic, worth a look", cluster: null,
+                   ids: wild.slice(0, TOPIC_WILD).map((i) => this.items[i].id), pool: wild.slice(TOPIC_WILD).map((i) => this.items[i].id) });
+      for (const i of wild) nodes.push(await this._topicNode(i, q.text, "wild", wid));
+    }
+    // what CHI talks study about it: the sharper questions, each with its yes and it-depends counts
+    const questions = [];
+    if (!warn && q.kind !== "relation") {
+      for (const sg of await this._suggest(q, pool, score, types, truthy(req.k) ? pyInt(req.k) : 3)) {
+        questions.push({ question: sg.question, x: sg.x, y: sg.y, yes: sg.counts.support, depends: sg.counts.challenge });
+      }
+    }
+    const inThemes = new Set(nodes.filter((nd) => mixes.some((m) => m.ids.includes(nd.id))).map((nd) => nd.id)).size;
+    return { topic: q.text, kind: q.kind, corrected: q.corrected, warning: warn, tribe,
+             neighbourhood: this._neighbourhood(score, pool), matching: nMatch, in_themes: inThemes,
+             summary_line: `${inThemes} talks in your themes \u00b7 about ${nMatch} at CHI`,
+             questions, mixes, nodes, days, data_version: this.version, latency_ms: pyRound(performance.now() - t0, 1) };
   }
 
   async _matching(q, pool) {
@@ -2013,6 +2179,20 @@ export class Angles {
     return nodes;
   }
 
+  // the answer card over a question's mixes (v7): counts and one line read off them, never a verdict
+  static _answer(nodes) {
+    const c = new Map();
+    for (const nd of nodes) c.set(nd.mix.tag, (c.get(nd.mix.tag) || 0) + 1);
+    const counts = Object.fromEntries(MIXES.map(([t]) => [t, c.get(t) || 0]));
+    const a = counts.agree, d = counts.depends;
+    let line;
+    if (a > d) line = `By count, mostly yes. ${d} talk${d === 1 ? " shows" : "s show"} when it doesn't hold.`;
+    else if (d > a) line = "By count, it depends. Many results hold only sometimes.";
+    else line = "By count, split between yes and it depends.";
+    const n = Object.values(counts).reduce((x, y) => x + y, 0);
+    return { counts, total: n, line, note: ANSWER_NOTE(n) };
+  }
+
   static _bundles(nodes) {
     const out = {};
     for (const a of ANGLES) {
@@ -2106,7 +2286,8 @@ export class Angles {
       nodes, next: this._nextCard(nodes, this._how(req).step_free), bundles: Angles._bundles(nodes),
       walk: this._how(req).walk, steps, help: HELP, help_note: HELP_NOTE,
       empty, available: this._counts(judged),
-      ...(rings ? { view: "rings", rings: Angles._ringGroups(nodes), ...this._mixes(q, judged, chosen, nodes) } : {}),
+      ...(rings ? { view: "rings", rings: Angles._ringGroups(nodes), ...this._mixes(q, judged, chosen, nodes),
+                    answer: Angles._answer(nodes) } : {}),
       data_version: this.version,
       latency_ms: pyRound(performance.now() - t0, 1),
     };
@@ -2202,7 +2383,8 @@ export class Angles {
     const c = this.arc._card(i, slot);
     const info = this.info.get(i) || {};
     const out = { id: c.id, title: c.title, badge: c.badge, label: info.label || "", day_label: c.day_label ?? null,
-                  time: c.time ?? null, room: c.room ?? null, debut: Boolean(info.first_debut) };
+                  time: c.time ?? null, room: c.room ?? null, debut: Boolean(info.first_debut),
+                  first_author: this._firstAuthor(i) };
     if (v) {
       Object.assign(out, { angle: v.angle, symbol: SYMBOL[v.angle], subtype: v.subtype, subtype_label: SUBTYPE[v.subtype],
                            confidence: v.conf, why: this._why(i, v).text, ...this._ring(i, v) });
@@ -2626,7 +2808,8 @@ export class Angles {
     const screens = { ask: (r) => this.ask(r), angles: (r) => this.anglesScreen(r), arc: (r) => this.arcScreen(r),
                       edit: (r) => this.edit(r), node: (r) => this.node(r), shared: (r) => this.shared(r),
                       summary: (r) => this.summary(r), home: (r) => this.home(r), meta: (r) => this.meta(r),
-                      hold: (r) => this.hold(r), questions: (r) => this.questions(r), mine: (r) => this.mine(r) };
+                      hold: (r) => this.hold(r), questions: (r) => this.questions(r), mine: (r) => this.mine(r),
+                      topic: (r) => this.topic(r) };
     const s = req.screen;
     if (!(typeof s === "string" && Object.hasOwn(screens, s))) throw new InputError(`screen must be one of ${Object.keys(screens).join(", ")}`);
     return screens[s](req);
