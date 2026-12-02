@@ -290,6 +290,36 @@ try {
     check(`${name} opens`, ok);
     if (ok) await layout(name);
   }
+  // 31 → 16 Q&A (사용자 12/02 「질문 등록할때도 한번 튕기는 … delete … 모두」): the posted question is on 16 with no
+  // "Loading questions…" step, Delete hides it at once with Undo (no confirm()), Report asks in the app's sheet
+  if (talkKey) {
+    await send('Page.navigate', { url: `${BASE}#/v7/talk/${enc}/ask` });
+    await has('Ask the authors');
+    await type('main textarea', 'Does this hold for older adults too?'); await press('Post');
+    let sawLoading = false;
+    const t0 = Date.now(); while (Date.now() - t0 < 4000) { const s = await text(); if (/Loading questions/.test(s)) sawLoading = true; if (/Does this hold for older adults too\?/.test(s) && /Questions for the authors/i.test(s)) break; await sleep(40); }
+    check('31 → 16: posted question shows at once, no loading step', !sawLoading && await has('Does this hold for older adults too?', 1000), { sawLoading });
+    await ev(`window.__confirmed = 0; window.confirm = () => (window.__confirmed++, false); true`);
+    await press('Delete');
+    const gone = await waitFor(`!document.querySelector('main').innerText.includes('Does this hold for older adults too?')`, 1500) != null;
+    const undo = await waitFor(`[...document.querySelectorAll('button')].some(b => b.innerText.trim() === 'Undo')`, 1500) != null;
+    await pressNow('Undo');
+    const back = await has('Does this hold for older adults too?', 1500);
+    check('16 Delete: gone at once, Undo brings it back, no browser confirm', gone && undo && back && await ev('window.__confirmed') === 0, { gone, undo, back });
+  }
+  // 13 reveal: the answer card is its final height from the first frame (it grew ~75 px at the end and pushed the tiles)
+  {
+    const arcId = await ev(`JSON.parse(localStorage.getItem('arc.device')).v7?.current ?? null`);
+    if (arcId) {
+      await ev(`sessionStorage.setItem('v7.reveal', ${JSON.stringify(arcId)})`);
+      await send('Page.navigate', { url: `${BASE}#/v7/home` });
+      await has('Reading CHI talks');
+      const h0 = await ev(`Math.round(document.querySelector('section[aria-label="How CHI answers your question"]')?.getBoundingClientRect().height ?? 0)`);
+      await has('not a verdict', 9000); await waitFor(`!document.body.innerText.includes('Making mix')`, 9000); await settle();
+      const h1 = await ev(`Math.round(document.querySelector('section[aria-label="How CHI answers your question"]')?.getBoundingClientRect().height ?? 0)`);
+      check('13 reveal: the answer card keeps its height (no jump at the end)', h0 > 0 && Math.abs(h1 - h0) <= 2, { h0, h1 });
+    }
+  }
   // Another question? opens 05 empty (it used to keep the last question in the box)
   await send('Page.navigate', { url: `${BASE}#/v7/home` });
   await has('Made for your question');

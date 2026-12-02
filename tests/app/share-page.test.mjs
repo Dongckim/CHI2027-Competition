@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import share, { sharePage } from '../../functions/share.mjs';
+import share, { sharePage, describe } from '../../functions/share.mjs';
 import { encodeLink } from '../../app/src/arc/link.js';
 
 const arc = { edition: 'chi2026', query: 'Does <VR> "fidelity" raise presence?', tribe: 'xr',
@@ -28,4 +28,9 @@ test('share page: preview tags from the link, escaped, then on to #/r/<payload>'
   assert.equal(r.status, 200);
   assert.match(r.headers.get('content-type'), /text\/html/);
   assert.equal((await share(new Request('https://arc.example/api/share', { method: 'POST' }))).status, 405);
+});
+
+test('share page: a topic link gives no agree/depends counts (UX review 12/02: they read as a verdict)', () => {
+  assert.equal(describe([[1, 'R'], [2, 'R']], 'chi2026', null, 'VR'), '2 CHI talks on this topic');
+  assert.match(describe([[1, 'S']], 'chi2026', null, 'Does VR help?'), /1 agree/);
 });

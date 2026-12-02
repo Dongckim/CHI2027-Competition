@@ -252,11 +252,12 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
       <Presenting />
       {q.mode === 'topic' ? <TopicBlock q={q} onShare={onShare} /> : <AnswerBlock q={q} revealed={revealed} done={done} onShare={onShare} />}
       <Shelf title={q.mode === 'topic' ? 'Themes' : 'Made for your question'} action={<TextLink arrow={false} onClick={() => push(`q/${q.arc.id}`)}>All talks ›</TextLink>} />
-      {revealed != null && !done
-        ? <div className="rise grid grid-cols-2 gap-[10px]">{Array.from({ length: shown.length + (wildLoaded ? 0 : 1) }, (_, i) => (i < revealed && shown[i]
+      {/* one grid for the reveal and after it, tiles keyed by mix: when the reveal ends nothing remounts or rises again */}
+      <div className="rise grid grid-cols-2 gap-[10px]">{revealed != null && !done
+        ? Array.from({ length: shown.length + (wildLoaded ? 0 : 1) }, (_, i) => (i < revealed && shown[i]
             ? <Tile key={shown[i].id} q={q} p={p} m={shown[i]} className="v7-tile-in" />
-            : <div key={`p${i}`} className="v7-pending"><PendingTile /></div>))}</div>
-        : <Tiles q={q} p={p} />}
+            : <div key={`p${i}`} className="v7-pending"><PendingTile /></div>))
+        : shown.map(m => <Tile key={m.id} q={q} p={p} m={m} />)}</div>
       {q.mode === 'question' && done && q.arc.tension === 'none' && <NoDepends arc={q.arc} />}
       {liveCard && (
         <Card onClick={() => openTalk(liveCard.key)} className="border-v7-live shadow-[0_0_0_1px_var(--v7-live)]">
@@ -307,7 +308,12 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
   return (
     <section aria-label="How CHI answers your question" className="rise flex flex-col gap-[8px] rounded-[18px] border border-v7-line bg-v7-card px-[14px] pt-[14px] pb-[10px]">
       <div className="flex flex-col gap-[3px]"><Eyebrow>Your question</Eyebrow><span className="text-[19px] leading-[1.25] font-semibold">{q.arc.query}</span></div>
-      <p role="status" className="text-[15px] leading-[1.35] font-extrabold">{done ? verdictOf(c.agree, c.depends) : 'Reading CHI talks…'}</p>
+      {/* both lines sit in one cell, so the card is its final height from the start: it used to grow by ~75 px when the
+          reveal ended and push the tiles down (사용자 「질문 등록할때도 한번 튕기는 형상」 12/02) */}
+      <p role="status" className="grid text-[15px] leading-[1.35] font-extrabold">
+        <span className={cx('[grid-area:1/1] transition-[opacity,visibility] duration-300', !done && 'invisible opacity-0')}>{verdictOf(c.agree, c.depends)}</span>
+        <span className={cx('[grid-area:1/1] transition-[opacity,visibility] duration-200', done && 'invisible opacity-0')}>Reading CHI talks…</span>
+      </p>
       <div aria-hidden="true" className="v7-dist flex h-[12px] gap-[2px] overflow-hidden rounded-full bg-v7-line">
         {QUESTION_KINDS.map(k => <span key={k} className="min-w-0 basis-0" style={{ background: KIND[k].color, flexGrow: grown && shownKind(k) ? c[k] : 0 }} />)}
       </div>
@@ -320,8 +326,11 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
             : <span key={k} className={cx('t-body-small flex min-h-[44px] items-center gap-[6px]', !shownKind(k) && 'opacity-40')}>{body}</span>;
         })}
       </div>
-      {done && <Fine>A count of the {plural(c.agree + c.depends + c.angle, 'talk')} ARC sorted (wildcards aside), not a verdict. Read them before you quote it.</Fine>}
-      {done && <ShareButton onClick={onShare}>Send to a colleague</ShareButton>}
+      {/* kept in place while the reveal runs (hidden, out of the tab order), then faded in: no jump */}
+      <div className={cx('flex flex-col gap-[8px] transition-[opacity,visibility] duration-300', !done && 'invisible opacity-0')}>
+        <Fine>A count of the {plural(c.agree + c.depends + c.angle, 'talk')} ARC sorted (wildcards aside), not a verdict. Read them before you quote it.</Fine>
+        <ShareButton onClick={onShare}>Send to a colleague</ShareButton>
+      </div>
     </section>
   );
 }

@@ -116,8 +116,9 @@ function chatText(arc: Arc, p: Programme | null) {
   const first = talks[0]?.day ? `${shortDay(talks[0].day)} ${dateNum(talks[0].day)}` : null;
   const rooms = new Set(talks.filter(t => t!.kind !== 'Interactive Demos').map(t => t!.roomKey)).size, demos = talks.some(t => t!.kind === 'Interactive Demos');
   return {
-    desc: [`CHI talks that agree, depend or reframe this question · ${c.S} agree · ${c.T} it depends · ${c.R} new angle${c.R === 1 ? '' : 's'}`, first].filter(Boolean).join(' · '),
-    counts: c,
+    desc: [isTopic(arc.query) ? `${n.length} CHI talk${n.length === 1 ? '' : 's'} on this topic`
+      : `CHI talks that agree, depend or reframe this question · ${c.S} agree · ${c.T} it depends · ${c.R} new angle${c.R === 1 ? '' : 's'}`, first].filter(Boolean).join(' · '),
+    counts: isTopic(arc.query) ? null : c,
     line: [`${n.length} talks`, p ? `${rooms} rooms${demos ? ' + demos' : ''}` : null, first, `CHI ${arc.edition.replace(/\D/g, '')}`].filter(Boolean).join(' · '),
   };
 }
@@ -130,7 +131,7 @@ function ChatPreview({ arc, compact }: { arc: Arc; compact?: boolean }) {
       <div className={`flex ${compact ? 'min-h-[132px] p-[14px]' : 'min-h-[186px] p-[18px]'} flex-col justify-end gap-[6px] bg-v7-accent text-white`}>
         <span className="t-micro">ARC · {tribeName(arc.tribe)}</span>
         <span className="line-clamp-3 text-[19px] leading-[1.25] font-bold break-words">{arc.query}</span>
-        <span className="t-fine">{t.counts.S} agree · {t.counts.T} it depends · {t.counts.R} new angle{t.counts.R === 1 ? '' : 's'}</span>
+        {t.counts && <span className="t-fine">{t.counts.S} agree · {t.counts.T} it depends · {t.counts.R} new angle{t.counts.R === 1 ? '' : 's'}</span>}
         <span className="t-fine">{t.line}</span>
       </div>
       <div className="flex flex-col gap-[2px] px-[12px] py-[10px]">
@@ -144,9 +145,10 @@ function ChatPreview({ arc, compact }: { arc: Arc; compact?: boolean }) {
 
 // ── 20–22: a link someone sent ──
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
-type Built = { arc: Arc; missing: number } | { error: string };
+type Built = { arc: Arc; missing: number; fill?: Promise<void> } | { error: string };
 // One received Arc per link while 20 ⇄ 21 ⇄ 22 are open (abstracts checked, id made once).
 const built = new Map<string, Promise<Built>>();
+const fills = new Map<string, Promise<void>>(); // Arc id → its quotes being found again
 function build(payload: string): Promise<Built> {
   if (!built.has(payload)) built.set(payload, (async (): Promise<Built> => {
     const d = decodeLink(payload);
@@ -161,19 +163,23 @@ function build(payload: string): Promise<Built> {
     const r = receivedArc(d.link, { edition: schedule.meta.edition, title: k => paper(k)?.title, abstract: k => abstracts[k], label: labelOf,
       firstAuthorNew: k => !!paper(k) && debutSet.has(paper(k)!.authors[0]), id: newId(), createdAt: nowMs() });
     const arc = r.arc as Arc;
-    // v2 links carry no quote places: this phone's engine finds each talk's sentence again (as the old 18), up to 4 s
+    // v2 links carry no quote places: this phone's engine finds each talk's sentence again (as the old 18). Not waited
+    // for: on a first visit the model (29 MB) takes longer than anyone should stare at "Opening…" (12/02: 6–8 s), so
+    // the talks show at once and their quotes appear when the engine is ready.
     const bare = arc.nodes.filter(n => !n.evidence);
-    if (bare.length) {
-      const fill = warm().then(() => engine.judge(arc.query, bare.map(n => n.key))).then(l => l.forEach((j, i) => { if (j?.evidence) bare[i].evidence = j.evidence; }), () => {});
-      await Promise.race([fill, new Promise(res => setTimeout(res, 4000))]);
-    }
-    return { arc, missing: r.missing };
+    const fill = bare.length ? warm().then(() => engine.judge(arc.query, bare.map(n => n.key))).then(l => l.forEach((j, i) => { if (j?.evidence) bare[i].evidence = j.evidence; }), () => {}) : undefined;
+    if (fill) fills.set(arc.id, fill);
+    return { arc, missing: r.missing, fill };
   })().catch(() => { built.delete(payload); return { error: 'could not load the programme' }; }));
   return built.get(payload)!;
 }
 function useReceived(payload: string) {
   const [r, setR] = useState<Built | null>(null);
-  useEffect(() => { let live = true; setR(null); build(payload).then(x => live && setR(x)); return () => { live = false; }; }, [payload]);
+  useEffect(() => {
+    let live = true; setR(null);
+    build(payload).then(x => { if (!live) return; setR(x); if ('fill' in x) x.fill?.then(() => live && setR({ ...x })); });
+    return () => { live = false; };
+  }, [payload]);
   return r;
 }
 
@@ -208,6 +214,10 @@ export function Received({ payload }: { payload: string }) {
       const keys = arc.nodes.map(n => n.key).sort().join();
       const kept = mine?.find(a => a.query === arc.query && a.nodes.map(n => n.key).sort().join() === keys);
       const add = async () => {
+        // quotes still coming (the engine was getting ready): wait for them as long as the screen used to (4 s), and
+        // save once more when they land, so the library copy keeps its quotes either way
+        const fill = fills.get(arc.id);
+        if (fill) { await Promise.race([fill, new Promise(res => setTimeout(res, 4000))]); void fill.then(() => saveArc(arc)); }
         await saveArc(arc);
         update(setOnboarded);
         setV7(v => ({ friends: v.friends.includes(arc.id) ? v.friends : [...v.friends, arc.id] }));
