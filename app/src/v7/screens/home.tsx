@@ -41,9 +41,15 @@ const themeIndex = (mixes: Mix[], m: Mix) => mixes.filter(x => x.kind === 'theme
 // ── Pure rules (counts and times only) ──
 
 /** 13 verdict from the counts of Agrees and It depends (prototype answerBlock; zero cases written out). */
-export function verdictOf(agree: number, depends: number) {
+// "How do blind people use …?" has no yes or no: the Agrees talks answer it head-on (UX review 12/02, production)
+export const isOpenQuestion = (q: string) => /^\s*(how|what|why|which|who|whom|where|when|in what|to what)\b/i.test(q);
+export function verdictOf(agree: number, depends: number, open = false) {
   // one talk is not a trend: say so instead of "mostly yes" (UX review 12/02, model 12/02d gives many questions 0–1)
   if (!agree && !depends) return 'No talk here answers it head-on. The new angles come closest.';
+  if (open) {
+    if (agree + depends === 1) return `One talk ${agree ? 'answers it head-on' : 'shows where it depends'}. Too few to call it, so read the new angles too.`;
+    return `${agree + depends} talks answer it head-on${depends ? `, ${depends} of them only in some settings` : ''}. Read them side by side.`;
+  }
   if (agree + depends === 1) return agree ? 'One talk says yes. Too few to call it, so read the new angles too.' : 'One talk shows where it depends. Too few to call it, so read the new angles too.';
   if (agree > depends) return depends ? `By count, mostly yes. ${depends} talk${depends === 1 ? ' shows' : 's show'} when it doesn't hold.` : "By count, mostly yes. No talk here shows when it doesn't hold.";
   if (depends > agree) return `By count, it depends. ${depends} talks show it holds only sometimes.`;
@@ -311,7 +317,7 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
       {/* both lines sit in one cell, so the card is its final height from the start: it used to grow by ~75 px when the
           reveal ended and push the tiles down (사용자 「질문 등록할때도 한번 튕기는 형상」 12/02) */}
       <p role="status" className="grid text-[15px] leading-[1.35] font-extrabold">
-        <span className={cx('[grid-area:1/1] transition-[opacity,visibility] duration-300', !done && 'invisible opacity-0')}>{verdictOf(c.agree, c.depends)}</span>
+        <span className={cx('[grid-area:1/1] transition-[opacity,visibility] duration-300', !done && 'invisible opacity-0')}>{verdictOf(c.agree, c.depends, isOpenQuestion(q.arc.query))}</span>
         <span className={cx('[grid-area:1/1] transition-[opacity,visibility] duration-200', done && 'invisible opacity-0')}>Reading CHI talks…</span>
       </p>
       <div aria-hidden="true" className="v7-dist flex h-[12px] gap-[2px] overflow-hidden rounded-full bg-v7-line">
@@ -320,7 +326,7 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
       <div className="grid grid-cols-2 gap-x-[10px]">
         {QUESTION_KINDS.map(k => {
           const m = mixOf(k), on = shownKind(k) && !!m?.keys.length;
-          const body = <><Glyph kind={k} size={14} /><span><b className="tabular-nums">{shownKind(k) ? c[k] : '–'}</b> {PLAIN[k]}</span></>;
+          const body = <><Glyph kind={k} size={14} /><span><b className="tabular-nums">{shownKind(k) ? c[k] : '–'}</b> {k === 'agree' && isOpenQuestion(q.arc.query) ? 'answer it' : PLAIN[k]}</span></>;
           return on
             ? <button key={k} type="button" onClick={() => push(`mix/${q.arc.id}/${m!.id}`)} className="t-body-small flex min-h-[44px] items-center gap-[6px] text-left">{body}</button>
             : <span key={k} className={cx('t-body-small flex min-h-[44px] items-center gap-[6px]', !shownKind(k) && 'opacity-40')}>{body}</span>;

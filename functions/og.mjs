@@ -1,4 +1,4 @@
-// GET /api/og?d=<payload> → the 1200×630 link preview picture for a share link (the share page's og:image), as Figma v7 19
+// GET /api/og?d=<payload> → the 1200×630 link preview picture for a share link (the share page's og:image); white card since 12/02 (was Figma v7 19)
 // "How it looks in a chat": the accent-blue card with "ARC · <neighbourhood>", the question, the counts in v7's words with
 // each kind's glyph ("4 agree · 1 it depends · 3 new angles"), "n talks · n rooms · Tue 14 · CHI 2026" and the credit line.
 // Drawn from the link alone plus a build-time talk index (functions/og-data.json: day, room, demo per talk). Stateless,
@@ -17,20 +17,26 @@ export const HARFBUZZ_WASM = new URL('../node_modules/harfbuzzjs/hb.wasm', impor
 const INTER_500 = new URL('../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff', import.meta.url);
 const OG_DATA = new URL('./og-data.json', import.meta.url);
 const GLYPHS = { S: new URL('../app/src/v7/icons/glyph-agree.svg', import.meta.url), T: new URL('../app/src/v7/icons/glyph-depends.svg', import.meta.url), R: new URL('../app/src/v7/icons/glyph-angle.svg', import.meta.url) };
-const ACCENT = '#2c47c9'; // v7 accent; white text on it is 7.4:1
+// v7 tokens (v7.css): white card, ink text, the accent as a strip and the link, the three angle colours for the bar
+const ACCENT = '#2c47c9', INK = '#14161b', MUTED = '#5a6070', LINE = '#dde1e8';
+const COLOR = { S: '#1c7454', T: '#9a5b00', R: '#4652b8' };
 const b64 = text => `data:image/svg+xml;base64,${Buffer.from(text).toString('base64')}`;
 let ready = null, wasm = null;
 const assets = () => (ready ??= (async () => {
   await (wasm ??= initWasm(await file('../node_modules/@resvg/resvg-wasm/index_bg.wasm'))); // once per instance: a second initWasm throws
   const [regular, bold] = await Promise.all(['400', '600'].map(w => file(`../node_modules/@fontsource/inter/files/inter-latin-${w}-normal.woff`)));
   const medium = await readFile(INTER_500);
-  const glyphs = Object.fromEntries(await Promise.all(Object.entries(GLYPHS).map(async ([k, u]) => [k, b64((await readFile(u, 'utf8')).replaceAll('currentColor', '#ffffff'))])));
+  const glyphs = Object.fromEntries(await Promise.all(Object.entries(GLYPHS).map(async ([k, u]) => [k, b64((await readFile(u, 'utf8')).replaceAll('currentColor', COLOR[k]))])));
+  // each neighbourhood's shape in ink (사용자 결정 「동네 = 모양」, colour is for the angles); a missing file draws no shape
+  const shapes = Object.fromEntries(await Promise.all(Object.keys(TRIBE).map(async id => {
+    try { return [id, b64((await readFile(new URL(`../app/src/assets/arc/tribe-${id}.svg`, import.meta.url), 'utf8')).replace(/(fill|stroke)="#[0-9a-fA-F]{3,8}"/g, `$1="${INK}"`))]; } catch { return [id, null]; }
+  })));
   let data = null; try { data = JSON.parse(await readFile(OG_DATA, 'utf8')); } catch { /* not built: no talks line */ }
-  return { fonts: [{ name: 'Inter', data: regular, weight: 400 }, { name: 'Inter', data: medium, weight: 500 }, { name: 'Inter', data: bold, weight: 600 }], glyphs, data };
+  return { fonts: [{ name: 'Inter', data: regular, weight: 400 }, { name: 'Inter', data: medium, weight: 500 }, { name: 'Inter', data: bold, weight: 600 }], glyphs, shapes, data };
 })().catch(e => { ready = null; throw e; }));
 
 const h = (type, style, children) => ({ type, props: { style, children } });
-const questionSize = q => (q.length <= 40 ? [60, 68] : q.length <= 60 ? [56, 64] : [50, 58]);
+const questionSize = q => (q.length <= 14 ? [96, 104] : q.length <= 40 ? [68, 76] : q.length <= 70 ? [58, 66] : [48, 56]);
 const QUESTION_MAX = 110;
 // Inter latin covers these; anything else (Hangul, CJK, Arabic…) would draw as empty boxes, so the picture says
 // "An Arc for CHI" and the page's text tags (og:title) carry the question in any script.
@@ -53,14 +59,43 @@ export async function ogPng(payload) {
   const q = raw.length > QUESTION_MAX ? `${raw.slice(0, QUESTION_MAX - 1).trimEnd()}…` : raw;
   const [size, lh] = questionSize(q);
   const c = d.ok ? angleCounts(d.link.n) : { S: 0, R: 0, T: 0 };
-  const count = (k, n, word) => h('div', { display: 'flex', alignItems: 'center', gap: 10 }, [{ type: 'img', props: { src: a.glyphs[k], width: 28, height: 28 } }, `${n} ${word}`]);
-  const tree = h('div', { display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', width: 1200, height: 630, padding: '64px 72px', backgroundColor: ACCENT, color: '#ffffff', fontFamily: 'Inter' }, [
-    h('div', { display: 'flex', fontSize: 22, fontWeight: 600, letterSpacing: 2.2, textTransform: 'uppercase' }, t ? `ARC · ${t.name}` : 'ARC'),
-    h('div', { display: 'block', lineClamp: 3, marginTop: 18, fontSize: size, lineHeight: `${lh}px`, fontWeight: 600, letterSpacing: -size * 0.02 }, q),
-    d.ok && !isTopic(d.link.q) ? h('div', { display: 'flex', gap: 34, marginTop: 30, fontSize: 28, fontWeight: 500 },
-      [count('S', c.S, 'agree'), count('T', c.T, 'it depends'), count('R', c.R, c.R === 1 ? 'new angle' : 'new angles')]) : h('div', { display: 'flex' }, ''),
-    d.ok ? h('div', { display: 'flex', marginTop: 22, fontSize: 22, fontWeight: 500 }, talksLine(d.link.n, a.data)) : h('div', { display: 'flex' }, ''),
-    h('div', { display: 'flex', marginTop: 34, fontSize: 16, fontWeight: 500 }, 'ARC · arc2027.com · unofficial · programme data © ACM CHI, CC BY-NC-SA 4.0'),
+  const topic = d.ok && isTopic(d.link.q);
+  const total = c.S + c.T + c.R;
+  // Redesign 12/02 (사용자 「OG-Image도 빅테크 스타일로」; 해석(확인 전), 디자이너 확인 전): a white card as product share
+  // cards look (Linear, Vercel, Apple): brand and neighbourhood on top, the question large in the middle, the answer as the
+  // app's own three-colour bar with its counts, the talks and the site at the bottom. A topic has no yes/no: no bar.
+  const count = (k, n, word) => h('div', { display: 'flex', alignItems: 'center', gap: 10 }, [{ type: 'img', props: { src: a.glyphs[k], width: 26, height: 26 } }, h('span', { color: INK }, `${n} ${word}`)]);
+  const bar = h('div', { display: 'flex', width: '100%', height: 14, gap: 4, borderRadius: 7, overflow: 'hidden', backgroundColor: LINE },
+    total ? ['S', 'T', 'R'].filter(k => c[k]).map(k => h('div', { display: 'flex', flexGrow: c[k], flexBasis: 0, height: 14, backgroundColor: COLOR[k] }, '')) : []);
+  const shape = t && a.shapes[d.link.t];
+  const tree = h('div', { display: 'flex', flexDirection: 'column', width: 1200, height: 630, backgroundColor: '#ffffff', color: INK, fontFamily: 'Inter' }, [
+    h('div', { display: 'flex', width: 1200, height: 10, backgroundColor: ACCENT }, ''),
+    h('div', { display: 'flex', flexDirection: 'column', flexGrow: 1, padding: '48px 72px 40px' }, [
+      // top: brand · neighbourhood, edition on the right
+      h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between' }, [
+        h('div', { display: 'flex', alignItems: 'center', gap: 18 }, [
+          h('div', { display: 'flex', fontSize: 30, fontWeight: 600, letterSpacing: 1.5, color: INK }, 'ARC'),
+          t ? h('div', { display: 'flex', alignItems: 'center', gap: 10, padding: '8px 18px 8px 12px', borderRadius: 999, border: `2px solid ${LINE}`, fontSize: 22, fontWeight: 500, color: INK },
+            [shape ? { type: 'img', props: { src: shape, width: 24, height: 24 } } : h('div', { display: 'flex' }, ''), t.name]) : h('div', { display: 'flex' }, ''),
+        ]),
+        h('div', { display: 'flex', fontSize: 22, fontWeight: 500, color: MUTED }, a.data ? `CHI ${a.data.year}` : 'CHI'),
+      ]),
+      // the question
+      h('div', { display: 'flex', flexDirection: 'column', flexGrow: 1, justifyContent: 'center', gap: 14 }, [
+        d.ok ? h('div', { display: 'flex', fontSize: 20, fontWeight: 600, letterSpacing: 2, color: MUTED }, topic ? 'TOPIC' : 'QUESTION') : h('div', { display: 'flex' }, ''),
+        h('div', { display: 'block', lineClamp: 3, fontSize: size, lineHeight: `${lh}px`, fontWeight: 600, letterSpacing: -size * 0.025, color: INK }, q),
+      ]),
+      // the answer: bar + counts (a question), or the talk count (a topic)
+      d.ok && !topic ? h('div', { display: 'flex', flexDirection: 'column', gap: 18 }, [bar,
+        h('div', { display: 'flex', gap: 36, fontSize: 26, fontWeight: 500 }, [count('S', c.S, 'agree'), count('T', c.T, 'it depends'), count('R', c.R, c.R === 1 ? 'new angle' : 'new angles')])])
+        : d.ok ? h('div', { display: 'flex', fontSize: 26, fontWeight: 500, color: INK }, `${d.link.n.length} CHI talks on this topic`) : h('div', { display: 'flex' }, ''),
+      // bottom: talks line and the site
+      h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 28, paddingTop: 22, borderTop: `2px solid ${LINE}` }, [
+        h('div', { display: 'flex', fontSize: 21, fontWeight: 500, color: MUTED }, d.ok ? (topic ? talksLine(d.link.n, a.data).replace(/^\d+ talks · /, '') : talksLine(d.link.n, a.data)) : 'CHI talks that agree, depend or reframe a question'),
+        h('div', { display: 'flex', fontSize: 22, fontWeight: 600, color: ACCENT }, 'arc2027.com'),
+      ]),
+      h('div', { display: 'flex', marginTop: 10, fontSize: 15, fontWeight: 400, color: MUTED }, 'Unofficial · programme data © ACM CHI, CC BY-NC-SA 4.0'),
+    ]),
   ]);
   const svg = await satori(tree, { width: 1200, height: 630, fonts: a.fonts });
   return new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng();

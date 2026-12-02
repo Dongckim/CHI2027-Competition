@@ -127,12 +127,18 @@ function ChatPreview({ arc, compact }: { arc: Arc; compact?: boolean }) {
   const t = chatText(arc, p);
   return (
     <div className="flex flex-col overflow-hidden rounded-[16px] border border-v7-line bg-v7-card">
-      {/* the og:image (functions/og.mjs): Figma 19's blue card */}
-      <div className={`flex ${compact ? 'min-h-[132px] p-[14px]' : 'min-h-[186px] p-[18px]'} flex-col justify-end gap-[6px] bg-v7-accent text-white`}>
-        <span className="t-micro">ARC · {tribeName(arc.tribe)}</span>
+      {/* the og:image (functions/og.mjs), drawn small in its own fixed colours (it is a picture, the same in dark mode): white card, accent strip, the question, the angle bar and counts */}
+      <div className={`flex ${compact ? 'min-h-[150px] gap-[8px] p-[14px]' : 'min-h-[196px] gap-[10px] p-[18px]'} flex-col border-t-[4px] border-[#2c47c9] bg-white text-[#14161b]`}>
+        <span className="t-micro flex items-center gap-[6px]"><b>ARC</b><span className="text-[#5a6070]">· {tribeName(arc.tribe)}</span></span>
+        <span className="t-micro text-[#5a6070]">{t.counts ? 'Question' : 'Topic'}</span>
         <span className="line-clamp-3 text-[19px] leading-[1.25] font-bold break-words">{arc.query}</span>
-        {t.counts && <span className="t-fine">{t.counts.S} agree · {t.counts.T} it depends · {t.counts.R} new angle{t.counts.R === 1 ? '' : 's'}</span>}
-        <span className="t-fine">{t.line}</span>
+        {t.counts && (
+          <div aria-hidden="true" className="flex h-[6px] gap-[2px] overflow-hidden rounded-full bg-[#dde1e8]">
+            {(['S', 'T', 'R'] as const).filter(k => t.counts![k]).map(k => <span key={k} className="basis-0" style={{ flexGrow: t.counts![k], background: `k === 'S' ? '#1c7454' : k === 'T' ? '#9a5b00' : '#4652b8'` }} />)}
+          </div>
+        )}
+        <span className="t-fine">{t.counts ? `${t.counts.S} agree · ${t.counts.T} it depends · ${t.counts.R} new angle${t.counts.R === 1 ? '' : 's'}` : `${arc.nodes.length} CHI talks on this topic`}</span>
+        <span className="t-fine text-[#5a6070]">{t.line}</span>
       </div>
       <div className="flex flex-col gap-[2px] px-[12px] py-[10px]">
         <span className="t-label-small">arc2027.com</span>
@@ -227,10 +233,6 @@ export function Received({ payload }: { payload: string }) {
       const c = !isTopic(arc.query) && !none ? angleCounts(arc.nodes.map(n => [n.key, n.angle])) : null;
       return (
         <Page label="Shared question">
-          <div className="rise t-body-small flex flex-col gap-[4px] rounded-[14px] border border-v7-line bg-v7-card px-[14px] py-[12px]">
-            <span><b>ARC</b> finds CHI talks that agree with a question, show where it depends, or look at it from a new angle.</span>
-            <div><TextLink onClick={() => { update(s => setQuery(s, '')); push('ask'); }}>Make your own</TextLink></div>
-          </div>
           <div className="rise flex flex-col gap-[4px] pt-[6px]">
             <Eyebrow>A friend shared a question</Eyebrow>
             <h1 className="t-title-page break-words">{arc.query}</h1>
@@ -248,6 +250,12 @@ export function Received({ payload }: { payload: string }) {
               <GhostButton onClick={() => push(`r/${payload}/pick`)} disabled={none}>Pick some</GhostButton>
             </div>
             <TextLink onClick={() => push(`r/${payload}/yours`)}>Make it mine</TextLink>
+          </div>
+          {/* what ARC is, for a friend who has never seen it: under the shared question, not above it (UX review 12/02: the
+              first thing on the screen was the explainer, not what was sent) */}
+          <div className="rise t-body-small flex flex-col gap-[4px] rounded-[14px] border border-v7-line bg-v7-card px-[14px] py-[12px]">
+            <span><b>New to ARC?</b> It finds CHI talks that agree with a question, show where it depends, or look at it from a new angle.</span>
+            <div><TextLink onClick={() => { update(s => setQuery(s, '')); push('ask'); }}>Make your own</TextLink></div>
           </div>
           <div className="flex flex-col">
             {byKind(arc.nodes).map(n => <TalkItem key={n.key} k={n.key} kind={kindOfNode(n)} why={n.evidence?.sentence} />)}
