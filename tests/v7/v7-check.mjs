@@ -306,6 +306,10 @@ try {
     await pressNow('Undo');
     const back = await has('Does this hold for older adults too?', 1500);
     check('16 Delete: gone at once, Undo brings it back, no browser confirm', gone && undo && back && await ev('window.__confirmed') === 0, { gone, undo, back });
+    // leave nothing behind (with --url this is the real Q&A store): delete for good and let the 4.5 s Undo run out
+    await press('Delete'); await sleep(5500);
+    await send('Page.reload'); await has('Questions for the authors');
+    check('16 Delete: the server delete runs after the Undo time', !(await has('Does this hold for older adults too?', 2500)));
   }
   // 13 reveal: the answer card is its final height from the first frame (it grew ~75 px at the end and pushed the tiles)
   {
