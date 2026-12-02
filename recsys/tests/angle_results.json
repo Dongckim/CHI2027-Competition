@@ -2,7 +2,7 @@
  {
   "case": "parse: Does VR fidelity really raise presence?",
   "ok": true,
-  "ms": 1.0,
+  "ms": 1.1,
   "errors": [],
   "note": null
  },
@@ -37,7 +37,7 @@
  {
   "case": "parse: Does gaze input make target selection faster?",
   "ok": true,
-  "ms": 0.0,
+  "ms": 0.1,
   "errors": [],
   "note": null
  },
@@ -86,189 +86,189 @@
  {
   "case": "arc: VR fidelity, Tuesday",
   "ok": true,
-  "ms": 396.9,
+  "ms": 421.2,
   "errors": [],
   "note": "7 stops · 2 support · 5 reframe · 0 challenge"
  },
  {
   "case": "arc: AI and critical thinking, whole week, 9 nodes",
   "ok": true,
-  "ms": 454.5,
+  "ms": 498.4,
   "errors": [],
   "note": "9 stops · 0 support · 9 reframe · 0 challenge"
  },
  {
   "case": "arc: demos and posters only",
   "ok": true,
-  "ms": 355.8,
+  "ms": 351.7,
   "errors": [],
   "note": "7 stops · 0 support · 7 reframe · 0 challenge"
  },
  {
   "case": "arc: a topic becomes its sharpest question",
   "ok": true,
-  "ms": 2326.1,
+  "ms": 2349.5,
   "errors": [],
   "note": "Does longer embodiment time increase presence in virtual reality?"
  },
  {
   "case": "arc: remove, lock, add with the user's angle",
   "ok": true,
-  "ms": 872.7,
+  "ms": 800.0,
   "errors": [],
   "note": null
  },
  {
   "case": "ask: topic -> sharper questions",
   "ok": true,
-  "ms": 1840.6,
+  "ms": 292.6,
   "errors": [],
-  "note": "Does longer embodiment time increase presence in virtual reality? | Does spending more time in social VR increase the sense of presence? | Does using social VR often increase the sense of presence?"
+  "note": "Can embodiment in VR increase empathy or perspective-taking toward others? | Does adding interaction or multisensory feedback deepen the VR experience? | Do VR locomotion techniques change cognitive load and spatial learning?"
  },
  {
   "case": "ask: open question",
   "ok": true,
-  "ms": 1993.0,
+  "ms": 234.6,
   "errors": [],
-  "note": "How does accessibility challenges at the vessel-quay interface affect user experience (UX)? | Does LLM-based question-answering system improve accessibility? | How do automatically generated personas affect latent accessibility requirements?"
+  "note": "Do standard accessibility checkers and guidelines miss barriers disabled users actually meet? | Do HCI's research practices produce reliable, cumulative knowledge? | Do LLM-based assistants give blind users reliable access to visual information?"
  },
  {
   "case": "ask: a real question gets its counts",
   "ok": true,
-  "ms": 588.5,
+  "ms": 593.0,
   "errors": [],
   "note": "{\"support\": 2, \"reframe\": 22, \"challenge\": 0}"
  },
  {
   "case": "ask: typos fixed against the program's words",
   "ok": true,
-  "ms": 507.9,
+  "ms": 538.8,
   "errors": [],
   "note": "Does haptic feedback improve typing?"
  },
  {
   "case": "ask: off-topic and non-English notes",
   "ok": true,
-  "ms": 411.2,
+  "ms": 486.2,
   "errors": [],
   "note": "CHI may not cover this. Try a question about people and technology."
  },
  {
   "case": "topic Arc: edit and detail use the same question",
   "ok": true,
-  "ms": 6809.7,
+  "ms": 6981.9,
   "errors": [],
   "note": "Do role-based simulations improve older adults' learning about online fraud?"
  },
  {
   "case": "one word: on topic when talks name it, narrowed with its own words",
   "ok": true,
-  "ms": 10561.3,
+  "ms": 3041.5,
   "errors": [],
-  "note": "Do haptic feedback patterns improve sleep quality through tactile signal recognition? | Do role-based simulations improve older adults' learning about online fraud?"
+  "note": "Can wearable or interaction signals reliably detect stress, fatigue or sleepiness in everyday work? | Does HCI research frame older adults through deficits rather than their own practices?"
  },
  {
   "case": "off-topic word: no made-up question, tribe a guess; AI names its tribe",
   "ok": true,
-  "ms": 1759.9,
+  "ms": 816.5,
   "errors": [],
-  "note": "quantization · Society & communities (guess) · AI -> AI & agents"
+  "note": "quantization · Privacy, Safety & Responsible AI (guess) · AI -> AI & Agents"
  },
  {
   "case": "spelling: English words left alone, typos fixed",
   "ok": true,
-  "ms": 6542.3,
+  "ms": 1496.8,
   "errors": [],
   "note": "Does haptic feedback improve presence in VR?"
  },
  {
   "case": "tribe: what was typed counts",
   "ok": true,
-  "ms": 8976.5,
+  "ms": 1741.2,
   "errors": [],
-  "note": "generative AI: AI & agents | gaming: Design & creativity | artificial intelligence in classrooms: Learning & families | VR: XR & immersive | older adults: Accessibility & aging | Do AI tools reduce critical thinking?: AI & agents"
+  "note": "generative AI: AI & Agents (also Creativity, Design & Play) | gaming: Creativity, Design & Play | artificial intelligence in classrooms: Learning & Children | VR: XR & Immersive | older adults: Accessibility & Aging | Do AI tools reduce critical thinking?: AI & Agents (also Learning & Children)"
  },
  {
-  "case": "tribe: the trained model, with a second tribe when it sits between two",
+  "case": "tribe: the library's vote, corner and shelf-note questions",
   "ok": true,
-  "ms": 3154.7,
+  "ms": 1366.7,
   "errors": [],
-  "note": "loneliness: Health & wellbeing / Society & communities | VR: XR & immersive / None | Do conversational agents reduce loneliness?: AI & agents / None"
+  "note": "trust: AI & Agents (LLM sycophancy and user trust) | loneliness: Health & Wellbeing (Online peer support for wellbeing) | haptic feedback: Haptics & the Body (Multisensory haptics for VR) | data visualization: Data & Visualization (Visualization design tools and AI assistants) | Do AI certifications and trust labels raise trust in AI systems? -> By count, it depends. Many results hold only sometimes."
  },
  {
   "case": "rings: Answers, Angles, Wildcards, each with a reason from the abstract",
   "ok": true,
-  "ms": 5515.2,
+  "ms": 5482.7,
   "errors": [],
   "note": "Do AI explanations incre: 3/2/2 | Does self-tracking incre: 1/4/2 | loneliness: 1/4/2 | Do conversational agents: 0/5/2"
  },
  {
   "case": "reasons: read as sentences, the question's words, costs for the people asked about",
   "ok": true,
-  "ms": 7828.2,
+  "ms": 7890.4,
   "errors": [],
   "note": "Do smart glasses hel: 7 | dating: 7 | Do robots make older: 7 | accessibility: 7 | Does VR increase emp: 7 | Do older adults trus: 7"
  },
  {
   "case": "v7: topic themes, answer card, title hits, first author",
   "ok": true,
-  "ms": 7818.2,
+  "ms": 2681.8,
   "errors": [],
-  "note": "AI explanations: 3 themes, 3 questions | accessibility: 3 themes, 2 questions | loneliness: 3 themes, 2 questions"
+  "note": "AI explanations: 3 themes, 3 questions | accessibility: 3 themes, 3 questions | loneliness: 3 themes, 3 questions"
  },
  {
   "case": "angles: acronyms upper case on chips",
   "ok": true,
-  "ms": 385.4,
+  "ms": 392.2,
   "errors": [],
   "note": "Action fidelity | Personalized avatars | Digital twin instructor | Ego-centric perspectives"
  },
  {
   "case": "shared: hand-set angles survive the link (18-19)",
   "ok": true,
-  "ms": 1821.0,
+  "ms": 1864.8,
   "errors": [],
   "note": "222872: engine says None, user says support; map, list, detail, link agree"
  },
  {
   "case": "judge: a Trade-off needs the X to help as well",
   "ok": true,
-  "ms": 39.9,
+  "ms": 42.7,
   "errors": [],
   "note": "Visualization of Tra: challenge/cost | What to Expect When: challenge/cost | Quantifying Latencie: reframe/measure | Metacognitive Demand: reframe/measure"
  },
  {
   "case": "ask: verb-phrase outcomes read as outcomes",
   "ok": true,
-  "ms": 425.5,
+  "ms": 457.0,
   "errors": [],
   "note": "web browsing speed; loneliness; motivation; target selection; sleep quality; 5 nodes"
  },
  {
   "case": "topic: suggestions keep the topic, the Arc is full",
   "ok": true,
-  "ms": 9926.7,
+  "ms": 7524.6,
   "errors": [],
-  "note": "Do haptic feedback methods improve user awareness? | Do conversational agents improve user understanding of abstract concepts? | Do LLM agents increase the likelihood of users not noticing consent signals?"
+  "note": "Can AI or video tools generate usable haptic feedback automatically? | Do human-like conversational timing and turn-taking make agents feel more natural? | Can LLM agents simulate individual people's survey responses?"
  },
  {
   "case": "edit: swap keeps the angle, add, search, debut, wildcard",
   "ok": true,
-  "ms": 2333.7,
+  "ms": 2171.9,
   "errors": [],
   "note": "0 swaps (0 clash), 6 wildcards, 5 debut"
  },
  {
   "case": "angles: chips per angle steer the Arc",
   "ok": true,
-  "ms": 790.5,
+  "ms": 766.5,
   "errors": [],
   "note": "Supports: Action fidelity | Reframes: Personalized avatars, Digital twin instructor, Ego-centric perspectives | Challenges: "
  },
  {
   "case": "home: My Arcs, today and all heard, empty",
   "ok": true,
-  "ms": 403.8,
+  "ms": 393.2,
   "errors": [],
   "note": "Today | Tue · all heard"
  },
@@ -282,19 +282,19 @@
  {
   "case": "shared: same angles on the receiver's phone",
   "ok": true,
-  "ms": 547.3,
+  "ms": 528.5,
   "errors": [],
   "note": "It's 09:12 · 6 of 7 stops still ahead · first one 11:24, Rm 116"
  },
  {
   "case": "summary: groups, reading list, still open",
   "ok": true,
-  "ms": 509.1,
+  "ms": 451.3,
   "errors": [],
   "note": "{\"support\": 2, \"reframe\": 5, \"challenge\": 0}"
  },
  {
-  "case": "meta: 8 tribes, 3 angles",
+  "case": "meta: 12 tribes, 3 angles",
   "ok": true,
   "ms": 0.0,
   "errors": [],

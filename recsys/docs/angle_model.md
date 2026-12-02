@@ -553,3 +553,46 @@ The data is `topic_themes.json` (627 KB, 0.2 MB in the zip), made by `scripts/bu
 - *A question head for Answers recall.* A 128 x 128 map on question vectors was trained on (attendee question, nearest written question) pairs from the same talk, used only where a typed question meets the questions a result answers. Held-out recall@1 went from 0.403 to 0.39, no gain (`scripts/train_qhead.py`). The real fix, retraining the phone's encoder on question pairs, changes every vector and is left for after the submission.
 
 Python and JavaScript match on all 285 parity cases. Gold scores are unchanged. Topic screen: 0.24 s median in JavaScript.
+
+**Encoder retrained on questions (12/2, not deployed).** The phone's static encoder was distilled again from the teacher. This time 61,732 question texts were added: questions that results answer, questions attendees would type, and search terms (`CHI_LIGHT_EXTRA` in `scripts/train_light.py`). The 80 evaluation questions were left out.
+
+Search on held-out papers improved:
+
+| | before | after |
+|---|---|---|
+| hybrid R@1 | 0.733 | 0.744 |
+| hybrid R@8 | 0.944 | 0.944 |
+| dense R@1 | 0.465 | 0.528 |
+| dense R@8 | 0.821 | 0.847 |
+
+The Arc engine, with every phrase vector re-encoded, did not gain:
+
+| | before | after |
+|---|---|---|
+| Support recall, dev | 0.263 | 0.246 |
+| Support recall, holdout | 0.192 | 0.231 |
+| holdout on-map precision / recall | 0.684 / 0.776 | 0.674 / 0.757 |
+| holdout Reframe recall | 0.745 | 0.715 |
+
+Re-tuning the cosine bars on the dev half did not change this.
+
+In counts, the Supports found are the same in total: dev went from 15 to 14 of 57, and holdout from 5 to 6 of 26. The phone keeps the old encoder. The new one is kept in `models/student_light_questions/`, with the numbers in `docs/light_report_questions.json`. Distilling to the teacher does not teach the encoder that two different wordings ask the same thing. That needs contrastive training on question pairs, which is the next try.
+
+**Encoder with question pairs (12/2, not deployed).** The same retraining was run again, now also pulling together 47,245 pairs of questions that ask about the same result (the questions one result card answers, from narrow to broad). It used an in-batch contrastive loss with weight 0.5 (`CHI_LIGHT_PAIRS`). Pairs from held-out papers were left out of the split run.
+
+Search held: hybrid R@1 0.744 and R@8 0.941 (before 0.733 / 0.944); dense R@1 0.540 (before 0.465).
+
+The Arc engine moved a little up on the 48 dev questions and a little down on the 32 held-out ones:
+
+| | old encoder | with question pairs |
+|---|---|---|
+| dev: accuracy | 0.679 | 0.690 |
+| dev: Support precision / recall | 0.682 / 0.263 | 0.700 / 0.246 |
+| dev: on-map precision / recall | 0.870 / 0.827 | 0.875 / 0.837 |
+| holdout: accuracy | 0.627 | 0.613 |
+| holdout: Support precision / recall | 0.556 / 0.192 | 0.545 / 0.231 |
+| holdout: on-map precision / recall | 0.684 / 0.776 | 0.677 / 0.757 |
+
+The Supports found are again the same in total: dev 14 of 57 and holdout 6 of 26, against 15 and 5. The phone keeps the old encoder; the new one is in `models/student_light_pairs/`.
+
+Two retrainings moved the matching very little. The missed Supports, then, are not mainly an encoder problem. Most are kinds the cards do not name, or aims rather than results (see 11/30).

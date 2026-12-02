@@ -9,7 +9,7 @@ The v7 prototype (`ARC-v7-prototype.html`) and the Figma file "ARC Mobile Wirefr
 - **Explore a topic "AI explanations"**: show it when `kind` is `"topic"`. "About N talks" is `matching`.
 - **Or ask a question**: `suggestions[].question`.
 - **Talks**: `talks[]` (new). Up to two talks whose title holds the typed words, each with `{id, title, day_label, time, room}`.
-- **Your neighbourhood** (11): `neighbourhood` (new), `{id, name, desc}`, for example "Conversational AI Collaboration". It is the named sub-cluster that most of the first 20 talks sit in. `tribe` is the larger area: name, shape, color, and `also` for a second area.
+- **Your neighbourhood** (11): `neighbourhood`, `{id, name, desc, corner}`. Since 12/2 it is the library's tribe that the first 20 talks vote for, and `corner` is the corner inside it that most of them sit in, for example AI & Agents with "LLM sycophancy and user trust" for "trust" (`docs/library.md`). `tribe` carries the same tribe with its shape, `votes` and `also`.
 - **warning**: something CHI does not cover, or a language other than English.
 
 ## 06–08 · Start from your paper
@@ -49,7 +49,8 @@ These use the existing `mine` screen:
   - The list is empty when `warning` is set.
 - **Theme mixes** (TOPICMIX): `mixes[]`.
   - Themes are `{id: t1..t3, tag: "theme", name, desc, cluster, source, ids, pool}`.
-  - For 1,371 common words, the themes were written offline by Opus from the word's own talks (`source: "written"`), for example "Explanations for older adults and patients".
+  - Since 12/2 the themes are the library's corners that most of the first 20 talks sit in (`source: "library"`, `cluster` is the corner id). The questions above are those corners' shelf notes, each also with `angle`, `corner` and the talk `ids`, and asking one puts its talks in the mixes its note gave them.
+  - When fewer than 3 corners have 2 talks on the chosen days, the themes written offline by Opus for 1,371 common words fill in (`source: "written"`).
   - For other words, they are the named sub-clusters (`source: "cluster"`), using only talks that contain the topic's words.
   - The last mix is "Off your map" (`tag: "wild"`): talks from other areas that still use the topic's words. It is left out when there are none.
 - **Talks**: `nodes[]`. Each has `mix_id`, `tag`, `first_author`, `mix.why`, `mix.q` and `quote`. `quote` is the abstract sentence with the topic's words underlined.

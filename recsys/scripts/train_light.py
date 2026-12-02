@@ -75,6 +75,14 @@ def training_set(split):
         for t in [r["title"]] + [x for x in sents if len(x.split()) >= 5][:6]:
             texts.append(t)
             gold.append(-1)
+    # 12/2, CHI_LIGHT_EXTRA: more unlabeled texts, distilled to the teacher like the rest (the
+    # questions results answer and the questions attendees type, so the phone's encoder places a
+    # question where the teacher does and paraphrases meet)
+    extra = os.environ.get("CHI_LIGHT_EXTRA")
+    if extra:
+        for t in json.load(open(extra, encoding="utf-8")):
+            texts.append(t)
+            gold.append(-1)
     te = [q for q in queries if q["id"] in test_ids]
     ts = sorted(test_ids)
     dev = set(ts[::2])
@@ -211,8 +219,27 @@ class Static:
         return F.normalize(self.head(v), dim=-1)
 
 
+# 12/2, CHI_LIGHT_PAIRS / CHI_LIGHT_PAIR_W: question pairs that ask the same thing (the questions
+# one result answers, from narrow to broad), pulled together with an in-batch contrastive loss
+# beside the distillation, so two wordings of one question meet on the phone
+PAIRS = []
+PAIR_W = float(os.environ.get("CHI_LIGHT_PAIR_W", "0.5"))
+PAIR_TAU = 0.05
+
+
+def load_pairs(split):
+    path = os.environ.get("CHI_LIGHT_PAIRS")
+    if not path:
+        return []
+    rows = json.load(open(path, encoding="utf-8"))
+    _, _, _, _, test_ids = tr.load_data()
+    held = set(test_ids) if split else set()
+    return [(a, b) for a, b, pid in rows if pid not in held]
+
+
 def distill(model, texts, gold, T, D, epochs, tau=0.02, bs=128):
-    """train_retriever's student loss: CE over all papers + MSE to the teacher."""
+    """train_retriever's student loss: CE over all papers + MSE to the teacher (+ the question
+    pairs' contrastive loss, PAIRS)."""
     import torch
     import torch.nn.functional as F
     torch.manual_seed(SEED)
@@ -236,6 +263,15 @@ def distill(model, texts, gold, T, D, epochs, tau=0.02, bs=128):
             lab = Gt[idx] >= 0
             if lab.any():
                 loss = loss + F.cross_entropy(v[lab] @ Dt.T / tau, Gt[idx][lab])
+            if PAIRS:
+                pk = np.random.default_rng(SEED + ep * 100003 + i).integers(0, len(PAIRS), bs)
+                with torch.autocast("cuda", dtype=torch.bfloat16):
+                    va = model.forward([PAIRS[j][0] for j in pk]).float()
+                    vb = model.forward([PAIRS[j][1] for j in pk]).float()
+                va, vb = F.normalize(va, dim=-1), F.normalize(vb, dim=-1)
+                lg = va @ vb.T / PAIR_TAU
+                tgt = torch.arange(len(pk), device="cuda")
+                loss = loss + PAIR_W * 0.5 * (F.cross_entropy(lg, tgt) + F.cross_entropy(lg.T, tgt))
             opt.zero_grad()
             loss.backward()
             opt.step()
@@ -455,6 +491,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     split = not a.deploy
     texts, gold, sets, bm_texts, ids, pos = training_set(split)
+    PAIRS[:] = load_pairs(split)
+    print(f"question pairs: {len(PAIRS)} (weight {PAIR_W})", flush=True)
     print(f"[{'split' if split else 'full'}] {int((gold >= 0).sum())} labeled + "
           f"{int((gold < 0).sum())} unlabeled texts", flush=True)
     T = teacher_vectors(texts, split)

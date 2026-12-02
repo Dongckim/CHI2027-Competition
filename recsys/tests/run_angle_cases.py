@@ -129,8 +129,8 @@ def main():
     def arc_tue():
         out = eng.handle({"screen": "arc", "question": Q, "days": ["tue"], "now": f"{TUE}T13:58:00+02:00"})
         errs = check_arc(eng, out)
-        if out["tribe"]["name"] != "XR & immersive":
-            errs.append(f"tribe {out['tribe']['name']}, want XR & immersive")
+        if out["tribe"]["name"] != "XR & Immersive":
+            errs.append(f"tribe {out['tribe']['name']}, want XR & Immersive")
         ids = {nd["id"] for nd in out["nodes"]}
         if 222304 not in ids:
             errs.append("the VR system fidelity paper (222304) is not on the Arc")
@@ -153,7 +153,7 @@ def main():
                 errs.append(f"bundle for {a} does not list its folded nodes")
         if not out["loading"]["text"].startswith("Reading "):
             errs.append("no loading line")
-        if not out["tribe"]["look_for"].startswith("Look for the blue diamond"):
+        if out["tribe"]["look_for"] != "Look for the diamond.":
             errs.append(f"tribe line {out['tribe']['look_for']!r}")
         return errs, out["summary_line"]
     case("arc: VR fidelity, Tuesday", arc_tue)
@@ -215,7 +215,7 @@ def main():
     def ask_open():
         out = eng.handle({"screen": "ask", "text": "What is accessibility research asking now?"})
         errs = [] if out["kind"] == "open" else ["want kind open"]
-        if out["tribe"]["name"] != "Accessibility & aging":
+        if out["tribe"]["name"] != "Accessibility & Aging":
             errs.append(f"tribe {out['tribe']['name']}")
         return errs, " | ".join(s["question"] for s in out["suggestions"])
     case("ask: open question", ask_open)
@@ -278,7 +278,8 @@ def main():
             s = eng.handle({"screen": "ask", "text": t})["suggestions"]
             top = s[0]["question"] if s else ""
             seen.append(top)
-            if not all(any(A._same(w, u) for u in A.content(top)[0]) for w in A.content(t)[0]):
+            # 12/2: the corners' shelf notes; one in the topic's own words goes first when there is one
+            if not any(any(A._same(w, u) or u.startswith(w) for u in A.content(top)[0]) for w in A.content(t)[0]):
                 errs.append(f"{t}: first suggestion without the topic: {top!r}")
         return errs, " | ".join(seen)
     case("one word: on topic when talks name it, narrowed with its own words", one_word)
@@ -294,7 +295,7 @@ def main():
         if arc["question"] != "quantization" or arc["tribe"]["margin"] != 0 or not arc["warning"]:
             errs.append(f"quantization Arc built on {arc['question']!r}, margin {arc['tribe']['margin']}")
         t = eng.handle({"screen": "ask", "text": "AI"})["tribe"]["name"]
-        if t != "AI & agents":
+        if t != "AI & Agents":
             errs.append(f"AI: tribe {t}")
         return errs, f"{arc['question']} · {arc['tribe']['name']} (guess) · AI -> {t}"
     case("off-topic word: no made-up question, tribe a guess; AI names its tribe", off_topic_word)
@@ -316,36 +317,50 @@ def main():
     def tribe_of_typed():
         # 11/27: the typed words count beside the talks' vote ("generative AI" was Society)
         errs, seen = [], []
-        for t, want in (("generative AI", "AI & agents"), ("gaming", "Design & creativity"),
-                        ("artificial intelligence in classrooms", None), ("VR", "XR & immersive"),
-                        ("older adults", "Accessibility & aging"), ("Do AI tools reduce critical thinking?", "AI & agents")):
+        for t, want in (("generative AI", "AI & Agents"), ("gaming", "Creativity, Design & Play"),
+                        ("artificial intelligence in classrooms", None), ("VR", "XR & Immersive"),
+                        ("older adults", "Accessibility & Aging"), ("Do AI tools reduce critical thinking?", "AI & Agents")):
             tr = eng.handle({"screen": "ask", "text": t})["tribe"]
             got = tr["name"]
             seen.append(f"{t}: {got}" + (f" (also {tr['also']})" if tr.get("also") else ""))
             # 12/1: a text between two tribes names both; the one asked for may be the second
             if want and want not in (got, tr.get("also")):
                 errs.append(f"{t}: {got}, not {want}")
-            if want is None and got == "Design & creativity":
+            if want is None and got == "Creativity, Design & Play":
                 errs.append(f"{t}: artificial read as art")
         return errs, " | ".join(seen)
     case("tribe: what was typed counts", tribe_of_typed)
 
-    def tribe_model():
-        # 12/1: the trained tribe model (scripts/train_tribe.py) is loaded and named; a text between
-        # two tribes names a second one ("loneliness": Health, also Society), a clear one does not
+    def tribe_library():
+        # 12/2: the library (scripts/build_library.py): the tribe is the vote of the first 20 talks'
+        # main tribes (sub tribes half a vote), the neighbourhood that tribe with its busiest corner,
+        # and the topic's questions come from the corners' shelf notes, each with its talks
         errs, seen = [], []
-        if not eng.tribe_model:
-            return ["no tribe_model.json in the package"], ""
-        for t, want, also in (("loneliness", "Health & wellbeing", True), ("VR", "XR & immersive", False),
-                              ("Do conversational agents reduce loneliness?", "AI & agents", None)):
-            tr = eng.handle({"screen": "ask", "text": t})["tribe"]
-            seen.append(f"{t}: {tr['name']} / {tr.get('also')}")
-            if tr["name"] != want:
+        if not eng.library:
+            return ["no library.json in the package"], ""
+        for t, want in (("trust", None), ("loneliness", "Health & Wellbeing"), ("haptic feedback", "Haptics & the Body"),
+                        ("data visualization", "Data & Visualization")):
+            a = eng.handle({"screen": "ask", "text": t})
+            tr, nb = a["tribe"], a["neighbourhood"]
+            seen.append(f"{t}: {tr['name']} ({nb['corner']['name'] if nb and nb.get('corner') else '-'})")
+            if want and tr["name"] != want:
                 errs.append(f"{t}: {tr['name']}, not {want}")
-            if also is not None and bool(tr.get("also")) != also:
-                errs.append(f"{t}: also {tr.get('also')}")
+            if not tr.get("votes") or not nb or nb["name"] != tr["name"] or not nb.get("corner"):
+                errs.append(f"{t}: votes or neighbourhood corner missing")
+            elif eng.corners[nb["corner"]["id"]]["tribe"] != tr["id"]:
+                errs.append(f"{t}: the corner is not in the tribe")
+            if not a["suggestions"] or any(not s.get("corner") for s in a["suggestions"]):
+                errs.append(f"{t}: no shelf-note questions")
+        # a shelf-note question asked: its talks are on the Arc where the note put them
+        r = eng.handle({"screen": "topic", "text": "trust", "when": "week"})
+        qq = r["questions"][0]
+        arc = eng.handle({"screen": "arc", "question": qq["question"], "when": "week", "view": "rings"})
+        on = {nd["id"] for nd in arc["nodes"]}
+        if not on & set(qq["ids"]):
+            errs.append("shelf-note Arc: none of the note's talks is on it")
+        seen.append(f"{qq['question']} -> {arc['answer']['line']}")
         return errs, " | ".join(seen)
-    case("tribe: the trained model, with a second tribe when it sits between two", tribe_model)
+    case("tribe: the library's vote, corner and shelf-note questions", tribe_library)
 
     def rings():
         # 11/29: "view": "rings" groups the stops by distance from the question; every stop says
@@ -467,10 +482,10 @@ def main():
                         errs.append(f"{t}: {i} quote not the abstract's words")
             if any(not isinstance(qq["yes"], int) or not isinstance(qq["depends"], int) for qq in r["questions"]):
                 errs.append(f"{t}: question counts")
-        # 12/2: a word with themes written offline (Opus) opens with them
+        # 12/2: a topic's themes are the library's corners its first talks sit in
         r = eng.handle({"screen": "topic", "text": "caregivers", "when": "week"})
-        if not any(m.get("source") == "written" for m in r["mixes"]):
-            errs.append(f"caregivers: no written theme {[m['name'] for m in r['mixes']]}")
+        if not any(m.get("source") == "library" for m in r["mixes"]):
+            errs.append(f"caregivers: no library theme {[m['name'] for m in r['mixes']]}")
         # a Support whose talk also reports a result the other way goes to It depends
         a2 = eng.handle({"screen": "arc", "question": "Does VR fidelity really raise presence?", "when": "week", "view": "rings"})
         if not any(nd["mix"]["tag"] == "depends" and nd["angle"] == "support" for nd in a2["nodes"] + a2["pool_nodes"]):
@@ -576,8 +591,9 @@ def main():
             s = eng.handle({"screen": "ask", "text": t})["suggestions"]
             top = s[0]["question"] if s else ""
             seen.append(top)
-            # its own words, by stem ("haptics" -> "haptic systems", "conversational AI agents")
-            if not all(any(A._same(w, u) for u in A.content(top)[0]) for w in A.content(t)[0]):
+            # its own words, by stem ("haptics" -> "haptic systems", "conversational AI agents"); 12/2:
+            # from the corners' shelf notes, at least one of them
+            if not any(any(A._same(w, u) or u.startswith(w) for u in A.content(top)[0]) for w in A.content(t)[0]):
                 errs.append(f"{t}: first suggestion without the topic: {top!r}")
         for t in ("mixed reality", "smartwatch interaction", "How do people track their sleep?"):
             n = len(eng.handle({"screen": "arc", "question": t, "days": ["tue"]})["nodes"])
@@ -699,9 +715,9 @@ def main():
 
     def meta():
         out = eng.handle({"screen": "meta"})
-        errs = [] if len(out["tribes"]) == 8 and len(out["angles"]) == 3 else ["want 8 tribes, 3 angles"]
+        errs = [] if len(out["tribes"]) == 12 and len(out["angles"]) == 3 else ["want 12 tribes, 3 angles"]
         return errs, None
-    case("meta: 8 tribes, 3 angles", meta)
+    case("meta: 12 tribes, 3 angles", meta)
 
     for name, req in [("error: empty question", {"screen": "arc", "question": ""}),
                       ("error: unknown screen", {"screen": "nope"}),
