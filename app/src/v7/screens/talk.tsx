@@ -2,7 +2,7 @@
 // question's Arc, the Q&A server (/api/qa, decision 007), Soniox interpreting (/api/soniox-key). Nothing here invents a
 // line: where Figma shows words only an LLM could write (question themes, a "why" summary) the slot is left out.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Page, Card, Shelf, Empty, Eyebrow, Lead, Fine, Sheet, toast, useQuestion, useMyDay, isLive, TalkItem } from '../shell';
+import { Page, Card, Shelf, Empty, Eyebrow, Lead, Fine, Sheet, toast, useQuestion, useMyDay, isLive, TalkItem, Credit } from '../shell';
 import { Back, GhostButton, PrimaryButton, LiveBadge, Tag, Field, type Kind } from '../ui';
 import { useProgramme, abstractOf, longDay, DAYS, type Programme, type Talk } from '../programme';
 import { kindIn, WHAT } from '../mixes';
@@ -160,7 +160,7 @@ export function TalkView({ k }: { k: string }) {
           {live && <span className="inline-flex items-center gap-[6px]"><LiveBadge /><span className="t-label-meta text-v7-live">{t.room}</span></span>}
           {kind && <Tag kind={kind} />}
         </div>}
-        <h1 className="text-[24px] leading-[1.2] font-extrabold">{t.title}</h1>
+        <h1 className="t-title-page [text-wrap:pretty]">{t.title}</h1>
         <p className="t-fine text-v7-muted">
           {[t.when, t.room, walk != null ? `${walk} min walk` : null].filter(Boolean).join(' · ')}
           {t.first && <> · First author {t.first}{isNew && <><span aria-hidden="true"> ✦</span><span className="sr-only"> (new to CHI)</span></>}</>}
@@ -175,8 +175,8 @@ export function TalkView({ k }: { k: string }) {
               if (inDay) { removeFromDay([k]); toast('Removed from your day', () => addToDay([k])); }
               else { addToDay([k]); toast('Added to your day', () => removeFromDay([k])); }
             }}><span key={String(inDay)} className="v7-pop">{inDay ? 'In your day ✓' : 'Add to my day'}</span></PrimaryButton>
-            <GhostButton aria-pressed={saved} onClick={() => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved to My CHI', () => toggleSaved(k)); }}>
-              <span key={String(saved)} className="v7-pop">{saved ? 'Saved' : 'Save'}</span>
+            <GhostButton aria-pressed={saved} className={saved ? 'border-v7-ink' : undefined} onClick={() => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved to My CHI', () => toggleSaved(k)); }}>
+              <span key={String(saved)} className="v7-pop">{saved ? 'Saved ✓' : 'Save'}</span>
             </GhostButton>
           </div>}
 
@@ -187,12 +187,12 @@ export function TalkView({ k }: { k: string }) {
         {node?.evidence && <p className="t-body">“{node.evidence.sentence}”</p>}
         {abs === undefined ? <p className="t-body text-v7-muted">Loading…</p>
           : abs ? <details className="group">
-              <summary className="t-label-semibold flex min-h-[44px] cursor-pointer list-none items-center text-v7-accent">
+              <summary className="t-label-semibold relative flex min-h-[25px] cursor-pointer list-none items-center text-v7-accent before:absolute before:-inset-y-[10px] before:inset-x-0 before:content-['']">
                 <span className="group-open:hidden">Read the abstract ›</span><span className="hidden group-open:inline">Hide the abstract</span></summary>
               <p className="t-body text-v7-muted">{abs}</p>
             </details>
           : !node?.evidence && <p className="t-body text-v7-muted">{abs === null ? 'The abstract needs a connection.' : 'No abstract in the programme.'}</p>}
-        {t.doi && <a href={t.doi} target="_blank" rel="noreferrer" className="t-label-semibold inline-flex min-h-[44px] items-center self-start text-v7-accent">Read the paper (ACM DL) ›</a>}
+        {t.doi && <a href={t.doi} target="_blank" rel="noreferrer" className="t-label-semibold relative mt-[6px] inline-flex min-h-[25px] items-center self-start text-v7-accent before:absolute before:-inset-y-[10px] before:inset-x-0 before:content-['']">Read the paper (ACM DL) ›</a>}
       </Card>
 
       <Card>
@@ -216,7 +216,7 @@ export function TalkView({ k }: { k: string }) {
       <div className="rise">
         <GhostButton data-v7-wrap onClick={() => { update(s => setQuery(s, questionOf(t.title) ?? t.title)); push('when'); }}>Make mixes from this talk</GhostButton>
       </div>
-      <Fine className="rise">Programme data © ACM CHI 2026, licensed under CC BY-NC-SA 4.0.</Fine>
+      <Credit />
       <ConsentSheet open={asking} onClose={() => setAsking(false)} onStart={() => { setAsking(false); push(`${talkPath(k)}/translate`); }} />
     </Page>
   );
@@ -294,7 +294,7 @@ export function FindEach({ k }: { k: string }) {
   if (!id) return <Page label="Find each other"><Back /><p className="t-body">Make a question first, so ARC knows your shape.</p></Page>;
   const tr = TRIBE[id];
   return (
-    <Page label="Find each other" className="items-center justify-center text-center" >
+    <Page label="Find each other" bare className="items-center justify-center text-center">
       <style>{`
         @keyframes v7-beacon { 0% { transform: scale(.85); opacity: .55; } 100% { transform: scale(1.45); opacity: 0; } }
         .v7 .v7-beacon { animation: v7-beacon 2.4s cubic-bezier(.22,1,.36,1) infinite; }
@@ -305,7 +305,7 @@ export function FindEach({ k }: { k: string }) {
         <span className="absolute inset-0" style={shapeStyle(id, 'var(--v7-ink)')} />
       </div>
       <p className="rise t-label-semibold">{tr.name}</p>
-      <h1 className="rise text-[24px] leading-[1.2] font-extrabold">Hold your phone up.</h1>
+      <h1 className="rise t-title-page">Hold your phone up.</h1>
       <Lead className="rise max-w-[300px] text-v7-ink">Hold it up at the front so the author and others with your question can spot you.</Lead>
       <GhostButton className="rise mt-[8px]" onClick={() => back(talkPath(k))}>Done</GhostButton>
     </Page>

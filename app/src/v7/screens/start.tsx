@@ -11,14 +11,14 @@ import { TRIBE_ICON } from '../../arc/tribeIcons';
 import { warm, useWarm, useWarmRatio } from '../../arc/live';
 import { saveArc, useArcs } from '../../arc/store';
 import { loadSchedule, loadPeople } from '../../data/load';
-import { Page, Eyebrow, Lead, Fine, Card, CountUp, Credit, DemoNote } from '../shell';
+import { Page, Eyebrow, Lead, Fine, Card, CountUp, Credit } from '../shell';
 import { PrimaryButton, SecondaryButton, PillButton, Back, Chip, Field, Option, Glyph } from '../ui';
 import { push, replace, back } from '../nav';
 import { setV7, setCurrent } from '../state';
 import { useProgramme, DAYS, shortDay } from '../programme';
 
 const BIG = 'text-[30px] leading-[1.12] font-bold tracking-[-0.01em]'; // prototype .t-big
-const MID = 'text-[25px] leading-[1.15] font-bold tracking-[-0.01em]'; // prototype .t-mid
+const MID = 't-title-page'; // one page-title size everywhere (was prototype .t-mid 25 px)
 const hasWords = (q: string) => /[\p{L}\p{N}]/u.test(q);
 const welcomed = () => setV7(() => ({ welcomed: true }));
 
@@ -54,7 +54,6 @@ export function Welcome() {
   return (
     <Page label="Welcome" className="pb-[max(var(--safe-bottom),16px)]">
       <Style />
-      <DemoNote />
       <div className="flex flex-1 flex-col items-center justify-center gap-[16px] pb-[48px] text-center">
         <Eyebrow className="rise">CHI 2027</Eyebrow>
         <div className="flex flex-col items-center gap-[12px]">
@@ -174,7 +173,7 @@ export function Ask() {
     <Page label="Ask">
       <div className="rise"><Back onClick={() => back('welcome')} /></div>
       <div className="rise flex flex-col gap-[10px] pt-[12px]">
-        <h1 className={BIG}>What do you want to explore at CHI?</h1>
+        <h1 className={MID}>What do you want to explore at CHI?</h1>
         <Lead>A word or a question. Both work.</Lead>
       </div>
       <div className="rise flex flex-col gap-[6px]">

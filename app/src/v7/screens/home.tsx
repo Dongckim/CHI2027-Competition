@@ -19,7 +19,7 @@ import { abstractHit } from '../../arc/snip.js';
 import { useExploreData } from '../../explore/useExplore';
 import { searchTalks } from '../../../../data/scripts/search.mjs';
 import { Page, Eyebrow, Fine, Shelf, Card, Empty, Sheet, toast, useQuestion, isLive, TalkItem, type Question } from '../shell';
-import { Back, Chip, Field, GhostButton, Glyph, IconButton, KIND, MixTile, PendingTile, PrimaryButton, Segments, Tag, TextLink, type Kind } from '../ui';
+import { Back, Field, GhostButton, Glyph, IconButton, KIND, MixTile, PendingTile, PrimaryButton, Segments, Tag, TextLink, type Kind } from '../ui';
 import { useV7, addToDay, removeFromDay, setCurrent, setWild, choose, unchoose, pairKey, type V7 } from '../state';
 import { useProgramme, DAYS, longDay, shortDay, dateNum, initials, type Programme, type Talk } from '../programme';
 import { SUB, WHAT, PLAIN, kindIn, type Mix } from '../mixes';
@@ -104,7 +104,7 @@ function dayInsights(day: string, list: Talk[], c: Ctx): Insight[] {
   }
   const agree = live.filter(t => c.kindOf(t.key) === 'agree'), dep = live.filter(t => c.kindOf(t.key) === 'depends');
   if (agree.length && dep.length) {
-    ins.push({ key: 'both', k: 'Both sides, one day', color: 'var(--v7-agree)', h: `${agree.length} agree${agree.length === 1 ? 's' : ''}, ${dep.length} show${dep.length === 1 ? 's' : ''} where it depends`,
+    ins.push({ key: 'both', k: 'Both sides, one day', h: `${agree.length} agree${agree.length === 1 ? 's' : ''}, ${dep.length} show${dep.length === 1 ? 's' : ''} where it depends`,
       // two posters (or demos) on show at the same time are seen one after the other, not "at 14:15, then at 14:15"
       b: agree[0].start === dep[0].start
         ? `${short(agree[0].title)} and ${short(dep[0].title)} are both on at ${agree[0].clock}${agree[0].room === dep[0].room ? ` in ${agree[0].room}` : ''}. See one, then the other, and ask the second author about the first result.`
@@ -141,11 +141,11 @@ const Tile = ({ q, p, m, className }: { q: Question; p: Programme; m: Mix; class
 const Tiles = ({ q, p }: { q: Question; p: Programme }) =>
   <div className="rise grid grid-cols-2 gap-[10px]">{q.mixes.filter(m => m.keys.length).map(m => <Tile key={m.id} q={q} p={p} m={m} />)}</div>;
 
-function TopBar({ eyebrow, title, onShare }: { eyebrow: ReactNode; title?: string; onShare?: () => void }) {
+function TopBar({ eyebrow, title, onShare }: { eyebrow?: ReactNode; title?: string; onShare?: () => void }) {
   return (
     <div className="rise flex items-center justify-between gap-[8px]">
-      <div className="flex min-w-0 flex-col gap-[2px]"><Eyebrow>{eyebrow}</Eyebrow>{title && <h1 className="text-[22px] leading-[1.2] font-extrabold">{title}</h1>}</div>
-      {onShare && <IconButton icon="share" label="Share your question" onClick={onShare} />}
+      <div className="flex min-w-0 flex-col gap-[2px]">{eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}{title && <h1 className="t-title-page">{title}</h1>}</div>
+      {onShare && <IconButton compact icon="share" label="Share your question" onClick={onShare} />}
     </div>
   );
 }
@@ -169,7 +169,7 @@ export function Home() {
     return (
       <Page label="Home" tabs="home">
         <div className="flex flex-col items-center gap-[14px] pt-[60px] text-center">
-          <h1 className="rise text-[22px] leading-[1.2] font-extrabold">Start with one question.</h1>
+          <h1 className="rise t-title-page">Start with one question.</h1>
           <p className="rise t-body text-v7-muted">ARC makes mixes of CHI talks for it.</p>
           <PrimaryButton className="rise" onClick={() => push('ask')}>Ask a question</PrimaryButton>
         </div>
@@ -181,12 +181,22 @@ export function Home() {
   const mine = (arcs ?? []).filter(a => a.source === 'mine');
   return (
     <Page label="Home" tabs="home">
-      <TopBar eyebrow="ARC" title={greet} onShare={() => setShare(true)} />
+      <TopBar title={greet} onShare={() => setShare(true)} />
       <div className="rise"><Segments label="When" value={seg} onChange={setSeg} options={[{ id: 'today', name: 'Today' }, { id: 'week', name: 'This week' }, { id: 'after', name: 'After CHI' }]} /></div>
       {/* Design extension (not in Figma): more than one question on this phone → switch between them here */}
       {mine.length > 1 && (
-        <div role="group" aria-label="Your questions" className="rise -mx-[18px] flex gap-[6px] overflow-x-auto px-[18px] py-[6px]">
-          {mine.map(a => <Chip key={a.id} selected={a.id === q.arc.id} onClick={() => setCurrent(a.id)}><span className="block max-w-[200px] truncate">{a.query}</span></Chip>)}
+        // a quiet second row under the segments: outlined, not filled, so it does not compete with Today / This week
+        <div role="group" aria-label="Your questions" className="rise -mx-[18px] -mt-[4px] flex gap-[6px] overflow-x-auto px-[18px] py-[6px]">
+          {mine.map(a => {
+            const on = a.id === q.arc.id;
+            return (
+              <button key={a.id} type="button" aria-pressed={on} onClick={() => setCurrent(a.id)}
+                className={cx('relative inline-flex h-[32px] max-w-[220px] shrink-0 items-center rounded-full border px-[12px] before:absolute before:-inset-y-[6px] before:inset-x-0 before:content-[""]',
+                  on ? 'border-v7-ink bg-v7-card text-v7-ink t-label-semibold' : 'border-v7-line bg-transparent text-v7-muted t-body-small')}>
+                <span className="block truncate">{a.query}</span>
+              </button>
+            );
+          })}
         </div>
       )}
       {seg === 'today' ? <Today key={q.arc.id} q={q} p={p} now={now} v={v} />
@@ -382,7 +392,7 @@ function TopicBlock({ q }: { q: Question }) {
       <div className="flex flex-col gap-[6px] pt-[4px]">
         <Eyebrow>Not quite it? Ask your own</Eyebrow>
         <div className="flex items-center gap-[8px]">
-          <div className="min-w-0 flex-1"><Field label="Your own question" value={own} onChange={setOwn} onEnter={askOwn} placeholder={`e.g. Does ${q.arc.query} matter for older adults?`} /></div>
+          <div className="min-w-0 flex-1"><Field label="Your own question" value={own} onChange={setOwn} onEnter={askOwn} placeholder="e.g. Does it help older adults?" /></div>
           <GhostButton onClick={askOwn} disabled={!own.trim()}>Ask</GhostButton>
         </div>
         <Fine>Or skip questions and just browse the themes below.</Fine>
@@ -475,7 +485,7 @@ function Week({ q, p, now, v, over }: { q: Question; p: Programme; now: number; 
               const sk = v.skip.includes(t.key), isC = clash.has(t.key) && !sk && !Object.values(v.choice).includes(t.key);
               return (
                 <div key={t.key} className="flex gap-[8px]">
-                  <span className="w-[44px] shrink-0 pt-[15px] text-[12px] font-bold text-v7-muted tabular-nums">{t.clock}</span>
+                  <span className="w-[44px] shrink-0 pt-[12px] text-[12px] leading-[1.2] font-bold text-v7-muted tabular-nums">{t.clock}</span>
                   <div className={cx('min-w-0 flex-1', isC && 'border-l-[3px] border-v7-ink pt-[8px] pl-[10px]')}>
                     {(sk || isC) && <span className="t-micro text-v7-ink">{sk ? 'Skipped' : 'Overlaps'}</span>}
                     <TalkItem k={t.key} kind={kindOf(t.key)} />
@@ -538,12 +548,12 @@ function Wrapped({ q, p, v, onShare }: { q: Question; p: Programme; v: V7; onSha
     <>
       <div className="rise flex flex-col gap-[6px] rounded-[18px] bg-v7-accent p-[18px] text-v7-on-accent">
         <span className="t-micro opacity-90">Your CHI</span>
-        <span className="text-[26px] leading-[1.15] font-bold">You came with one question. Here's where it went.</span>
+        <span className="t-title-page">You came with one question. Here's where it went.</span>
       </div>
       <div className="grid grid-cols-3 gap-[8px]">
         {([[heard.size, 'talks heard'], [v.asked.length, v.asked.length === 1 ? 'question asked' : 'questions asked'], [v.saved.length, 'saved to read']] as const).map(([n, l]) => (
-          <div key={l} className="rise flex flex-col items-center gap-[2px] rounded-[14px] border border-v7-line bg-v7-card p-[12px] text-center">
-            <b className="text-[28px] leading-[1.1] font-extrabold">{n}</b><span className="t-fine text-v7-muted">{l}</span>
+          <div key={l} className="rise flex flex-col items-center gap-[2px] rounded-[14px] border border-v7-line bg-v7-card px-[6px] py-[12px] text-center">
+            <b className="text-[28px] leading-[1.1] font-extrabold tabular-nums">{n}</b><span className="t-fine whitespace-nowrap text-v7-muted">{l}</span>
           </div>
         ))}
       </div>
@@ -578,7 +588,7 @@ export function AllTalks({ id }: { id: string }) {
       <Back />
       <TopBar eyebrow={tribe ? <span className="flex items-center gap-[6px]"><span aria-hidden="true">{tribe.shape}</span>{tribe.name}</span> : 'Your question'} onShare={() => setShare(true)} />
       <div className="rise flex flex-col gap-[4px]">
-        <h1 className="text-[22px] leading-[1.2] font-extrabold">{q.arc.query}</h1>
+        <h1 className="t-title-page [text-wrap:pretty]">{q.arc.query}</h1>
         <Fine>{[plural(q.keys.length, 'talk'), daysOf(p, q.keys).join(', '), kinds.join(', ')].filter(Boolean).join(' · ')}</Fine>
       </div>
       <div className="rise flex flex-wrap gap-[8px]">
@@ -648,7 +658,7 @@ export function MixView({ id, mix }: { id: string; mix: string }) {
   const ti = themeIndex(q.mixes, m);
   return (
     <Page label={`${KIND[m.kind].name}: ${m.title}`}>
-      <div className="flex items-center justify-between"><Back /><IconButton icon="share" label="Share this question" onClick={() => setShare(true)} /></div>
+      <div className="flex items-center justify-between"><Back /><IconButton compact icon="share" label="Share this question" onClick={() => setShare(true)} /></div>
       <div className="relative flex h-[199px] flex-col justify-end gap-[4px] rounded-[18px] p-[18px] text-white" style={{ background: coverOf(m, ti), viewTransitionName: 'mix-cover' }}>
         <span className="absolute top-[16px] left-[16px] inline-flex size-[44px] items-center justify-center rounded-[12px] bg-[var(--v7-white-18)]"><Glyph kind={m.kind} tone="white" size={30} /></span>
         <span className="t-micro opacity-90">{KIND[m.kind].name} · {plural(m.keys.length, 'talk')}</span>

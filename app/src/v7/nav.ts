@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 
-type Dir = 'push' | 'pop' | 'fade';
+type Dir = 'push' | 'pop' | 'fade' | 'tab';
 const read = () => location.hash.replace(/^#\/?v7\/?/, '');
 let route = read();
 let depth = (history.state as { v7?: number } | null)?.v7 ?? 0;
@@ -37,7 +37,7 @@ addEventListener('hashchange', () => {
   if (!location.hash.startsWith('#/v7')) return;
   const st = (history.state as { v7?: number } | null)?.v7;
   const d = st ?? 0; // a plain link (tab bar, share link) carries no depth: a fresh stack
-  const dir: Dir = pendingDir ?? (st === undefined ? 'fade' : d < depth ? 'pop' : 'push');
+  const dir: Dir = pendingDir ?? (st === undefined ? 'tab' : d < depth ? 'pop' : 'push');
   pendingDir = null;
   depth = d;
   apply(read(), dir);
@@ -65,4 +65,4 @@ export function back(fallback = 'home') {
   if (depth > 0) history.back(); else replace(fallback, 'pop');
 }
 /** A tab: a fresh stack. */
-export const tab = (path: string) => replace(path, 'fade');
+export const tab = (path: string) => replace(path, 'tab');

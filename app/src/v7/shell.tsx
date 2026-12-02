@@ -18,17 +18,19 @@ import { push, useV7Route } from './nav';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
-// ── Demo time: outside CHI the clock is the second day 10:00 at the venue (arc/demoClock.ts); every screen that depends on
-// the time says so, as the earlier screens did (CLAUDE.md 데모 시계) ──
-export function DemoNote() {
+// ── App bar: the same first line on every screen — ARC on the left and, outside CHI 2027, the demo note on the right
+// (CLAUDE.md 데모 시계; 사용자 결정 「01 "CHI 2027" 유지. 데모 배너 "Running on the CHI 2026 programme" 보이는지 확인」,
+// 사용자 「맨 위에 arc 그 부분도 매 페이지마다 동일하게 있어야」). One quiet line instead of a boxed banner. ──
+export function AppBar({ className }: { className?: string }) {
   const now = useNow();
-  // 01 says CHI 2027 (사용자 결정 「01 "CHI 2027" 유지. 데모 배너 "Running on the CHI 2026 programme" 보이는지 확인」)
-  if (EDITION === 'chi2027') return null;
   const year = EDITION.replace(/\D/g, '');
-  const day = new Intl.DateTimeFormat('en-GB', { timeZone: DEMO_TZ, weekday: 'short', day: 'numeric', month: 'short' }).format(now);
-  return <p role="note" className="t-fine -mx-[4px] rounded-[10px] border border-v7-line bg-v7-card px-[10px] py-[6px] text-center text-v7-muted">
-    Running on the CHI {year} programme{isAutoDemo() ? ` · ${day}, ${venueClock(now, DEMO_TZ)}` : ''}
-  </p>;
+  const when = isAutoDemo() ? ` · ${new Intl.DateTimeFormat('en-GB', { timeZone: DEMO_TZ, weekday: 'short' }).format(now)} ${venueClock(now, DEMO_TZ)}` : '';
+  return (
+    <div className={cx('flex min-h-[20px] items-center justify-between gap-[12px]', className)}>
+      <span className="t-eyebrow text-v7-muted">ARC</span>
+      {EDITION !== 'chi2027' && <p role="note" className="t-fine text-right text-v7-muted">Running on the CHI {year} programme{when}</p>}
+    </div>
+  );
 }
 
 /** The licence line the programme data needs (CLAUDE.md 출처 표기): under each tab, on 01 and on a talk. */
@@ -40,16 +42,16 @@ export const Credit = () => <p className="t-fine mt-auto pt-[16px] text-v7-muted
 const IN_APP = /^(q|mix|r)\/|^talk\/[^/]+(\/ask)?$/;
 let lastTab: TabId = 'home';
 /** A screen. Children marked `rise` come in one after another (prototype .rise, 45 ms apart; still with reduced motion). */
-export function Page({ children, className, label, tabs, bg }: { children: ReactNode; className?: string; label: string; tabs?: TabId; bg?: string }) {
+export function Page({ children, className, label, tabs, bg, bare }: { children: ReactNode; className?: string; label: string; tabs?: TabId; bg?: string; bare?: boolean }) {
   const ref = useRef<HTMLElement>(null);
-  useEffect(() => { ref.current?.querySelectorAll<HTMLElement>('.rise').forEach((el, i) => el.style.setProperty('--i', String(Math.min(i, 14)))); });
+  useEffect(() => { ref.current?.querySelectorAll<HTMLElement>('.rise').forEach((el, i) => el.style.setProperty('--i', String(Math.min(i, 8)))); });
   const route = useV7Route(), head = route.split('/')[0];
   if (tabs) lastTab = tabs;
   const inApp = tabs ?? (IN_APP.test(route) || head === 'present' ? lastTab : null);
-  // one <main>, with its ref (the staggered entry reads it): the demo note on top and the credit under a tab, when in the app
+  // one <main>, with its ref (the staggered entry reads it): the app bar on top (not on a full-screen moment), the credit under a tab
   const main = (
     <main ref={ref} aria-label={label} className={cx('v7-page flex flex-1 flex-col gap-[12px] px-[18px] pt-[max(var(--safe-top),14px)] pb-[28px]', className)} style={bg ? { background: bg } : undefined}>
-      {inApp && <DemoNote />}
+      {!bare && <AppBar className={tabs ? '-mb-[10px]' : undefined} />}
       {children}
       {tabs && <Credit />}
     </main>
@@ -87,7 +89,8 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!open) return null;
   return createPortal(
-    <div className="v7 fixed inset-0 z-50">
+    // .v7 paints the app colour (v7.css); the sheet's wrapper must not, or the page behind the scrim disappears
+    <div className="v7 fixed inset-0 z-50" style={{ background: 'transparent' }}>
       <button type="button" aria-label="Close" className="v7-scrim absolute inset-0 bg-[rgba(10,12,18,.42)]" onClick={onClose} />
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label}
         className="v7-sheet absolute inset-x-0 bottom-0 mx-auto flex max-h-[88dvh] max-w-[480px] flex-col gap-[10px] overflow-auto rounded-t-[22px] bg-v7-card px-[18px] pt-[16px] pb-[max(var(--safe-bottom),24px)] outline-none">
@@ -113,25 +116,28 @@ export function FullOverlay({ open, onClose, label, children }: { open: boolean;
 }
 
 // ── Toast ──
-type ToastItem = { id: number; text: string; undo?: () => void };
+type ToastItem = { id: number; text: string; undo?: () => void; at: number };
 let toastNow: ToastItem | null = null, toastId = 0, toastTimer = 0;
 const toastListeners = new Set<() => void>();
 const emitToast = () => toastListeners.forEach(l => l());
 /** A short note at the bottom for 4.2 s; with `undo`, an Undo button that reverses the change. */
 export function toast(text: string, undo?: () => void) {
-  toastNow = { id: ++toastId, text, undo };
+  toastNow = { id: ++toastId, text, undo, at: Date.now() };
   emitToast();
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => { toastNow = null; emitToast(); }, 4200);
 }
 export function Toaster() {
   const t = useSyncExternalStore(cb => { toastListeners.add(cb); return () => toastListeners.delete(cb); }, () => toastNow);
+  // a note about the screen just left goes with it; one raised with the move itself (Posted → back to the talk) stays
+  const route = useV7Route();
+  useEffect(() => { if (toastNow && Date.now() - toastNow.at > 800) { toastNow = null; emitToast(); } }, [route]);
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 z-40 mx-auto max-w-[480px] px-[12px]" style={{ bottom: 'calc(var(--v7-chrome, 0px) + 10px + var(--safe-bottom))' }}>
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 z-40 mx-auto max-w-[480px] px-[8px]" style={{ bottom: 'calc(var(--v7-chrome, 0px) + 10px + var(--safe-bottom))' }}>
       {t && (
         <div key={t.id} role="status" className="v7-toast pointer-events-auto t-body-small flex items-center gap-[10px] rounded-[12px] bg-v7-ink px-[14px] text-v7-app shadow-[0_12px_34px_rgba(20,25,40,.14)]">
           <span className="min-w-0 flex-1 py-[11px]">{t.text}</span>
-          {t.undo && <button type="button" className="t-label-small min-h-[44px] min-w-[44px] shrink-0 underline" onClick={() => { t.undo!(); toastNow = null; emitToast(); }}>Undo</button>}
+          {t.undo && <button type="button" className="t-label-small min-h-[44px] min-w-[44px] shrink-0 text-[#aebcff]" onClick={() => { t.undo!(); toastNow = null; emitToast(); }}>Undo</button>}
         </div>
       )}
     </div>
