@@ -36,8 +36,9 @@ const assets = () => (ready ??= (async () => {
 })().catch(e => { ready = null; throw e; }));
 
 const h = (type, style, children) => ({ type, props: { style, children } });
-const questionSize = q => (q.length <= 14 ? [96, 104] : q.length <= 40 ? [68, 76] : q.length <= 70 ? [58, 66] : [48, 56]);
-const QUESTION_MAX = 110;
+// a chat shows the card about 240px wide (KakaoTalk PC, 12/02): one fifth, so nothing under ~30px and few things
+const questionSize = q => (q.length <= 24 ? [104, 112] : q.length <= 48 ? [84, 94] : q.length <= 80 ? [70, 80] : [60, 70]);
+const QUESTION_MAX = 100;
 // Inter latin covers these; anything else (Hangul, CJK, Arabic…) would draw as empty boxes, so the picture says
 // "An Arc for CHI" and the page's text tags (og:title) carry the question in any script.
 const DRAWABLE = /^[\u0000-ɏḀ-ỿ -⁯₠-₿←-⇿]*$/;
@@ -64,37 +65,37 @@ export async function ogPng(payload) {
   // Redesign 12/02 (사용자 「OG-Image도 빅테크 스타일로」; 해석(확인 전), 디자이너 확인 전): a white card as product share
   // cards look (Linear, Vercel, Apple): brand and neighbourhood on top, the question large in the middle, the answer as the
   // app's own three-colour bar with its counts, the talks and the site at the bottom. A topic has no yes/no: no bar.
-  const count = (k, n, word) => h('div', { display: 'flex', alignItems: 'center', gap: 10 }, [{ type: 'img', props: { src: a.glyphs[k], width: 26, height: 26 } }, h('span', { color: INK }, `${n} ${word}`)]);
-  const bar = h('div', { display: 'flex', width: '100%', height: 14, gap: 4, borderRadius: 7, overflow: 'hidden', backgroundColor: LINE },
-    total ? ['S', 'T', 'R'].filter(k => c[k]).map(k => h('div', { display: 'flex', flexGrow: c[k], flexBasis: 0, height: 14, backgroundColor: COLOR[k] }, '')) : []);
+  const count = (k, n, word) => h('div', { display: 'flex', alignItems: 'center', gap: 12 }, [{ type: 'img', props: { src: a.glyphs[k], width: 40, height: 40 } }, h('span', { color: INK }, `${n} ${word}`)]);
+  const bar = h('div', { display: 'flex', width: '100%', height: 26, gap: 6, borderRadius: 13, overflow: 'hidden', backgroundColor: LINE },
+    total ? ['S', 'T', 'R'].filter(k => c[k]).map(k => h('div', { display: 'flex', flexGrow: c[k], flexBasis: 0, height: 26, backgroundColor: COLOR[k] }, '')) : []);
   const shape = t && a.shapes[d.link.t];
   const tree = h('div', { display: 'flex', flexDirection: 'column', width: 1200, height: 630, backgroundColor: '#ffffff', color: INK, fontFamily: 'Inter' }, [
-    h('div', { display: 'flex', width: 1200, height: 10, backgroundColor: ACCENT }, ''),
-    h('div', { display: 'flex', flexDirection: 'column', flexGrow: 1, padding: '48px 72px 40px' }, [
+    h('div', { display: 'flex', width: 1200, height: 16, backgroundColor: ACCENT }, ''),
+    h('div', { display: 'flex', flexDirection: 'column', flexGrow: 1, padding: '40px 60px 36px' }, [
       // top: brand · neighbourhood, edition on the right
       h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between' }, [
-        h('div', { display: 'flex', alignItems: 'center', gap: 18 }, [
-          h('div', { display: 'flex', fontSize: 30, fontWeight: 600, letterSpacing: 1.5, color: INK }, 'ARC'),
-          t ? h('div', { display: 'flex', alignItems: 'center', gap: 10, padding: '8px 18px 8px 12px', borderRadius: 999, border: `2px solid ${LINE}`, fontSize: 22, fontWeight: 500, color: INK },
-            [shape ? { type: 'img', props: { src: shape, width: 24, height: 24 } } : h('div', { display: 'flex' }, ''), t.name]) : h('div', { display: 'flex' }, ''),
+        h('div', { display: 'flex', alignItems: 'center', gap: 20 }, [
+          h('div', { display: 'flex', fontSize: 44, fontWeight: 600, letterSpacing: 2, color: ACCENT }, 'ARC'),
+          t ? h('div', { display: 'flex', alignItems: 'center', gap: 12, padding: '8px 22px 8px 14px', borderRadius: 999, border: `3px solid ${LINE}`, fontSize: 32, fontWeight: 500, color: INK },
+            [shape ? { type: 'img', props: { src: shape, width: 34, height: 34 } } : h('div', { display: 'flex' }, ''), t.name]) : h('div', { display: 'flex' }, ''),
         ]),
-        h('div', { display: 'flex', fontSize: 22, fontWeight: 500, color: MUTED }, a.data ? `CHI ${a.data.year}` : 'CHI'),
+        h('div', { display: 'flex', fontSize: 32, fontWeight: 600, color: MUTED }, a.data ? `CHI ${a.data.year}` : 'CHI'),
       ]),
       // the question
-      h('div', { display: 'flex', flexDirection: 'column', flexGrow: 1, justifyContent: 'center', gap: 14 }, [
-        d.ok ? h('div', { display: 'flex', fontSize: 20, fontWeight: 600, letterSpacing: 2, color: MUTED }, topic ? 'TOPIC' : 'QUESTION') : h('div', { display: 'flex' }, ''),
-        h('div', { display: 'block', lineClamp: 3, fontSize: size, lineHeight: `${lh}px`, fontWeight: 600, letterSpacing: -size * 0.025, color: INK }, q),
+      h('div', { display: 'flex', flexDirection: 'column', flexGrow: 1, justifyContent: 'center' }, [
+        h('div', { display: 'block', lineClamp: 3, fontSize: size, lineHeight: `${lh}px`, fontWeight: 600, letterSpacing: -size * 0.03, color: INK }, q),
       ]),
       // the answer: bar + counts (a question), or the talk count (a topic)
-      d.ok && !topic ? h('div', { display: 'flex', flexDirection: 'column', gap: 18 }, [bar,
-        h('div', { display: 'flex', gap: 36, fontSize: 26, fontWeight: 500 }, [count('S', c.S, 'agree'), count('T', c.T, 'it depends'), count('R', c.R, c.R === 1 ? 'new angle' : 'new angles')])])
-        : d.ok ? h('div', { display: 'flex', fontSize: 26, fontWeight: 500, color: INK }, `${d.link.n.length} CHI talks on this topic`) : h('div', { display: 'flex' }, ''),
+      d.ok && !topic ? h('div', { display: 'flex', flexDirection: 'column', gap: 20 }, [bar,
+        h('div', { display: 'flex', gap: 40, fontSize: 38, fontWeight: 600 }, [count('S', c.S, 'agree'), count('T', c.T, 'it depends'), count('R', c.R, c.R === 1 ? 'new angle' : 'new angles')])])
+        : d.ok ? h('div', { display: 'flex', fontSize: 38, fontWeight: 600, color: INK }, `${d.link.n.length} CHI talks on this topic`) : h('div', { display: 'flex' }, ''),
       // bottom: talks line and the site
-      h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 28, paddingTop: 22, borderTop: `2px solid ${LINE}` }, [
-        h('div', { display: 'flex', fontSize: 21, fontWeight: 500, color: MUTED }, d.ok ? (topic ? talksLine(d.link.n, a.data).replace(/^\d+ talks · /, '') : talksLine(d.link.n, a.data)) : 'CHI talks that agree, depend or reframe a question'),
-        h('div', { display: 'flex', fontSize: 22, fontWeight: 600, color: ACCENT }, 'arc2027.com'),
+      h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 24, paddingTop: 18, borderTop: `3px solid ${LINE}` }, [
+        // the edition is already on top; the talks count is said above for a topic
+        h('div', { display: 'flex', fontSize: 30, fontWeight: 500, color: MUTED }, d.ok ? talksLine(d.link.n, a.data).replace(/ · CHI \d+$/, '').replace(topic ? /^\d+ talks? · / : /^$/, '') : 'CHI talks for your question'),
+        h('div', { display: 'flex', fontSize: 32, fontWeight: 600, color: ACCENT }, 'arc2027.com'),
       ]),
-      h('div', { display: 'flex', marginTop: 10, fontSize: 15, fontWeight: 400, color: MUTED }, 'Unofficial · programme data © ACM CHI, CC BY-NC-SA 4.0'),
+      h('div', { display: 'flex', marginTop: 8, fontSize: 18, fontWeight: 400, color: MUTED }, 'Unofficial · programme data © ACM CHI, CC BY-NC-SA 4.0'),
     ]),
   ]);
   const svg = await satori(tree, { width: 1200, height: 630, fonts: a.fonts });

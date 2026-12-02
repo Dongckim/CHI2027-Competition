@@ -2,7 +2,7 @@
 // messengers read (Figma v7 19: title = the question, description "CHI talks that agree, depend or reframe this question · 2 agree ·
 // Tue 14" from the link's real counts and its first talk's day, site "arc2027.com"), which sends people straight on to the app's
 // #/r/<payload> (18). Stateless and silent: nothing is stored or logged; the payload is checked, never trusted.
-// The preview picture is og:image = /api/og?d=<payload>&v=3 (functions/og.mjs; v = the card design: it is cached a year, so a new design gets a new address).
+// The preview picture is og:image = /api/og?d=<payload>&v=4 (functions/og.mjs; v = the card design: it is cached a year, so a new design gets a new address).
 import { readFileSync } from 'node:fs';
 import { decodeLink, angleCounts, dayRange } from '../app/src/arc/link.js';
 import { isTopic } from '../app/src/arc/topic.js';
@@ -38,7 +38,7 @@ export function sharePage(payload, origin, talks = TALKS) {
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
 <meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(`${origin}/s/${d.ok ? payload : ''}`)}">
-${d.ok ? `<meta property="og:image" content="${esc(`${origin}/api/og?d=${payload}&v=3`)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(`${title}: ${desc}`)}">
+${d.ok ? `<meta property="og:image" content="${esc(`${origin}/api/og?d=${payload}&v=4`)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(`${title}: ${desc}`)}">
 <meta name="twitter:card" content="summary_large_image">` : '<meta name="twitter:card" content="summary">'}
 <meta name="robots" content="noindex">
 <meta http-equiv="refresh" content="0;url=${esc(to)}">
