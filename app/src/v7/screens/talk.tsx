@@ -411,7 +411,7 @@ export function Translate({ k }: { k: string }) {
   return (
     <div className="v7-page flex min-h-dvh flex-col bg-v7-card" role="main" aria-label="Live translation">
       {/* the top half faces the other person */}
-      <section aria-label={`Their side, ${native(theirs)}`} className="flex flex-1 rotate-180 flex-col justify-end gap-[8px] bg-v7-app px-[22px] pt-[20px] pb-[max(env(safe-area-inset-top,0px),20px)]">
+      <section aria-label={`Their side, ${native(theirs)}`} className="flex flex-1 rotate-180 flex-col justify-end gap-[8px] bg-v7-app px-[22px] pt-[20px] pb-[max(var(--safe-top),20px)]">
         <span className="t-eyebrow text-v7-muted">{native(theirs)}</span>
         {bubble(view.them, theirs, native(theirs))}
       </section>
@@ -419,7 +419,7 @@ export function Translate({ k }: { k: string }) {
         <GhostButton disabled={state === 'starting'} aria-pressed={state === 'on'} onClick={toggle}>{talkLabel}</GhostButton>
         <GhostButton onClick={close}>Close</GhostButton>
       </div>
-      <section aria-label="Your side" className="flex flex-1 flex-col gap-[8px] px-[22px] pt-[20px] pb-[max(env(safe-area-inset-bottom,0px),20px)]">
+      <section aria-label="Your side" className="flex flex-1 flex-col gap-[8px] px-[22px] pt-[20px] pb-[max(var(--safe-bottom),20px)]">
         <span className="t-eyebrow text-v7-muted">{native(mine)}{state === 'on' ? ' · listening' : ''}</span>
         {bubble(view.me, mine, 'Tap to talk. Your words appear in their language.')}
         <div className="mt-auto flex flex-wrap items-center gap-[4px] pt-[12px]">

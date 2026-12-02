@@ -201,14 +201,18 @@ export function Home() {
 function useReveal(q: Question, n: number, wildLoaded: boolean) {
   const [on] = useState(() => { try { return sessionStorage.getItem('v7.reveal') === q.arc.id; } catch { return false; } });
   const [i, setI] = useState(on && !reduced() ? 0 : Infinity);
-  const done = i >= n && wildLoaded;
+  // the wildcards come from a second engine call; a slow or silent engine must not leave "Making mix 4 of 4…" forever:
+  // after 6 s the reveal ends with what is there (the wildcard tile joins when it arrives)
+  const [late, setLate] = useState(false);
+  useEffect(() => { if (!on) return; const t = setTimeout(() => setLate(true), 6000); return () => clearTimeout(t); }, [on]);
+  const done = (i >= n && wildLoaded) || (late && i >= n - (wildLoaded ? 0 : 1));
   useEffect(() => {
     if (!on) return;
     if (done) { try { sessionStorage.removeItem('v7.reveal'); } catch { /* no storage */ } return; }
     const t = setTimeout(() => setI(x => (x < n ? x + 1 : x)), 600);
     return () => clearTimeout(t);
   }, [on, i, n, done]);
-  return { revealed: on ? Math.min(i, n) : undefined, done: !on || done };
+  return { revealed: on && !done ? Math.min(i, n) : undefined, done: !on || done }; // done: every real tile, no grey one left
 }
 
 function Today({ q, p, now, v }: { q: Question; p: Programme; now: number; v: V7 }) {

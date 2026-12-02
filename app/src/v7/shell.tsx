@@ -39,15 +39,17 @@ let lastTab: TabId = 'home';
 export function Page({ children, className, label, tabs, bg }: { children: ReactNode; className?: string; label: string; tabs?: TabId; bg?: string }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => { ref.current?.querySelectorAll<HTMLElement>('.rise').forEach((el, i) => el.style.setProperty('--i', String(Math.min(i, 14)))); });
-  let main = (
-    <main ref={ref} aria-label={label} className={cx('v7-page flex flex-1 flex-col gap-[12px] px-[18px] pt-[max(env(safe-area-inset-top,0px),14px)] pb-[28px]', className)} style={bg ? { background: bg } : undefined}>
-      {children}
-    </main>
-  );
   const route = useV7Route(), head = route.split('/')[0];
   if (tabs) lastTab = tabs;
   const inApp = tabs ?? (IN_APP.test(route) || head === 'present' ? lastTab : null);
-  if (inApp) main = <main {...main.props}><DemoNote />{main.props.children}{tabs && <Credit />}</main>;
+  // one <main>, with its ref (the staggered entry reads it): the demo note on top and the credit under a tab, when in the app
+  const main = (
+    <main ref={ref} aria-label={label} className={cx('v7-page flex flex-1 flex-col gap-[12px] px-[18px] pt-[max(var(--safe-top),14px)] pb-[28px]', className)} style={bg ? { background: bg } : undefined}>
+      {inApp && <DemoNote />}
+      {children}
+      {tabs && <Credit />}
+    </main>
+  );
   if (!inApp) return <div className="flex min-h-dvh flex-col">{main}</div>;
   return <div className="flex min-h-dvh flex-col">{main}<TabChrome active={inApp} /></div>;
 }
@@ -84,7 +86,7 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
     <div className="v7 fixed inset-0 z-50">
       <button type="button" aria-label="Close" className="v7-scrim absolute inset-0 bg-[rgba(10,12,18,.42)]" onClick={onClose} />
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label}
-        className="v7-sheet absolute inset-x-0 bottom-0 mx-auto flex max-h-[88dvh] max-w-[480px] flex-col gap-[10px] overflow-auto rounded-t-[22px] bg-v7-card px-[18px] pt-[16px] pb-[max(env(safe-area-inset-bottom,0px),24px)] outline-none">
+        className="v7-sheet absolute inset-x-0 bottom-0 mx-auto flex max-h-[88dvh] max-w-[480px] flex-col gap-[10px] overflow-auto rounded-t-[22px] bg-v7-card px-[18px] pt-[16px] pb-[max(var(--safe-bottom),24px)] outline-none">
         <span aria-hidden="true" className="mx-auto mb-[2px] h-[4px] w-[40px] shrink-0 rounded-full bg-v7-line" />
         {children}
       </div>
@@ -121,7 +123,7 @@ export function toast(text: string, undo?: () => void) {
 export function Toaster() {
   const t = useSyncExternalStore(cb => { toastListeners.add(cb); return () => toastListeners.delete(cb); }, () => toastNow);
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 z-40 mx-auto max-w-[480px] px-[12px]" style={{ bottom: 'calc(var(--v7-chrome, 0px) + 10px + env(safe-area-inset-bottom, 0px))' }}>
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 z-40 mx-auto max-w-[480px] px-[12px]" style={{ bottom: 'calc(var(--v7-chrome, 0px) + 10px + var(--safe-bottom))' }}>
       {t && (
         <div key={t.id} role="status" className="v7-toast pointer-events-auto t-body-small flex items-center gap-[10px] rounded-[12px] bg-v7-ink px-[14px] text-v7-app shadow-[0_12px_34px_rgba(20,25,40,.14)]">
           <span className="min-w-0 flex-1 py-[11px]">{t.text}</span>

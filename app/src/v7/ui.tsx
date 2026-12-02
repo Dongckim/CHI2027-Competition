@@ -236,7 +236,7 @@ const TABS: { id: TabId; name: string; svg: string; href: string }[] = [
 
 export function TabBar({ active }: { active: TabId }) {
   return (
-    <nav aria-label="Main" className="border-t border-v7-line bg-v7-card pb-[env(safe-area-inset-bottom,0px)]">
+    <nav aria-label="Main" className="border-t border-v7-line bg-v7-card pb-[var(--safe-bottom)]">
       <ul className="flex">
         {TABS.map(t => (
           <li key={t.id} className="flex-1">

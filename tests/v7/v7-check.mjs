@@ -120,6 +120,15 @@ try {
   // 15 mix: ⋯ swap and Undo
   await press('All talks'); check('14 all talks', await has('Mixes'));
   await layout('14');
+  // Back returns to where the list was (prototype saveY): scroll 14, open a talk lower down, come back
+  await ev(`window.scrollTo(0, 700)`); await settle();
+  const y0 = await ev('Math.round(window.scrollY)');
+  await ev(`[...document.querySelectorAll('main .t-title-row')].find(e => e.getBoundingClientRect().top > 200)?.closest('button')?.click()`);
+  await waitFor(`location.hash.includes('/talk/')`);
+  await settle(); await ev('history.back()');
+  await waitFor(`location.hash.includes('/q/')`);
+  const y1 = await waitFor(`Math.abs(window.scrollY - ${y0}) <= 4`, 3000);
+  check('14 → 16 → Back keeps the list where it was', y0 > 300 && y1 != null, { y0, y1: await ev('Math.round(window.scrollY)') });
   await ev('history.back()'); await has('Made for your question');
   const opened = await ev(`(() => { const t = [...document.querySelectorAll('button')].find(b => /AGREES|Agrees/.test(b.innerText) && b.getBoundingClientRect().height > 150); if (!t) return false; t.click(); return true; })()`);
   check('15 mix opens from its tile', opened && await has('Not useful?'));

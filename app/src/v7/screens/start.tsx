@@ -52,7 +52,7 @@ export function Welcome() {
   useEffect(() => { warm().catch(() => {}); }, []); // the on-device engine downloads while the person reads (old 01)
   const go = (path: string) => { welcomed(); push(path); };
   return (
-    <Page label="Welcome" className="pb-[max(env(safe-area-inset-bottom,0px),16px)]">
+    <Page label="Welcome" className="pb-[max(var(--safe-bottom),16px)]">
       <Style />
       <div className="flex flex-1 flex-col items-center justify-center gap-[16px] pb-[48px] text-center">
         <Eyebrow className="rise">CHI 2027</Eyebrow>
@@ -476,7 +476,7 @@ export function Hood({ id }: { id: string }) {
   const deep = tribe ? `oklch(from ${tribe.color} calc(l - 0.16) c h)` : 'transparent';
   const vars = tribe ? { '--tribe': deep, '--tribe-soft': `color-mix(in srgb, ${deep} 40%, transparent)`, '--tribe-disc': `color-mix(in srgb, ${deep} 14%, transparent)` } as React.CSSProperties : undefined;
   return (
-    <Page label="Your neighbourhood" className="pb-[max(env(safe-area-inset-bottom,0px),16px)]">
+    <Page label="Your neighbourhood" className="pb-[max(var(--safe-bottom),16px)]">
       <Style />
       <Eyebrow className="rise self-center pt-[22px]">Your neighbourhood</Eyebrow>
       {tribe && arc && <>
