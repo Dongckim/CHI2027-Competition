@@ -28,28 +28,47 @@ const talkPath = (k: string) => `talk/${enc(k)}`;
 const rawOf = (p: Programme, k: string) => p.schedule.index.papers.get(k) as { authors?: string[] } | undefined;
 
 // ── Q&A (functions/qa.mjs): list sorted by “me too”, one vote per phone (the server has no un-vote), report, delete own ──
+// The last list per talk stays in memory, so 31 → back to 16 (and any revisit) draws the list at once and refreshes it
+// quietly; it used to go "Loading questions…" → list and push the page down (사용자 「질문 등록할때도 한번 튕기는」 12/02).
+const qaCache = new Map<string, Question[]>();
+// Delete is undoable (as Gmail or Photos): the row goes at once, the server delete waits until the Undo has gone.
+// shortcut: a tab closed inside those 4.5 s sends the delete on pagehide, best effort; a killed browser keeps the question
+const pendingDel = new Map<string, () => void>();
+addEventListener('pagehide', () => pendingDel.forEach(f => f()));
 function useQA(key: string) {
   const token = useQaToken(), voted = votedOf(useDevice()) as Set<string>, online = useOnline();
-  const [list, setList] = useState<Question[] | null>(null);
+  const [list, setListState] = useState<Question[] | null>(() => qaCache.get(key) ?? null);
   const [error, setError] = useState(false);
+  const [reporting, setReporting] = useState<Question | null>(null);
+  const setList = useCallback((l: Question[]) => { qaCache.set(key, l); setListState(l); }, [key]);
   const reload = useCallback(() => {
     if (!token || !key) return;
-    listQuestions(token, key).then(q => { if (!Array.isArray(q)) throw new Error('bad list'); setList(q); setError(false); }, () => setError(true));
-  }, [token, key]);
+    listQuestions(token, key).then(q => { if (!Array.isArray(q)) throw new Error('bad list'); setList(q.filter(x => !pendingDel.has(x.id))); setError(false); }, () => setError(true));
+  }, [token, key, setList]);
   useEffect(() => { if (online) reload(); }, [reload, online]);
   const sorted = useMemo(() => list && [...list].sort((a, b) => b.votes - a.votes || a.createdAt - b.createdAt), [list]);
   const isVoted = (q: Question) => q.voted || voted.has(q.id);
   const fail = (e: unknown) => { toast((e as Error).message || "Couldn't reach the questions."); return false; };
+  const now = () => qaCache.get(key) ?? [];
   return {
-    list: sorted, error, online, reload, isVoted, ready: !!token,
+    list: sorted, error, online, reload, isVoted, ready: !!token, reporting, setReporting,
     meToo: async (q: Question) => {
       if (isVoted(q)) return true;
-      try { await vote(token, q.id); update(s => addVoted(s, q.id)); reload(); return true; } catch (e) { return fail(e); }
+      setList(now().map(x => (x.id === q.id ? { ...x, votes: x.votes + 1, voted: true } : x))); // counts up under the finger
+      try { await vote(token, q.id); update(s => addVoted(s, q.id)); reload(); return true; } catch (e) { reload(); return fail(e); }
     },
-    post: async (text: string) => { try { const q = await ask(token, key, text); setV7(v => ({ asked: [...v.asked, q.id] })); reload(); return true; } catch (e) { return fail(e); } },
-    // one tap is easy to make by mistake: both ask first (as the old Q&A)
-    report: (q: Question) => { if (confirm('Report this question? Three reports hide it.')) flag(token, q.id).then(() => { toast('Reported. Three reports hide a question.'); reload(); }, fail); },
-    del: (q: Question) => { if (confirm('Delete your question?')) remove(token, q.id).then(() => { toast('Your question was deleted.'); reload(); }, fail); },
+    // the new question is in the list before the page goes back to the talk
+    post: async (text: string) => { try { const q = await ask(token, key, text); setV7(v => ({ asked: [...v.asked, q.id] })); if (q?.id) setList([...now().filter(x => x.id !== q.id), { ...q, mine: true }]); reload(); return true; } catch (e) { return fail(e); } },
+    report: (q: Question) => { setReporting(null); flag(token, q.id).then(() => { toast('Reported. Three reports hide a question.'); reload(); }, fail); },
+    del: (q: Question) => {
+      const before = now();
+      setList(before.filter(x => x.id !== q.id));
+      let done = false;
+      const send = () => { if (done) return; done = true; pendingDel.delete(q.id); remove(token, q.id).then(() => reload(), e => { setList(before); fail(e); }); };
+      const t = setTimeout(send, 4500);
+      pendingDel.set(q.id, send);
+      toast('Question deleted', () => { done = true; clearTimeout(t); pendingDel.delete(q.id); setList([...now(), q]); });
+    },
   };
 }
 type QA = ReturnType<typeof useQA>;
@@ -64,7 +83,7 @@ function QuestionRow({ q, qa }: { q: Question; qa: QA }) {
         {q.hidden && <p className="t-fine text-v7-muted">Hidden after reports. Only you can see it.</p>}
         {q.mine
           ? <button type="button" disabled={!qa.online} onClick={() => qa.del(q)} className="t-fine -ml-[6px] min-h-[44px] px-[6px] text-v7-muted underline">Delete</button>
-          : <button type="button" disabled={!qa.online} onClick={() => qa.report(q)} className="t-fine -ml-[6px] min-h-[44px] px-[6px] text-v7-muted underline">Report</button>}
+          : <button type="button" disabled={!qa.online} onClick={() => qa.setReporting(q)} className="t-fine -ml-[6px] min-h-[44px] px-[6px] text-v7-muted underline">Report</button>}
       </div>
       <button type="button" aria-pressed={on} disabled={!qa.online} aria-label={`Me too, ${q.votes} ${q.votes === 1 ? 'person' : 'people'}`}
         onClick={() => { if (!on) { setPop(n => n + 1); qa.meToo(q); } }}
@@ -86,6 +105,15 @@ function QuestionList({ qa, limit }: { qa: QA; limit?: number }) {
   return (
     <>
       <ul className="flex flex-col">{shown.map(q => <QuestionRow key={q.id} q={q} qa={qa} />)}</ul>
+      {/* one tap is easy to make by mistake and a report can't be taken back: ask first, in the app's own sheet (was confirm()) */}
+      <Sheet open={!!qa.reporting} onClose={() => qa.setReporting(null)} label="Report this question">
+        <h2 className="text-[17px] font-extrabold">Report this question?</h2>
+        <p className="t-body text-v7-muted">Three reports hide it. You can't undo a report.</p>
+        <div className="flex gap-[8px] pt-[4px]">
+          <PrimaryButton size="small" onClick={() => qa.reporting && qa.report(qa.reporting)}>Report</PrimaryButton>
+          <GhostButton onClick={() => qa.setReporting(null)}>Cancel</GhostButton>
+        </div>
+      </Sheet>
       {limit && qa.list.length > limit && <button type="button" aria-expanded={all} onClick={() => setAll(a => !a)} className="t-label-semibold min-h-[44px] self-start text-v7-accent">{all ? 'Fewer questions' : `All ${qa.list.length} questions ›`}</button>}
     </>
   );
