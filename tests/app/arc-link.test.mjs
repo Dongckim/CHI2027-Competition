@@ -17,7 +17,7 @@ test('link: only question, tribe, talk ids, angles and quote places; round trip;
   assert.deepEqual(Object.keys(d.link).sort(), ['e', 'n', 'q', 't', 'v']);
   assert.equal(d.link.n.length, example.nodes.length);
   const count = a => example.nodes.filter(n => n.angle === a).length;
-  assert.deepEqual(angleCounts(d.link.n), { S: count('S'), R: count('R'), T: count('T') });
+  assert.deepEqual(angleCounts(d.link.n), { S: count('S'), R: count('R'), T: count('T'), W: 0, P: 0 });
   const ko = decodeLink(encodeLink({ ...example, query: 'VR 충실도가 존재감을 높일까? 🙂' }));
   assert.equal(ko.link.q, 'VR 충실도가 존재감을 높일까? 🙂');
 });
@@ -50,4 +50,19 @@ test('received Arc: a new Arc, quotes re-checked against our abstract, unknown t
   assert.ok(validate(arc), JSON.stringify(validate.errors));
   assert.deepEqual(arcRuleErrors(arc, papers), []);
   assert.equal(receivedArc({ ...link, e: 'chi2025' }, ctx).arc.nodes.length, 0, 'another edition: nothing to show');
+});
+
+test('link: wildcards and picks travel beside the Arc, never as its nodes', () => {
+  const arc = JSON.parse(readFileSync(new URL('../../contracts/examples/Arc.chi2026-presence.json', import.meta.url)));
+  const p = encodeLink(arc, { wild: ['chi2026:900001', 'chi2026:900002', arc.nodes[0].key], picks: ['chi2026:900003', 'chi2026:900001'] });
+  const d = decodeLink(p);
+  assert.equal(d.ok, true);
+  const c = angleCounts(d.link.n);
+  assert.deepEqual([c.W, c.P], [2, 1], 'a wildcard already in the Arc and a pick already a wildcard are not counted twice');
+  const r = receivedArc(d.link, { edition: 'chi2026', title: () => 'T', abstract: () => '', label: t => t, firstAuthorNew: () => false, id: 'x'.repeat(10), createdAt: 1 });
+  assert.equal(r.arc.nodes.length, arc.nodes.length);
+  assert.ok(r.arc.nodes.every(n => ['S', 'R', 'T'].includes(n.angle)));
+  assert.deepEqual(r.wild, ['chi2026:900001', 'chi2026:900002']);
+  assert.deepEqual(r.picks, ['chi2026:900003']);
+  assert.equal(decodeLink(encodeLink(arc)).ok, true, 'a link without them reads as before');
 });

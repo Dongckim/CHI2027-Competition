@@ -7,6 +7,7 @@
 /** Which app's built-in browser this is, or null for a normal browser. */
 export function inAppOf(ua = typeof navigator === 'undefined' ? '' : navigator.userAgent) {
   if (/KAKAOTALK/i.test(ua)) return { id: 'kakao', name: 'KakaoTalk' };
+  if (/LinkedInApp/i.test(ua)) return { id: 'linkedin', name: 'LinkedIn' };
   if (/Instagram/.test(ua)) return { id: 'instagram', name: 'Instagram' };
   if (/FBAN|FBAV|FB_IAB/.test(ua)) return { id: 'facebook', name: 'Facebook' };
   if (/\bLine\//.test(ua)) return { id: 'line', name: 'LINE' };

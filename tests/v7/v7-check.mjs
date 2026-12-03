@@ -276,7 +276,7 @@ try {
   // one bar: Home's and the share preview's shares of agree / depends / new angle are the same (사용자 12/03)
   const bars = await ev(`(() => { const share = el => { const m = {}; let t = 0; el.forEach(x => { const g = Number(x.style.flexGrow) || 0; m[x.dataset.bar] = g; t += g; }); return Object.fromEntries(Object.entries(m).filter(([, g]) => g).map(([k, g]) => [k, Math.round(g / t * 100)])); };
     const home = share([...document.querySelectorAll('section[aria-label="How CHI answers your question"] [data-bar]')]), sheet = share([...document.querySelectorAll('[role=dialog] [data-bar]')]);
-    const map = { agree: 'S', depends: 'T', angle: 'R' }; return { home: Object.fromEntries(Object.entries(home).map(([k, v]) => [map[k], v])), sheet }; })()`);
+    const map = { agree: 'S', depends: 'T', angle: 'R', wild: 'W', pick: 'P' }; return { home: Object.fromEntries(Object.entries(home).map(([k, v]) => [map[k], v])), sheet }; })()`);
   check('17 share bar = Home bar', bars && Object.keys(bars.sheet).length > 0 && JSON.stringify(Object.entries(bars.home).sort()) === JSON.stringify(Object.entries(bars.sheet).sort()), bars);
   await layout('17');
   const link = await ev(`document.querySelector('[data-share-url]')?.getAttribute('data-share-url') ?? null`);
@@ -299,6 +299,15 @@ try {
   await layout('23');
   await press('After CHI'); check('37 after CHI', await has('Your CHI'));
   await layout('37');
+  // ⋯ on the question: delete with Undo (사용자 12/03 「질문 삭제 기능」), and + New question always in reach
+  await press('Today'); await has('Made for your question');
+  check('13 + New question is on Home', await waitFor(`[...document.querySelectorAll('main button')].some(b => b.innerText.trim() === '+New question' || b.innerText.trim() === '+ New question' || /New question/.test(b.innerText))`, 4000) != null);
+  const askedQ = await ev(`document.querySelector('section[aria-label="How CHI answers your question"] .font-semibold')?.innerText`);
+  await press('Question options'); await has('Delete this question', 3000);
+  await press('Delete this question');
+  check('13 delete the question (toast with Undo)', await has('Question deleted', 4000));
+  await press('Undo');
+  check('13 Undo brings it back', !!askedQ && await has(askedQ, 6000), { askedQ });
   // the rest of the screens, each opened on its own (state from the run above)
   const talkKey = await ev(`JSON.parse(localStorage.getItem('arc.device')).v7.day[0] ?? null`);
   const enc = encodeURIComponent(talkKey ?? '');

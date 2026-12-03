@@ -19,9 +19,16 @@ const QUERY_MAX = 200;
 const toB64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fromB64url = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
-/** @param {{ edition: string, query: string, tribe: string, nodes: { key: string, angle: string, evidence: { start: number, end: number } | null }[] }} arc */
-export function encodeLink(arc) {
-  const n = arc.nodes.slice(0, MAX_NODES).map(x => x.angle + Number(x.key.split(':')[1]).toString(36)).join('');
+// v2 also carries the phone's wildcards (W) and the sharer's picks (P), so the receiver's screen and the preview picture draw
+// the same bar as the sharer's Home (사용자 12/03 「WildCard랑 mypick도 그래프바에 같이 … OG Image도 마찬가지」). They are not
+// Arc nodes: the receiver keeps them beside the Arc, as the sharer does. Links without them read as before.
+/** @param {{ edition: string, query: string, tribe: string, nodes: { key: string, angle: string, evidence: { start: number, end: number } | null }[] }} arc
+ *  @param {{ wild?: string[], picks?: string[] }} [extra] */
+export function encodeLink(arc, extra = {}) {
+  const inArc = new Set(arc.nodes.map(x => x.key));
+  const more = [...(extra.wild ?? []).map(k => ['W', k]), ...(extra.picks ?? []).map(k => ['P', k])].filter(([, k], i, l) => !inArc.has(k) && l.findIndex(x => x[1] === k) === i);
+  const all = [...arc.nodes.map(x => [x.angle, x.key]), ...more].slice(0, MAX_NODES);
+  const n = all.map(([angle, key]) => angle + Number(key.split(':')[1]).toString(36)).join('');
   const body = ['2', arc.edition, arc.tribe, n, toB64url(new TextEncoder().encode(arc.query.slice(0, QUERY_MAX)))].join('.');
   return `${body}.${check(body)}`;
 }
@@ -34,8 +41,8 @@ function decodeV2(payload) {
   let q;
   try { q = new TextDecoder('utf-8', { fatal: true }).decode(fromB64url(q64)); } catch { return { ok: false, why: 'not a share link' }; }
   const nodes = [];
-  if (n && !/^([SRT][0-9a-z]{1,8})+$/.test(n)) return { ok: false, why: 'a talk in the link is broken' };
-  for (const [, angle, id36] of n.matchAll(/([SRT])([0-9a-z]+)/g)) nodes.push([String(parseInt(id36, 36)), angle]);
+  if (n && !/^([SRTWP][0-9a-z]{1,8})+$/.test(n)) return { ok: false, why: 'a talk in the link is broken' };
+  for (const [, angle, id36] of n.matchAll(/([SRTWP])([0-9a-z]+)/g)) nodes.push([String(parseInt(id36, 36)), angle]);
   return { j: { v: 2, e, q, t, n: nodes } };
 }
 
@@ -61,7 +68,7 @@ export function decodeLink(payload) {
   for (const x of j.n) {
     if (!Array.isArray(x) || (x.length !== 2 && x.length !== 4)) return { ok: false, why: 'a talk in the link is broken' };
     const [id, angle, start, end] = x;
-    if (typeof id !== 'string' || !/^\d{1,12}$/.test(id) || !['S', 'R', 'T'].includes(angle) || seen.has(id)) return { ok: false, why: 'a talk in the link is broken' };
+    if (typeof id !== 'string' || !/^\d{1,12}$/.test(id) || !['S', 'R', 'T', 'W', 'P'].includes(angle) || seen.has(id)) return { ok: false, why: 'a talk in the link is broken' };
     if (x.length === 4 && !(Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end > start && end <= 20000)) return { ok: false, why: 'a talk in the link is broken' };
     seen.add(id);
   }
@@ -76,12 +83,13 @@ export function decodeLink(payload) {
  *   label: (title: string) => string, firstAuthorNew: (key: string) => boolean, id: string, createdAt: number }} ctx
  */
 export function receivedArc(link, ctx) {
-  const nodes = [];
+  const nodes = [], wild = [], picks = [];
   let missing = 0;
   for (const [id, angle, start, end] of link.n) {
     const key = `${link.e}:${id}`;
     const title = ctx.title(key);
     if (link.e !== ctx.edition || title == null) { missing++; continue; }
+    if (angle === 'W' || angle === 'P') { (angle === 'W' ? wild : picks).push(key); continue; } // beside the Arc, not in it
     const abstract = ctx.abstract(key) ?? '';
     const sentence = start != null ? abstract.slice(start, end) : '';
     const evidence = start != null && verifiedReasons([{ quote: sentence, start, end }], abstract).length ? { sentence, start, end } : null;
@@ -92,11 +100,16 @@ export function receivedArc(link, ctx) {
     tension: nodes.some(n => n.angle === 'T') ? 'found' : 'none', // the link does not carry it; no T reads as none (23)
     filters: { days: [], types: [] }, source: 'received', engine: 'shared@1', createdAt: ctx.createdAt,
   };
-  return { arc, missing };
+  return { arc, missing, wild, picks };
 }
 
 /** Counts per angle, for the link preview text (↑ n · ↻ n · ⊣ n). */
-export const angleCounts = n => ({ S: n.filter(x => x[1] === 'S').length, R: n.filter(x => x[1] === 'R').length, T: n.filter(x => x[1] === 'T').length });
+export const angleCounts = n => ({ S: n.filter(x => x[1] === 'S').length, R: n.filter(x => x[1] === 'R').length, T: n.filter(x => x[1] === 'T').length, W: n.filter(x => x[1] === 'W').length, P: n.filter(x => x[1] === 'P').length });
+/** The bar's parts in order, for Home, the share preview and the OG picture: agree · depends · new angle · wildcard · picks. */
+export const BAR = ['S', 'T', 'R', 'W', 'P'];
+/** "2 agree · 1 it depends · 3 new angles · 3 wildcards · 1 pick" (wildcards and picks only when there are some). */
+export const countsText = c => [`${c.S} agree`, `${c.T} it depends`, `${c.R} new angle${c.R === 1 ? '' : 's'}`,
+  c.W ? `${c.W} wildcard${c.W === 1 ? '' : 's'}` : null, c.P ? `${c.P} pick${c.P === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ');
 
 /** "Mon 13–Thu 16" from the talks' days ("Tue 14" for one day). It was the first talk's day only, which read as "all on
  *  Monday" when most were on Tuesday (review 12/02). Days sort by their date number (one conference week). */

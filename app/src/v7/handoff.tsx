@@ -4,7 +4,7 @@
 // - #/v7/move/<data>: the phone's browser shows what came and adds it, after asking
 import { useEffect, useState } from 'react';
 import { inAppOf, isAndroid, phoneBrowser, kakaoExternal, chromeIntent, bundleOf, encodeMove, decodeMove, mergeV7 } from '../arc/handoff.js';
-import { loadArcs, saveArc } from '../arc/store';
+import { loadArcs, saveArc, useArcs } from '../arc/store';
 import { heardOf, toggleHeard } from '../arc/draft.js';
 import { update, useDevice, currentState } from '../state/useDevice';
 import { useV7, setV7, v7Of, type V7 } from './state';
@@ -35,6 +35,35 @@ export function useEscapeKakao(route: string) {
 /** A shared question (#/v7/r/…) travels as itself; anything else as this browser's ARC. */
 const sharedRoute = () => /^#\/(v7\/)?r\//.test(location.hash);
 
+/**
+ * Inside an app's browser the address itself carries this ARC: #/v7/<route>~arc=<data>, kept up to date a moment after each
+ * change. So the app's own ⋯ → "Open in browser" brings it along, not only our button (사용자 12/03 「링크드인이랑 인스타그램은
+ * 바로 이동이 안된다. Open external browser 하면 … 아예 새로 시작되는 느낌」). A shared question's address is left as it is.
+ */
+export function useCarryInAddress(route: string) {
+  const dev = useDevice(), arcs = useArcs();
+  useEffect(() => {
+    if (!inAppOf() || sharedRoute() || route.startsWith('move')) return;
+    const t = setTimeout(() => {
+      void moveLink().then(url => {
+        const data = url.split('#/v7/move/')[1];
+        if (!data || sharedRoute()) return;
+        const base = location.hash.split('~arc=')[0] || '#/v7/home';
+        history.replaceState(history.state, '', `${location.pathname}${location.search}${base}~arc=${data}`);
+      });
+    }, 800);
+    return () => clearTimeout(t);
+  }, [route, dev, arcs]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+/** In the phone's browser: an address that came with ~arc= opens "Bring your ARC here?". */
+export function useCarriedIn() {
+  useEffect(() => {
+    if (inAppOf()) return;
+    const data = location.hash.split('~arc=')[1];
+    if (data) { history.replaceState(history.state, '', `${location.pathname}${location.search}${location.hash.split('~arc=')[0]}`); replace(`move/${data}`); }
+  }, []);
+}
+
 /** The note at the top inside an app's browser. */
 export function InAppBar() {
   const app = inAppOf();
@@ -60,7 +89,7 @@ export function InAppBar() {
         </div>
         <span className="t-body-small text-v7-muted">{app.name}&rsquo;s browser keeps its own storage. In {browser}, your questions and saved talks stay on this phone.</span>
         {steps
-          ? <span className="t-body-small font-semibold">Now tap ⋯ at the top right, then &ldquo;Open in {browser}&rdquo;. Your ARC comes along.</span>
+          ? <span className="t-body-small font-semibold">Now tap ⋯ at the top right, then &ldquo;Open in {browser}&rdquo; (or &ldquo;Open in external browser&rdquo;). Your ARC comes along.</span>
           : <div className="flex flex-wrap gap-[8px]"><PrimaryButton size="small" onClick={() => void go()}>Open in {browser}</PrimaryButton><GhostButton onClick={() => void copy()}>Copy link</GhostButton></div>}
       </div>
     </div>

@@ -7,7 +7,7 @@
 import { readFile } from 'node:fs/promises';
 import satori from 'satori';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
-import { decodeLink, angleCounts, dayRange } from '../app/src/arc/link.js';
+import { decodeLink, angleCounts, dayRange, BAR } from '../app/src/arc/link.js';
 import { TRIBE } from '../app/src/arc/tribes.js';
 import { isTopic } from '../app/src/arc/topic.js';
 
@@ -16,10 +16,11 @@ const file = p => readFile(new URL(p, import.meta.url));
 export const HARFBUZZ_WASM = new URL('../node_modules/harfbuzzjs/hb.wasm', import.meta.url); // satori's harfbuzzjs reads it
 const INTER_500 = new URL('../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff', import.meta.url);
 const OG_DATA = new URL('./og-data.json', import.meta.url);
-const GLYPHS = { S: new URL('../app/src/v7/icons/glyph-agree.svg', import.meta.url), T: new URL('../app/src/v7/icons/glyph-depends.svg', import.meta.url), R: new URL('../app/src/v7/icons/glyph-angle.svg', import.meta.url) };
+const GLYPHS = { S: new URL('../app/src/v7/icons/glyph-agree.svg', import.meta.url), T: new URL('../app/src/v7/icons/glyph-depends.svg', import.meta.url), R: new URL('../app/src/v7/icons/glyph-angle.svg', import.meta.url),
+  W: new URL('../app/src/v7/icons/glyph-wild.svg', import.meta.url), P: new URL('../app/src/v7/icons/glyph-pick.svg', import.meta.url) };
 // v7 tokens (v7.css): white card, ink text, the accent as a strip and the link, the three angle colours for the bar
 const ACCENT = '#2c47c9', INK = '#14161b', MUTED = '#5a6070', LINE = '#dde1e8';
-const COLOR = { S: '#1c7454', T: '#9a5b00', R: '#4652b8' };
+const COLOR = { S: '#1c7454', T: '#9a5b00', R: '#4652b8', W: '#a23472', P: '#14161b' }; // the app's bar (v7.css), wildcards and picks too
 const b64 = text => `data:image/svg+xml;base64,${Buffer.from(text).toString('base64')}`;
 let ready = null, wasm = null;
 const assets = () => (ready ??= (async () => {
@@ -59,15 +60,16 @@ export async function ogPng(payload) {
   const raw = d.ok && DRAWABLE.test(d.link.q) ? d.link.q : 'A question for CHI';
   const q = raw.length > QUESTION_MAX ? `${raw.slice(0, QUESTION_MAX - 1).trimEnd()}…` : raw;
   const [size, lh] = questionSize(q);
-  const c = d.ok ? angleCounts(d.link.n) : { S: 0, R: 0, T: 0 };
+  const c = d.ok ? angleCounts(d.link.n) : { S: 0, R: 0, T: 0, W: 0, P: 0 };
   const topic = d.ok && isTopic(d.link.q);
-  const total = c.S + c.T + c.R;
+  const total = BAR.reduce((s, k) => s + c[k], 0);
   // Redesign 12/02 (사용자 「OG-Image도 빅테크 스타일로」; 해석(확인 전), 디자이너 확인 전): a white card as product share
   // cards look (Linear, Vercel, Apple): brand and neighbourhood on top, the question large in the middle, the answer as the
   // app's own three-colour bar with its counts, the talks and the site at the bottom. A topic has no yes/no: no bar.
-  const count = (k, n, word) => h('div', { display: 'flex', alignItems: 'center', gap: 12 }, [{ type: 'img', props: { src: a.glyphs[k], width: 40, height: 40 } }, h('span', { color: INK }, `${n} ${word}`)]);
+  const g = c.W && c.P ? 30 : 40; // glyphs shrink with the five-part row
+  const count = (k, n, word) => h('div', { display: 'flex', alignItems: 'center', gap: g > 30 ? 12 : 8 }, [{ type: 'img', props: { src: a.glyphs[k], width: g, height: g } }, h('span', { color: INK }, `${n} ${word}`)]);
   const bar = h('div', { display: 'flex', width: '100%', height: 26, gap: 6, borderRadius: 13, overflow: 'hidden', backgroundColor: LINE },
-    total ? ['S', 'T', 'R'].filter(k => c[k]).map(k => h('div', { display: 'flex', flexGrow: c[k], flexBasis: 0, height: 26, backgroundColor: COLOR[k] }, '')) : []);
+    total ? BAR.filter(k => c[k]).map(k => h('div', { display: 'flex', flexGrow: c[k], flexBasis: 0, height: 26, backgroundColor: COLOR[k] }, '')) : []);
   const shape = t && a.shapes[d.link.t];
   const tree = h('div', { display: 'flex', flexDirection: 'column', width: 1200, height: 630, backgroundColor: '#ffffff', color: INK, fontFamily: 'Inter' }, [
     h('div', { display: 'flex', width: 1200, height: 16, backgroundColor: ACCENT }, ''),
@@ -87,7 +89,9 @@ export async function ogPng(payload) {
       ]),
       // the answer: bar + counts (a question), or the talk count (a topic)
       d.ok && !topic ? h('div', { display: 'flex', flexDirection: 'column', gap: 20 }, [bar,
-        h('div', { display: 'flex', gap: 40, fontSize: 38, fontWeight: 600 }, [count('S', c.S, 'agree'), count('T', c.T, 'it depends'), count('R', c.R, c.R === 1 ? 'new angle' : 'new angles')])])
+        // wildcards and picks join the three when there are some; with five the row is set a little smaller to fit
+        h('div', { display: 'flex', flexWrap: 'wrap', columnGap: c.W && c.P ? 20 : c.W || c.P ? 28 : 40, rowGap: 6, fontSize: c.W && c.P ? 27 : c.W || c.P ? 33 : 38, fontWeight: 600 }, [count('S', c.S, 'agree'), count('T', c.T, 'it depends'), count('R', c.R, c.R === 1 ? 'new angle' : 'new angles'),
+          ...(c.W ? [count('W', c.W, c.W === 1 ? 'wildcard' : 'wildcards')] : []), ...(c.P ? [count('P', c.P, c.P === 1 ? 'pick' : 'picks')] : [])])])
         : d.ok ? h('div', { display: 'flex', fontSize: 38, fontWeight: 600, color: INK }, `${d.link.n.length} CHI talks on this topic`) : h('div', { display: 'flex' }, ''),
       // bottom: talks line and the site
       h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 24, paddingTop: 18, borderTop: `3px solid ${LINE}` }, [
