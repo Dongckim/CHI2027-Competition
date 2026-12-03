@@ -596,3 +596,84 @@ The Arc engine moved a little up on the 48 dev questions and a little down on th
 The Supports found are again the same in total: dev 14 of 57 and holdout 6 of 26, against 15 and 5. The phone keeps the old encoder; the new one is in `models/student_light_pairs/`.
 
 Two retrainings moved the matching very little. The missed Supports, then, are not mainly an encoder problem. Most are kinds the cards do not name, or aims rather than results (see 11/30).
+
+## 12/3: a blind check, and fixes from the app team's list
+
+### How the check was run
+
+Six Claude Opus 5.5 judges saw the engine's inputs, never its answers (`scripts/export_library_check.py`, `data/eval/library_check/`, scored by `scripts/score_library_check.py` into `docs/library_check.json`). They labelled:
+- the tribe of 180 typed texts;
+- the topic screen for 100 words;
+- the mix of 557 Arc talks;
+- the library labels of 150 papers.
+
+### What the check found
+
+| Check | Result |
+|---|---|
+| Library labels (150 papers) | main tribe right 146, defensible 4, wrong 0; reasons good 147 |
+| Typed text → tribe: questions | best 66/80, acceptable 77/80 |
+| Typed text → tribe: words | best 88/100, acceptable 94/100 |
+| Topic screen, themes | good 55%, off 10% |
+| Topic screen, questions | good 55%, off 17%, natural 94% |
+| Arc from a shelf-note question | Agrees right 77%, It depends 74%; reasons good 58% |
+| Arc from a typed question | Agrees 10 of the judge's 28, It depends 3 of 25; reasons good 45%, bad 18% |
+
+Varying the tribe vote changed 1 to 4 of 180 tribes:
+- the first 10, 20 or 30 talks;
+- a sub-tribe weight of 0, 0.25 or 0.5;
+- a weight that decays with rank.
+
+That is within noise, so the vote stays as the team asked: 20 talks, sub tribe half a vote.
+
+### Fixed
+
+- **Quotes.** "From the abstract" now always quotes the abstract. A talk with no matching sentence gets its first result sentence. Before, 144 of 557 talks showed a made-up line instead.
+- **Topic themes.** A corner becomes a theme only when 2 of the first 20 talks sit in it, and only its talks among the first 48 go in. A talk listed twice, or under two types, counts once. A word that no talk names gets no themes; one that 5 or fewer name gets one.
+- **Shared words.** Look-alike words ("themselves", "being") no longer count as shared.
+- **Question parsing** (`parse_question`, both engines). The engine now reads:
+  - "Why do P distrust X";
+  - "A vs B for Y", "Is A better than B for Y", "Does A outperform B", "Do A or B improve Y more", "… compared to B" (B goes to the new field `versus`);
+  - "Do P benefit from X";
+  - "Is X effective for Y";
+  - "make P worse at Y";
+  - "trust X less than Y";
+  - statements without a question mark;
+  - a paper's own sentence ("We found that…", "… led to lower …").
+  
+  Several of the reversed Agrees came from these misreadings, for example "trust robots less than humans" read as "+".
+- **Aim and prior-work reasons.** A reframe now rests on the talk's own results: never on the prior work it cites, and on a result before an aim or a claim. Aim or prior-work quotes fell from 46 to 26 of the judged talks.
+- **Unsure talks in the rings.** The rings leave out talks the engine is at most 0.3 sure of (`RING_MIN_CONF`), so an Arc can have fewer than 7 stops. The confidence barely separates right from wrong: talks off the question were 13% at ≤ 0.3 and 10% above 0.6.
+- **Modifier-only matches.** A phrase match on a modifier alone ("dark mode", "dark patterns") counts only at a cosine of 0.8 or more (`MOD_COS`).
+- **Instances of the factor.** A talk the factor alone finds among its first 20 (`XTOP`), whose result card is on the asked outcome, tests an instance of the factor. The examples: "LingoLift" for "generative AI", "eHMI" for "external displays", "XAI support" for "human-AI collaboration".
+  - Such a talk can be an Agrees.
+  - With no effect or a mixed result, it can be It depends. It is never "the opposite".
+- **Wider caveats.** A caveat can also come from another result in the same talk on the same outcome, near the factor ("correct rationales" raised trust, "incorrect" lowered it).
+- **Denied effects.** A sentence that denies the effect ("did not improve") makes it no effect. This touches 4 of the 3,910 result cards.
+
+### Effect
+
+On the gold pairs:
+- all: accuracy 0.679 → 0.678, macro-F1 0.404 → 0.461. Support recall went 0.263 → 0.368 and precision 0.682 → 0.618.
+- holdout: accuracy 0.627 → 0.621, macro-F1 0.588 → 0.534. Support F1 went 0.29 → 0.30, Challenge precision 1.0 → 0.5 (2 of 3 gold Challenges either way).
+
+On the judged typed-question pairs, the Answers found (Agrees plus It depends) went from 15 to 21 of 53, at a precision of 78% (before: 75%).
+
+### A second blind judge, after the fixes
+
+The same 40 typed questions were judged again by a fresh Opus judge, blind (`mix_typed_v2_*`). This is a different judge, so part of any difference is the judge's own.
+
+| | Before (277 talks) | After (259 talks) |
+|---|---|---|
+| Judge's label equals the app's mix | 47% | 54% |
+| Reasons: good / partly / bad | 45% / 37% / 18% | 52% / 36% / 12% |
+| Answers found / judge's answers | 15 / 53 | 18 / 42 |
+| App's Answers that are Answers | 15 / 21 | 18 / 28 |
+| Talks off the question | 26 | 25 |
+
+What the judge still finds:
+- The question's own factor is often called "another factor" when it is named in other words, for example "LLM assistance" for "AI assistance".
+- Shared words with another sense still pull talks in ("sharing" accounts, "exposure" therapy).
+- Generic lines remain ("Same outcome, another factor.").
+
+A rule that took a card ending in the question's head word ("assistance") as an instance changed nothing on the judged pairs and lowered holdout Support precision (0.43 → 0.40), so it was left out.
