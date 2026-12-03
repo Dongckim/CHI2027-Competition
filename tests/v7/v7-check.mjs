@@ -418,7 +418,7 @@ try {
     check('16 Delete: the server delete runs after the Undo time', !(await has(QT, 2500)));
     await send('Page.navigate', { url: `${BASE}#/v7/mychi` }); await waitFor(`document.querySelector('main h1')?.innerText === 'My CHI'`, 6000);
     await press('After CHI');
-    check('37 Asked at talks lists the question with its state', await has('asked at talks', 3000) && await has(QT, 2000) && /✓ Answered|Waiting/.test(await text()));
+    check('37 Asked at talks lists the question with its state', await has('asked at talks', 3000) && await has(QT, 2000) && /Waiting|Talk ended/.test(await text()) && !/✓ Answered/.test(await text()));
   }
   // 13 reveal: the answer card is its final height from the first frame (it grew ~75 px at the end and pushed the tiles)
   {

@@ -8,7 +8,8 @@ import { useDevice } from '../../state/useDevice';
 import { loadPeople } from '../../data/load';
 import { Empty, Fine, Shelf, TalkItem, toast } from '../shell';
 import { GhostButton } from '../ui';
-import { useV7, setCurrent } from '../state';
+import { useV7, setCurrent, otherPapersOf } from '../state';
+import { listQuestions, useQaToken } from '../../arc/qa';
 import { useProgramme, type Programme } from '../programme';
 import { push } from '../nav';
 
@@ -24,6 +25,17 @@ export function AfterChi({ just, now }: { just: string[]; now: number }) {
   // authors loaded up front: Safari refuses a clipboard write that follows an awaited fetch
   const [people, setPeople] = useState<Record<string, { name: string }> | null>(null);
   useEffect(() => { loadPeople().then(setPeople, () => setPeople({})); }, []);
+  // ▲ votes from the Q&A store, per talk asked at (offline or no store: no number)
+  const token = useQaToken();
+  const [votes, setVotes] = useState<Record<string, number>>({});
+  const talksAsked = [...new Set(Object.values(v.askedOn).map(x => x.talk))].join('|');
+  useEffect(() => {
+    if (!token || !talksAsked) return;
+    let live = true;
+    for (const k of talksAsked.split('|')) listQuestions(token, k).then(l => { if (live) setVotes(o => ({ ...o, ...Object.fromEntries(l.map(x => [x.id, x.votes])) })); }, () => {});
+    return () => { live = false; };
+  }, [token, talksAsked]);
+  const others = otherPapersOf(v);
   if (!p) return null;
   const copy = async () => {
     try {
@@ -77,19 +89,23 @@ export function AfterChi({ just, now }: { just: string[]; now: number }) {
         <div>
           {asked.map(([id, x]) => {
             const t = p.talk(x.talk);
-            // ARC has no answer channel: a question counts as answered once its talk is over (해석, 확인 전)
-            const done = !!t?.end && t.end <= now;
+            // facts only: ARC cannot tell whether it was answered (사용자 12/03 「"✓ Answered" 추정 제거」)
+            const ended = !!t?.end && t.end <= now, n = votes[id];
             return (
               <button key={id} type="button" onClick={() => push(`talk/${encodeURIComponent(x.talk)}`)}
                 className="rise flex min-h-[56px] w-full flex-col gap-[2px] border-b border-v7-line py-[10px] text-left">
                 <span className="t-label-semibold break-words">“{x.text}”</span>
                 <span className="t-fine text-v7-muted">{[t?.title && (t.title.length > 48 ? `${t.title.slice(0, 47)}…` : t.title), t?.when].filter(Boolean).join(' · ')}</span>
-                <span className={done ? 't-label-small text-v7-ink' : 't-label-small text-v7-muted'}>{done ? '✓ Answered' : 'Waiting'}</span>
+                <span className="t-label-small text-v7-muted">{[ended ? 'Talk ended' : 'Waiting', n != null && `▲ ${n}`].filter(Boolean).join(' · ')}</span>
               </button>
             );
           })}
         </div>
       ) : nAsked ? <Fine>{plural(nAsked, 'question')} asked before this list kept the talk.</Fine> : <Empty>Questions you ask the authors show here.</Empty>}
+      {others.length > 0 && <>
+        <Shelf title={`Your other papers (${others.length})`} />
+        <div>{byDate(p, others).map(k => <TalkItem key={k} k={k} />)}</div>
+      </>}
     </>
   );
 }

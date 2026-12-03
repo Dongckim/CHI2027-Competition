@@ -411,7 +411,7 @@ function UnderTitle({ arc }: { arc: Arc }) {
   );
 }
 
-/** Home's top, on the day you present only (사용자 결정: 「Home 맨 위에는 발표 당일에만 작은 배너」). */
+/** Home's top, on your talk's day only (사용자 결정: 「Home 배너도 "Your talk today at {시간} · {방}"」). */
 function PresentToday({ p, now, over }: { p: Programme; now: number; over: boolean }) {
   const v = useV7();
   if (over) return null;
@@ -421,7 +421,7 @@ function PresentToday({ p, now, over }: { p: Programme; now: number; over: boole
   return (
     <button type="button" onClick={() => push(`talk/${encodeURIComponent(t.key)}`)}
       className="rise flex min-h-[44px] items-center gap-[8px] rounded-[12px] border-2 border-v7-ink bg-v7-card px-[12px] py-[8px] text-left t-label-semibold">
-      <span aria-hidden="true">🎤</span>You present today at {t.clock}{t.room ? ` · ${t.room}` : ''}<span aria-hidden="true" className="ml-auto text-v7-muted">›</span>
+      <span aria-hidden="true">🎤</span>Your talk today at {t.clock}{t.room ? ` · ${t.room}` : ''}<span aria-hidden="true" className="ml-auto text-v7-muted">›</span>
     </button>
   );
 }

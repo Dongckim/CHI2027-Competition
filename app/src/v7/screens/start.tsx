@@ -267,7 +267,7 @@ export function FindPaper() {
   );
 }
 
-const presentLine = (t: { when: string; room: string; start: number | null } | null) => (t && t.start != null ? ['You present', `${t.when}${t.room ? ` · ${t.room}` : ''}`].join(' ') : null);
+const presentLine = (t: { when: string; room: string; start: number | null } | null) => (t && t.start != null ? ['Talk', `${t.when}${t.room ? ` · ${t.room}` : ''}`].join(' · ') : null);
 
 // ── 07 Which paper? ──
 export function Papers({ person }: { person: string }) {
@@ -327,10 +327,10 @@ export function ConfirmPaper({ paper }: { paper: string }) {
     if (!q) return;
     const mine = pickedAuthor?.papers.includes(paper) ? pickedAuthor.papers : [paper];
     update(s => setPaperStart(s, q, mine));
-    // the person is that author: every talk of theirs is "You're presenting" and goes into their day, not only the paper picked
-    // here (사용자 12/03 「youre presenting 다른것들도 보여지는 UI … 꼭 하나만 선택했다고 하나만 … 자동으로 MYCHI 에 들어가야」)
+    // only the paper picked here goes into the day as "Your talk"; the author's other papers wait in After CHI with + Add
+    // (사용자 12/03 「07r에서 고른 논문만 My CHI에 자동 추가 … 다른 논문은 After CHI에 "Your other papers (N)" … 자동 추가 X」)
     setV7(v => ({ presenting: paper, me: pickedAuthor?.key ?? v.me, mine: [...new Set([...v.mine, ...mine])], fromPaper: paper,
-      day: [...v.day, ...mine.filter(k => !v.day.includes(k))] }));
+      day: v.day.includes(paper) ? v.day : [...v.day, paper] }));
     push('when');
   };
   return (

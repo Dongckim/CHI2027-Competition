@@ -255,8 +255,8 @@ export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, added, 
 /** + Add / ✓ Added: the one way a suggestion becomes your day (사용자 결정 4). Done reads as done: ink outline and ✓, not a fill. */
 export function AddButton({ added, onToggle, title }: { added: boolean; onToggle: () => void; title: string }) {
   return (
-    <button type="button" aria-pressed={added} onClick={onToggle}
-      className={`v7-press relative mt-[4px] inline-flex h-[34px] shrink-0 items-center gap-[4px] rounded-full px-[12px] t-label-semibold whitespace-nowrap before:absolute before:-inset-y-[5px] before:inset-x-0 before:content-[''] ${added ? 'border-2 border-v7-ink text-v7-ink' : 'border border-v7-line bg-v7-card text-v7-accent'}`}>
+    <button data-v7-button type="button" aria-pressed={added} onClick={onToggle}
+      className={`v7-press relative mt-[4px] inline-flex min-h-[34px] shrink-0 items-center gap-[4px] rounded-full px-[12px] t-label-semibold whitespace-nowrap before:absolute before:-inset-y-[5px] before:inset-x-0 before:content-[''] ${added ? 'border-2 border-v7-ink text-v7-ink' : 'border border-v7-line bg-v7-card text-v7-accent'}`}>
       {/* the name starts with the words on the button (axe label-content-name-mismatch), then says which talk */}
       <span aria-hidden="true">{added ? '✓' : '+'}</span>{added ? 'Added' : 'Add'}<span className="sr-only">{added ? `, in your day: ${title}` : ` to your day: ${title}`}</span>
     </button>

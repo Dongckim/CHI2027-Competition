@@ -948,7 +948,7 @@ function DayRow({ t, before, p, showDay, tag, own, q }: { t: Talk; before?: Talk
       {tag && <span className={`rise t-eyebrow block pt-[8px] ${tag === 'Live now' ? 'text-v7-live' : tag === 'Up next' ? 'text-v7-accent' : 'text-v7-muted'}`}>{tag}</span>}
       {/* your own talk: a heavy outline in every view (사용자 결정 「My CHI의 그날 일정에 진한 테두리 줄」) */}
       <div className={own ? 'my-[4px] rounded-[12px] border-2 border-v7-ink px-[10px]' : undefined}>
-        <TalkItem k={t.key} note={own ? "You're presenting" : q ? <span className="inline-block max-w-full truncate rounded-full border border-v7-line px-[8px] align-middle">{q}</span> : undefined} />
+        <TalkItem k={t.key} note={own ? 'Your talk' : q ? <span className="inline-block max-w-full truncate rounded-full border border-v7-line px-[8px] align-middle">{q}</span> : undefined} />
       </div>
     </>
   );

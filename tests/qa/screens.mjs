@@ -41,7 +41,7 @@ export const SCREENS = [['10', '#/building', 'Reading'],
  *  (each button's font size doubled, as Safari's text zoom does); at 200% also nothing cut off or off screen. */
 export async function buttonsProbe(sel = '[data-arc-button]') { // v7: '[data-v7-button]'
   const lines = el => { const rows = []; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    for (let t = w.nextNode(); t; t = w.nextNode()) { if (!t.textContent.trim()) continue; const r = document.createRange(); r.selectNodeContents(t);
+    for (let t = w.nextNode(); t; t = w.nextNode()) { if (!t.textContent.trim() || t.parentElement.closest('.sr-only')) continue; const r = document.createRange(); r.selectNodeContents(t);
       for (const q of r.getClientRects()) { if (q.width < 1) continue; const mid = (q.top + q.bottom) / 2; if (!rows.some(y => Math.abs(y - mid) < q.height / 2)) rows.push(mid); } }
     return rows.length; };
   const modal = document.querySelector('[role=dialog]');
@@ -55,8 +55,10 @@ export async function buttonsProbe(sel = '[data-arc-button]') { // v7: '[data-v7
   // a button marked data-arc-wrap / data-v7-wrap (long words: 07p/07r 11/25; v7 Home segments, 16 Talk with live translation · Make mixes from this talk) may take two whole-word lines at 200%, never cut
   for (const b of all) { const n = lines(b), r = b.getBoundingClientRect(), wrap = b.hasAttribute('data-arc-wrap') || b.hasAttribute('data-v7-wrap');
     // cut = a glyph outside the button's box (not scrollHeight: a ::before that widens the press area overflows on purpose)
-    const rg = document.createRange(); rg.selectNodeContents(b);
-    const cut = b.scrollWidth > b.clientWidth + 1 || [...rg.getClientRects()].some(q => q.width >= 1 && (q.top < r.top - 1 || q.bottom > r.bottom + 1 || q.left < r.left - 1 || q.right > r.right + 1)), off = r.right > innerWidth + 1 || r.left < -1;
+    // visible text only: a .sr-only suffix (the screen reader's longer name) sits clipped at 1 px on purpose
+    const vis = []; const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+    for (let t = tw.nextNode(); t; t = tw.nextNode()) if (t.textContent.trim() && !t.parentElement.closest('.sr-only')) { const rr = document.createRange(); rr.selectNodeContents(t); vis.push(...rr.getClientRects()); }
+    const cut = b.scrollWidth > b.clientWidth + 1 || vis.some(q => q.width >= 1 && (q.top < r.top - 1 || q.bottom > r.bottom + 1 || q.left < r.left - 1 || q.right > r.right + 1)), off = r.right > innerWidth + 1 || r.left < -1;
     if (n > (wrap ? 2 : 1) || cut || off) bad.push({ el: name(b), zoom: 200, lines: n, cut, off }); }
   all.forEach((b, i) => { b.style.fontSize = was[i]; });
   return { checked: all.length, bad };
