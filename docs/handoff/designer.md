@@ -573,3 +573,12 @@ Figma 갱신: 07p "Do you have a paper at CHI?"(950:2182)와 07r "Is this your p
    - 동네 화면(11)은 질문마다 내용이 다릅니다. 종족, "Most of the talks closest to your question are in …", "Also close to …"가 질문의 Arc에서 나옵니다. 그래서 화면은 남기고 오른쪽 위에 **Skip**을 두었습니다(사용자 「질문마다 내용이 달라지면 남기고 Skip 추가」).
 4. **문구** — 사용자 결정 「"Starting soon"은 15분 이내만. 그 외 "In 4h · 14:00"」, 「"Saved lives in After CHI" → "Find saved talks in After CHI"」, 「"Questions 2/2" → 전부면 "All questions", 일부면 "2 of 3 questions"」
    - 1시간 안은 "In 40 min · 10:40"으로 씁니다. 해석(확인 전)
+
+## 44. 02 가이드: "New to CHI? 1 min tour" 자리에 두 가이드 (2026-12-03, 디자이너 확인 전)
+사용자 결정 「new to CHI 1min tour에 https://claude.ai/artifact/RKKaFiPVpTs8Sp1CaKCMMJ 이거 붙일까 하는데 어때? 애플 느낌 나게 깔끔하게 통합해줄 수 있어?」. 예전 02–04(숫자 3장)를 대신합니다. 코드 `app/src/v7/screens/guide.tsx`, 주소 `#/v7/tour`, `#/v7/tour/chi`, `#/v7/tour/arc`.
+- 목차(제목 "Get the most out of CHI." + 큰 타일 두 개: CHI 101 6장, How ARC works 10장) → 장마다 화면 가득 한 페이지: 그림 하나, 제목 한 줄, 설명 한 줄, 아래 점과 Continue. 옆으로 밀어도 넘어갑니다. 위 오른쪽 Skip은 목차로, 마지막 장은 "Ask your first question" + "Back to guides". 문구는 아티팩트 그대로(사용자)이고, 아래는 해석(확인 전)입니다.
+- 앱 모양으로 바꿈: Google Sans Flex, 라이트, 앱 색 토큰. 아티팩트의 Source Serif·다크 테마·그라데이션 타일·타일의 "Guide" 꼬리표는 뺐습니다(axe: 보이는 이름 = 버튼 이름).
+- 예시는 실제 CHI 2026 데이터로: 세션 "Trust and Perception in AI Systems" Tue 11:15 Room 118, 같은 시각 Room 134 "AI as the Phantom Limb", 인용은 "Do AI Fact-Checkers Benefit from Providing Explanations?" 초록의 원문 문장. 아티팩트의 발표 제목·인용("Clinicians who saw…")은 프로그램에 없어서 바꿨습니다.
+- 문구 바꾼 곳: "It becomes an Arc." 페이지는 뺐습니다(v7 화면에 Arc라는 말이 없음, 믹스 페이지가 같은 뜻). "me too" → "Tap ▲", "Send an Arc" → "Send a question", "Arc gives you a shape" → "question gives you a shape", "ARC suggests one on every talk page" → "You can post it on the talk page too"(talk 화면에 제안 질문이 없음). Public 칸에 "(no name, deleted after CHI)" 추가(결정 007).
+- 움직임: 들어온 페이지에서 한 번(차례로 떠오름, 선 그리기), 커서 깜빡임·내 모양 맥박. 줄인 움직임이면 멈춤. 인용 밑줄은 고정(움직이면 대비 검사가 흔들림).
+- 확인 필요: 처음 쓰는 사람에게 16장은 "1 min"보다 깁니다(버튼 이름을 둘지), Welcome을 지난 뒤 가이드로 돌아오는 입구(Home 등)는 없음, 통역 페이지를 둘지, 옆으로 밀기는 폰 가장자리 뒤로 제스처와 겹칠 수 있어 실기기 확인 필요.
