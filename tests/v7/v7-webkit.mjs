@@ -55,7 +55,7 @@ try {
   R.check('15 mix by touch', await text('Not useful?'));
   await wide('15');
   await page.locator('main .t-title-row').first().tap();
-  R.check('16 talk by touch', await text('From the abstract'));
+  R.check('16 talk by touch', await text('Questions for the authors'));
   await wide('16');
   await tap('Add to my day');
   R.check('16 add to my day', await text('In your day'));

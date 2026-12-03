@@ -228,7 +228,7 @@ try {
 
   // 16 talk: save and add to my day
   await ev(`document.querySelector('main button .t-title-row')?.closest('button')?.click()`);
-  check('16 talk', await has('From the abstract') || await has('Questions for the authors'));
+  check('16 talk', await has('Why it’s here') || await has('From the abstract') || await has('Questions for the authors'));
   await layout('16');
   // Add to my day / Save pinned at the bottom, sitting on top of the mini player and tab bar, never over them
   const bar = await ev(`(() => { const b = [...document.querySelectorAll('main button')].find(x => /Add to my day|In your day/.test(x.innerText))?.parentElement;
@@ -276,7 +276,7 @@ try {
     ['31', `#/v7/talk/${enc}/ask`, 'Ask the authors'],
     ['32', `#/v7/talk/${enc}/find`, 'Hold your phone up'],
     ['34', `#/v7/talk/${enc}/translate`, 'Live translation'],
-    ['36', `#/v7/present/${enc}`, 'From the abstract'], // 36 hidden: an old presenter link opens the talk
+    ['36', `#/v7/present/${enc}`, 'Questions for the authors'], // 36 hidden: an old presenter link opens the talk
     ['08', `#/v7/confirm/${enc}`, 'Your paper'],
     ['15b', `#/v7/home`, 'Today', async () => {
       await press('Today'); await has('Made for your question');

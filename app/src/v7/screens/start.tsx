@@ -460,7 +460,10 @@ export function Building() {
   const setup = stuck && warmState !== 'ready';
   const status = empty ? null : setup ? (stuck === 'net' ? 'Connect to the internet to finish setting up ARC.' : 'ARC could not finish setting up on this phone. Try again.')
     : failed ? 'Could not make your mixes. Check the connection and try again.'
-    : warmState !== 'ready' ? (downloaded ? 'Setting up ARC on this phone…' : `Getting ARC ready… ${Math.round(ratio * 100)}%`) : null;
+    : null;
+  // the first visit downloads the model once (slow on a venue network): say it is one time and that ARC then runs on the phone
+  // (사용자 12/02 「처음에만 받으면 된다는걸 … on-device 강조 … 깔끔 씸플하게 애플스럽게」; 해석(확인 전), 디자이너 확인 전)
+  const setting = warmState !== 'ready' && !setup && !failed && !empty;
   return (
     <Page label="Making your mixes">
       <Style />
@@ -479,6 +482,15 @@ export function Building() {
           );
         })}
       </ul>
+      {setting && (
+        <div role="status" className="flex flex-col gap-[8px]">
+          <span className="t-body font-semibold">{downloaded ? 'Almost ready' : `Setting up ARC · ${Math.round(ratio * 100)}%`}</span>
+          <span aria-hidden="true" className="h-[4px] overflow-hidden rounded-full bg-v7-line">
+            <span className="block h-full rounded-full bg-v7-accent transition-[width] duration-300" style={{ width: `${Math.round((downloaded ? 1 : ratio) * 100)}%` }} />
+          </span>
+          <span className="t-body-small text-v7-muted">One time only. After this, ARC runs on your phone.</span>
+        </div>
+      )}
       <p role="status" className="t-body text-v7-muted">{status}</p>
       {empty && (
         <div role="status" className="flex flex-col gap-[2px] rounded-[12px] border-2 border-v7-accent px-[14px] py-[10px]" style={{ background: 'color-mix(in srgb, var(--v7-accent) 7%, var(--v7-card))' }}>
