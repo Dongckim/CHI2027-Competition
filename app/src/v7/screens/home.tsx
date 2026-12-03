@@ -202,7 +202,7 @@ export function Home() {
       {/* Design extension (not in Figma): more than one question on this phone → switch between them here */}
       {mine.length > 1 && (
         // a quiet second row under the segments: outlined, not filled, so it does not compete with Today / This week
-        <div role="group" aria-label="Your questions" className="rise -mx-[18px] -mt-[4px] flex gap-[6px] overflow-x-auto px-[18px] py-[6px]">
+        <div role="group" aria-label="Your questions" className="v7-rail rise -mx-[18px] -mt-[4px] flex gap-[6px] px-[18px] py-[6px]">
           {mine.map(a => {
             const on = a.id === q.arc.id;
             return (
@@ -286,7 +286,7 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
           {people.length > 0 && (
             <>
               <Shelf title={q.mode === 'topic' ? 'People near this topic' : 'People near your question'} />
-              <div className="rise -mx-[18px] flex gap-[12px] overflow-x-auto px-[18px] pb-[4px]">
+              <div className="v7-rail rise -mx-[18px] flex gap-[12px] px-[18px] pb-[4px]">
                 {people.map(t => {
                   const k = kindIn(q.arc, q.wild, t.key);
                   return (

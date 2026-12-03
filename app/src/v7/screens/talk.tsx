@@ -518,7 +518,7 @@ export function Search() {
         <>
           <Empty>Search every CHI talk, including abstracts.</Empty>
           <Shelf title="Browse neighbourhoods" />
-          <ul aria-label="Neighbourhoods" tabIndex={0} className="rise -mx-[18px] flex gap-[10px] overflow-x-auto px-[18px] pb-[4px] [scrollbar-width:none]">
+          <ul aria-label="Neighbourhoods" tabIndex={0} className="v7-rail rise -mx-[18px] flex gap-[10px] px-[18px] pb-[4px]">
             {TRIBES.map(tr => (
               <li key={tr.id} className="shrink-0">
                 <button type="button" aria-pressed={tribe === tr.id} onClick={() => setTribe(tribe === tr.id ? null : tr.id)}

@@ -172,7 +172,7 @@ export const toTopics = res => Object.fromEntries(['S', 'R', 'T'].map(a => [a, (
 export function toTribe(res) {
   const tribe = tribeId(res.tribe);
   if (!tribe) throw new Error('ondevice: the engine gave no tribe');
-  return { tribe, confidence: res.tribe.margin ?? 0, runnerUp: tribeId(res.tribe.runner_up) ?? undefined };
+  return { tribe, confidence: res.tribe.margin ?? 0, runnerUp: tribeId(res.tribe.runner_up) ?? undefined, matching: res.matching, offTopic: !!res.warning };
 }
 
 /** Talk ids from our keys of this edition. */

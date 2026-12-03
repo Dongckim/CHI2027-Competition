@@ -163,6 +163,14 @@ html[data-nav=tab]::view-transition-old(root) { animation-name: v7-out-fade; ani
    (v7-webkit 11/30: Search 741 px wide on an iPhone). The page clips sideways overflow without becoming a scroller. */
 .v7 .v7-page { min-width: 0; max-width: 100vw; overflow-x: clip; }
 
+/* The rails themselves (user 12/02 「가로 슬라이더가 약간 촌스럽달까」): no grey system scrollbar, a swipe settles on an item, and
+   the edge the rail continues past fades out so "there is more" shows without a bar. Keyboard and wheel scrolling stay. */
+.v7 .v7-rail { overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain;
+  scroll-padding-inline: 18px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+.v7 .v7-rail::-webkit-scrollbar { display: none; }
+.v7 .v7-rail > * { scroll-snap-align: start; }
+
 /* While v7 shows (<html data-v7>, V7App): the page, the strip under the status bar and Safari's overscroll are the light
    app colour, not the earlier dark one; v7 pages pad the safe area themselves (the body's own padding would double it);
    the earlier tribe glow round the screen edge is not part of v7. */
