@@ -27,7 +27,8 @@ test('handoff: a move link carries the questions and lists, small enough for a l
   const m = mergeV7(here, b.v7);
   assert.deepEqual(m.saved, ['chi2026:9', 'chi2026:1']);
   assert.deepEqual(m.picks[arc.id], ['chi2026:8', 'chi2026:3']);
-  assert.equal(m.current, arc.id, 'the moved question opens');
+  assert.equal(m.current, 'other', 'the question open here stays open');
+  assert.equal(mergeV7({ saved: [] }, b.v7).current, arc.id, 'with none open here, the moved one opens');
   assert.equal(await decodeMove('zbroken!!'), null);
   assert.equal(await decodeMove('xabc'), null);
 });

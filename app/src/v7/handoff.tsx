@@ -22,14 +22,18 @@ export async function moveLink(): Promise<string> {
   return `${location.origin}/${nothing ? '#/v7/home' : `#/v7/move/${await encodeMove(bundleOf(arcs, v7, heard))}`}`;
 }
 
-/** KakaoTalk only, once per visit: hand the page (and this ARC) to the phone's browser. */
+/** KakaoTalk only, once per visit: hand this same page to the phone's browser. It carries the address as it is (a friend's
+ * shared question stays that question); it never packs up what KakaoTalk's browser holds — that is the person's own choice,
+ * from the note or My CHI (사용자 12/03 「메인 브라우저에 from friends 에만 추가되는게 아니라 그 친구 내용으로 다 바뀌어버려」). */
 export function useEscapeKakao(route: string) {
   useEffect(() => {
     if (inAppOf()?.id !== 'kakao' || route.startsWith('move')) return;
     try { if (sessionStorage.getItem('arc.escaped')) return; sessionStorage.setItem('arc.escaped', '1'); } catch { return; }
-    void moveLink().then(url => { location.href = kakaoExternal(url); });
+    location.href = kakaoExternal(location.href);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 }
+/** A shared question (#/v7/r/…) travels as itself; anything else as this browser's ARC. */
+const sharedRoute = () => /^#\/(v7\/)?r\//.test(location.hash);
 
 /** The note at the top inside an app's browser. */
 export function InAppBar() {
@@ -39,14 +43,14 @@ export function InAppBar() {
   if (!app || gone) return null;
   const browser = phoneBrowser();
   const go = async () => {
-    const url = await moveLink();
+    const url = sharedRoute() ? location.href : await moveLink();
     if (app.id === 'kakao') { location.href = kakaoExternal(url); return; }
     if (isAndroid()) { location.href = chromeIntent(url); return; }
     // iPhone: no app can be made to open Safari; the address becomes the move link, so "Open in Safari" carries it
-    history.replaceState(history.state, '', url);
+    if (url !== location.href) history.replaceState(history.state, '', url);
     setSteps(true);
   };
-  const copy = async () => { try { await navigator.clipboard.writeText(await moveLink()); toast(`Link copied. Paste it in ${browser}.`); } catch { toast(`Couldn't copy here. Use ⋯ → Open in ${browser}.`); } };
+  const copy = async () => { try { await navigator.clipboard.writeText(sharedRoute() ? location.href : await moveLink()); toast(`Link copied. Paste it in ${browser}.`); } catch { toast(`Couldn't copy here. Use ⋯ → Open in ${browser}.`); } };
   return (
     <div role="region" aria-label={`Open ARC in ${browser}`} className="mx-auto max-w-[430px] px-[18px] pt-[calc(env(safe-area-inset-top)+8px)]">
       <div className="flex flex-col gap-[8px] rounded-[14px] border border-v7-line bg-v7-card px-[14px] py-[12px]" style={{ boxShadow: '0 6px 18px rgba(20,22,27,0.10)' }}>
