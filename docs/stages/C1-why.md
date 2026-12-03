@@ -1,0 +1,77 @@
+# C1 "Why go": Claude가 근거를 고르고 이유를 쓴다 (2026-12-02, stage/C1-why, 머지 안 함)
+
+사용자 「방향 정정: 평가가 목적이 아니라 기능이야. Sonnet으로 (1) 질문에 딱 맞는 근거와 (2) "왜 들어야 하나" 이유를 만들기. 제출본은
+그대로, 별도 브랜치. 앱 연결은 제출 뒤.」 · 결정 009. 이 브랜치는 제출본(main)에 머지하지 않는다.
+
+## ① 만든 것
+| 파일 | 하는 일 |
+|---|---|
+| `app/src/arc/why.js` | 하나뿐인 스키마(`WHY_SCHEMA`), 앱 검사 `checkWhy`, 목록 한 줄 `whyLine`(why_type 틀 + slots), 하이라이트 위치 `highlightAt`, 세션 이유 `sessionReason`(LLM 없이). SDK 없음 |
+| `app/src/engine/why-input.js` | 엔진 → 후보 하나(제목·초록·세션·시각·방·카드[번호=엔진 카드 순서+1, factor, outcome, direction, population, 문장]). 문장은 코드포인트로 자름 |
+| `functions/why.mjs` + `api/why.mjs` | POST /api/why. 발표마다 Claude 한 번(동시 6), 끝나는 대로 NDJSON 한 줄. 서버도 같은 검사 |
+| `app/scripts/why-corners.mjs` | 코너 질문 쪽지(494개)를 같은 함수로 미리 돌려 `data/curated/why/<edition>.json`에. `--limit`/`--all`, 이어 하기 |
+| `tests/why/sample.mjs` | 질문 5개 실제 호출: 화면 문구·발표별 시간·토큰, 통과한 답을 `tests/fixtures/why/`에 |
+| `tests/app/why.test.mjs` | 검사 규칙·서버(꺼짐·상한·스트림·로그)·실제 답 fixture 재검사. 키·네트워크 없이 |
+| `vite.config.ts` | dev·preview에서 /api/why, 응답을 받는 대로 흘려보냄(스트림) |
+
+요청과 응답:
+```
+POST /api/why   X-ARC-Device: <폰 토큰>   { question, talks: [후보 ≤20] }
+→ {"meta":{"model":"claude-sonnet-5-5","version":"why-2026-12-02"}}
+  {"id":222304,"ok":true,"verdict":"agrees","card":3,"highlight":"…","why_type":"tests_your_question","why_slots":["…"],"ask_them":"…?"}
+  {"id":229761,"ok":false,"reason":"no_result_cards"}
+  {"done":true}
+```
+- JSON 고정: 사용자 「도구 스키마로 JSON 고정」 → Sonnet 5.5는 강제 tool_choice가 400이라 **구조화 출력 `output_config.format`(JSON 스키마)** 으로 같은 효과. 스키마는 길이 제한을 못 받아서 120자 등은 코드에서 검사
+- 앱 검사(사용자 4개 + 해석(확인 전) 2개): card가 그 발표의 result 카드 / highlight가 그 문장 안에 글자 그대로 / why_slots가 초록에 글자 그대로(말·숫자) / ask_them이 질문 하나 ≤120자 / + 줄이 판정과 맞음(agrees에 "Found the opposite" 금지) / + ask_them의 숫자도 초록에 있음
+- 결과 카드가 없는 발표(데모·패널 등)는 부르지 않고 바로 실패(엔진 결과)
+
+## ② 통과 기준 결과
+- `node --test tests/app/why.test.mjs` 8/8 (키 없이)
+- 엔진 데이터로 입력 확인(호출 없음): 질문 5개 → 발표 35개 중 결과 카드 있는 것 29개, result 카드 118개 모두 문장이 **우리 초록**에서 그대로 찾아짐. 시스템 프롬프트 약 620토큰, 발표 하나 입력 약 600토큰
+- 실제 호출 샘플: **키를 받은 뒤** `tests/why/sample.mjs`로(아래 ⑥). 그전에는 문구 예시를 만들지 않음
+
+## ③ 결정과 이유 (운영 설계: 큰 서비스들이 LLM 기능을 두는 방식대로, 필요한 만큼만)
+| 원칙 | 여기서 |
+|---|---|
+| 모델·프롬프트·스키마를 버전으로 고정 | `MODEL`, `PROMPT_VERSION`, `WHY_SCHEMA` 상수. 응답 첫 줄 `meta`에 실림. 바꾸면 fixture 다시 녹화 |
+| 기본 꺼짐 + 즉시 끄는 스위치 | `WHY_ENABLED=1`일 때만. 끄면 503 `{off:true}` → 앱은 엔진 화면 그대로 |
+| 실패하면 닫힘(fail closed) | 프로덕션에서 Upstash가 없으면 꺼짐(인스턴스 메모리 카운터는 아무것도 못 막음) |
+| 예산 | 그날 전체 호출 `WHY_CALLS_PER_DAY`(기본 3000), 기기별 `WHY_PER_DEVICE_DAY`(기본 200). 요청 수가 아니라 **호출 수**로 셈. 기기 토큰은 폰이 만드니 진짜 상한은 그날 전체 |
+| 부분 실패는 부분만 | 발표 하나가 실패하면 그 발표만 엔진 결과. 순서 아니라 끝나는 대로 |
+| 시간 제한·취소 | 호출당 20초, 재시도 0(실시간), 폰이 떠나면 남은 호출 취소. 빌드 스크립트만 재시도 3 |
+| 출력은 믿지 않고 검사 | 서버와 앱 둘 다 `checkWhy`. 화면 말은 틀 + 초록 원문뿐 |
+| 개인정보: 남기지 않기 | 질문은 POST 본문으로만(주소·로그 X), 로그는 `{event, version, effort, ms, talks, calls, ok, failed, in, out, cache_read, reasons}`뿐, SDK 오류 메시지 안 남김(요청을 되울릴 수 있음). 답 캐시 서버에 없음 |
+| 회귀 검사 | 실제 답을 fixture로 저장 → `npm test`가 키 없이 계속 검사. 규칙을 바꿨는데 옛 실제 답이 깨지면 바로 보임 |
+| 오프라인 일괄 | 코너 질문은 미리(같은 함수, 이어 하기). 나중에 Batches API로 바꾸면 비용이 줄어듦(아직 안 함) |
+| 지연·품질 조절 | `WHY_EFFORT`(low·medium·high, 기본 medium)는 환경 변수로. 모델은 고정 |
+
+## ④ 남은 문제 / 확인 필요
+- **실제 호출 샘플 아직 안 함**: 키가 이 셸에 없음. 사용자가 넣으면 5개 돌려 문구·시간·토큰을 여기와 ⑥에 적음
+- 3초 규칙(사용자 「3초 넘거나 실패하면 엔진 결과 유지」): 앱 쪽 상수 `WHY_WAIT_MS = 3000`으로 둘 예정(앱 연결 때). Sonnet 5.5는 생각을 끌 수 없어 발표 하나가 3초를 넘을 수 있음 → 샘플에서 3초 안 비율을 재서 effort와 같이 정함
+- 결정 009 확인 필요 3개(기기별 카운터, 09 안내 문구, 판정이 다를 때 믹스 옮기기)
+- 프롬프트 캐시: 시스템 프롬프트가 약 620토큰이라 모델 최소 길이에 못 미치면 캐시가 안 됨 → 샘플의 `cache_read`로 확인
+- 엔진 쪽 내부 함수 사용(`eng.info`·`eng.phrases`·`eng.arc._card`)은 원준 확인 필요(why-input.js 한 곳에 모음)
+
+## ⑤ 다음 단계가 알아야 할 것: 앱에 어디에 어떻게 붙이나 (제출 뒤)
+1. **후보 만들기 = worker**: `ondevice.worker.js`에 op 하나(`whyInput({ query, keys })` → `whyCandidate(eng, id)` 목록). 엔진이 worker에 있으니 여기서만 만들 수 있음
+2. **부르기 = 작은 클라이언트**(`app/src/arc/why-client.js`, 새로): `fetch('/api/why', { method: 'POST', headers: { 'X-ARC-Device': <Q&A와 같은 기기 토큰> } })` → `response.body`를 줄 단위로 읽어 한 줄마다 `checkWhy(out, cand, 우리 초록)`(loadAbstracts) → 통과한 것만 콜백. 503 `off`·429·오프라인이면 조용히 엔진 화면
+3. **저장 = 폰**: DeviceState v7에 `why: { [arcId]: { [talkKey]: out } }`(themes·also처럼, 계약 안 바꿈). 다시 열 때는 저장된 것 바로, 질문이 바뀌면 지움
+4. **화면** (사용자 「이유 줄·하이라이트는 제자리 교체(레이아웃 안 흔들리게)」)
+   - 목록 한 줄 이유: `TalkItem`의 `why` 자리를 `whyLine(out)`으로 교체. 자리는 처음부터 두 줄 높이로 잡아 둠
+   - 14 맨 위 "Why go" 상자 → "From the abstract" 인용(`highlightAt`으로 `<mark>`) → "Ask them" + [Post this question](기존 Q&A `useQA`의 ask에 `ask_them` 그대로)
+   - 세션 이유: `sessionReason(같은 세션 발표들의 verdict)` — LLM 없음
+   - 코너 질문(05b·13b)을 열면 `data/curated/why/chi2026.json`에 미리 만든 답을 먼저 씀(호출 없음)
+5. **3초**: 요청 시작 3초 안에 온 줄만 지금 화면에 바꿔 끼우고, 늦게 온 줄은 저장만 해서 다음에 열 때 보임(해석(확인 전))
+
+## 운영 매뉴얼
+- **켜기**: Vercel 환경 변수 `ANTHROPIC_API_KEY`, `WHY_ENABLED=1`(+ Upstash 값은 이미 있음). preview에서 먼저
+- **끄기**: `WHY_ENABLED` 지우거나 0 → 다시 배포 없이 다음 요청부터 503(환경 변수 바꾼 뒤 재배포가 필요한 호스팅이면 재배포)
+- **상한 바꾸기**: `WHY_CALLS_PER_DAY`, `WHY_PER_DEVICE_DAY`
+- **지연이 길 때**: `WHY_EFFORT=low`
+- **모델·프롬프트 바꾸기**: `functions/why.mjs`의 `MODEL`/`PROMPT_VERSION`/`SYSTEM` 같이 바꾸고 → `tests/why/sample.mjs`로 fixture 다시 녹화 → `npm test` → 코너 답은 버전이 바뀌면 스크립트가 처음부터 다시 만듦
+- **보기**: Vercel 로그의 `"event":"why"` 줄(개수·ms·토큰·실패 이유). 질문 글은 없음
+
+## ⑥ 비용·토큰
+- 아직 실제 호출 없음(0원). 샘플 뒤 호출당 입력·출력 토큰과 3초 안 비율을 여기에 적고 하루 상한을 다시 정함
+- 코너 질문 전체(`--all`)는 약 2,000호출 — 샘플로 호출당 토큰을 잰 뒤 사용자 승인 받고 돌림
