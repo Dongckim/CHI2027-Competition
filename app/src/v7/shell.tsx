@@ -53,7 +53,9 @@ export function Page({ children, className, label, tabs, bg, bare }: { children:
   const main = (
     <main ref={ref} aria-label={label} className={cx('v7-page flex flex-1 flex-col gap-[12px] px-[18px] pt-[max(var(--safe-top),14px)] pb-[28px]', className)} style={bg ? { background: bg } : undefined}>
       {!bare && <AppBar className={tabs ? '-mb-[10px]' : undefined} />}
-      {children}
+      {/* under a tab the content takes at least the screen, so the credit starts below it: a page that loads or fills in (Home
+          after Loading…, search results) no longer pushes the credit down in view (CLS 0.16 / 0.05 → 0; 사용자 12/03 「자리 미리 확보」) */}
+      {tabs ? <div className="flex min-h-[100dvh] flex-col gap-[12px]">{children}</div> : children}
       {tabs && <Credit />}
     </main>
   );
@@ -262,8 +264,20 @@ export const placeLine = (t: Talk, walk: number | null) => [t.when, t.room, walk
 // ── Tab chrome: mini player (the next talk in My day) and the tab bar ──
 const ChromeCtx = createContext<{ skip: () => void } | null>(null);
 export const ChromeProvider = ChromeCtx.Provider;
+/** The person's text size against the default: iOS Dynamic Type through -apple-system-body (17 px at 100%), elsewhere the
+ *  root font size the browser setting gives (16 px at 100%). */
+function textScale() {
+  const root = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+  if (!CSS.supports('font', '-apple-system-body')) return root;
+  const el = document.createElement('span'); el.style.font = '-apple-system-body'; el.style.position = 'absolute'; el.style.visibility = 'hidden';
+  document.body.appendChild(el); const apple = parseFloat(getComputedStyle(el).fontSize) / 17; el.remove();
+  return Math.max(root, apple);
+}
+const useBigText = () => { const [big, setBig] = useState(() => textScale() >= 1.5); useEffect(() => { const f = () => setBig(textScale() >= 1.5); addEventListener('resize', f); addEventListener('focus', f); return () => { removeEventListener('resize', f); removeEventListener('focus', f); }; }, []); return big; };
 function TabChrome({ active }: { active: TabId }) {
   const p = useProgramme(), { next, live, walkTo } = useMyDay(p), ctx = useContext(ChromeCtx), own = mineOf(useV7());
+  // at 150% text or more the mini player goes, the tab bar stays: it took a third of the screen (사용자 12/03 「글자 150% 이상이면 미니 플레이어 숨김」)
+  const big = useBigText();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const set = () => document.documentElement.style.setProperty('--v7-chrome', `${ref.current?.offsetHeight ?? 0}px`);
@@ -272,7 +286,7 @@ function TabChrome({ active }: { active: TabId }) {
   });
   return (
     <div ref={ref} className="v7-chrome sticky bottom-0 z-30">
-      {next && (
+      {next && !big && (
         <MiniPlayer live={live} title={next.title}
           line={live ? `LIVE NOW · ${next.room}` : `Up next · ${placeLine(next, walkTo(next))}`}
           onOpen={() => push(`talk/${encodeURIComponent(next.key)}`)}
@@ -316,7 +330,7 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: 
         <h2 className="text-[17px] leading-[1.25] font-extrabold break-words">{t.title}</h2>
         <div className="flex flex-col">
           <SheetLine onClick={close(() => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved for later. It’s in After CHI', () => toggleSaved(k)); })}
-            label={saved ? '♥ Saved for later' : 'Save for later'} sub={saved ? 'Tap to take it out of Saved' : 'Keep it without a time. Saved lives in After CHI'} />
+            label={saved ? '♥ Saved for later' : 'Save for later'} sub={saved ? 'Tap to take it out of Saved' : 'Keep it without a time. Find saved talks in After CHI'} />
           <SheetLine onClick={close(() => push(`talk/${encodeURIComponent(k)}`))} label="Open talk" />
           {more?.map(m => <SheetLine key={m.label} onClick={close(m.run)} label={m.label} sub={m.sub} danger={m.danger} />)}
         </div>

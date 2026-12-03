@@ -20,8 +20,8 @@ import { useExploreData } from '../../explore/useExplore';
 import { searchTalks } from '../../../../data/scripts/search.mjs';
 import { Page, Eyebrow, Fine, Shelf, Card, Empty, Sheet, toast, useQuestion, isLive, TalkItem, type Question } from '../shell';
 import { Back, Field, GhostButton, Glyph, IconButton, KIND, MixTile, PendingTile, PrimaryButton, Segments, ShareButton, Tag, TextLink, type Kind } from '../ui';
-import { useV7, addToDay, removeFromDay, setCurrent, setWild, choose, unchoose, pairKey, setV7, addPick, removePick, addToMix, removeFromMix, setView, mineOf, type V7 } from '../state';
-import { useProgramme, DAYS, longDay, shortDay, dateNum, initials, type Programme, type Talk } from '../programme';
+import { makePath, useV7, addToDay, removeFromDay, setCurrent, setWild, choose, unchoose, pairKey, setV7, addPick, removePick, addToMix, removeFromMix, setView, mineOf, type V7 } from '../state';
+import { useProgramme, chiTalks, DAYS, longDay, shortDay, dateNum, initials, type Programme, type Talk } from '../programme';
 import { WHAT, kindIn, plainOf, isOpenQuestion, BAR_KINDS, type Mix } from '../mixes';
 import { push, tab } from '../nav';
 import { ShareSheet } from './share';
@@ -158,12 +158,13 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
   // "Starting soon" is today's; when today has nothing left, the next day that has talks, named ("Next: Wed")
   const upcoming = talks.filter(t => t.start != null && t.start >= now).sort((a, b) => a.start! - b.start!);
   const soon = upcoming.filter(t => t.day === upcoming[0]?.day);
-  const soonTitle = upcoming[0] && upcoming[0].day !== localDay(now, p?.tz ?? 'UTC') ? `Next: ${upcoming[0].weekday}` : 'Starting soon';
+  // "Starting soon" only within 15 minutes; later today it says how long ("In 4h · 14:00") (사용자 12/03)
+  const inHow = (t: Talk) => { const m = Math.round((t.start! - now) / 60000); return m <= 15 ? 'Starting soon' : `In ${m < 60 ? `${m} min` : `${Math.floor(m / 60)}h`} · ${t.clock}`; };
+  const soonTitle = upcoming[0] && upcoming[0].day !== localDay(now, p?.tz ?? 'UTC') ? `Next: ${upcoming[0].weekday}` : upcoming[0] ? inHow(upcoming[0]) : 'Starting soon';
   // each first author once, with their programme key (people.json) so the face opens their page (stage C2)
   const authorOf = (k: string) => ((p.schedule.index.papers.get(k) as { authors?: string[] } | undefined)?.authors ?? [])[0] ?? null;
   const people = [...new Map(upcoming.filter(t => t.first && authorOf(t.key)).map(t => [authorOf(t.key)!, t])).entries()].slice(0, 8).map(([person, t]) => ({ ...t, person }));
-  const types = q.arc.filters?.types ?? [], fdays = q.arc.filters?.days ?? [];
-  const total = useMemo(() => p.keys().filter(k => { const t = p.talk(k); return t && (!types.length || types.includes(t.kind)) && (!fdays.length || (t.day && fdays.includes(t.day))); }).length, [p, q.arc.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const total = chiTalks(p);
   const view = v.view[q.arc.id] ?? 'mix'; // By mix by default; each question keeps the last one chosen (사용자 결정 9)
   const inDay = q.keys.filter(k => v.day.includes(k)).length;
   return (
@@ -296,7 +297,7 @@ function NoDepends({ arc }: { arc: Arc }) {
       <span className="flex items-center gap-[6px]"><Glyph kind="depends" size={16} /><Eyebrow>It depends</Eyebrow></span>
       <span className="t-body">No talk in the programme shows where it depends.</span>
       <div className="flex flex-wrap gap-x-[14px]">
-        {explore && <TextLink onClick={() => { update(s => setQuery(s, explore)); push('when'); }}>Explore “{explore}” as a topic</TextLink>}
+        {explore && <TextLink onClick={() => { update(s => setQuery(s, explore)); push(makePath()); }}>Explore “{explore}” as a topic</TextLink>}
         <TextLink onClick={() => askEdit(arc.query)}>Ask a narrower question</TextLink>
       </div>
     </Card>
@@ -332,7 +333,7 @@ function TopicBlock({ q, onShare }: { q: Question; onShare: () => void }) {
     setCurrent(arc.id);
     toast('Now showing who says yes and where it depends');
   };
-  const askOwn = () => { const t = own.trim(); if (!t) return; update(s => setQuery(s, t)); push('when'); };
+  const askOwn = () => { const t = own.trim(); if (!t) return; update(s => setQuery(s, t)); push(makePath()); };
   const n = q.keys.length, count = res && res !== 'error' ? res.count : null;
   return (
     <section aria-label="Your topic" className="rise flex flex-col gap-[8px] rounded-[18px] border border-v7-line bg-v7-card px-[14px] pt-[14px] pb-[12px]">

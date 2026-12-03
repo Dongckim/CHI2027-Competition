@@ -4,9 +4,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Page, Card, Shelf, Empty, Eyebrow, Lead, Fine, Sheet, toast, useQuestion, useMyDay, isLive, TalkItem, Credit, BottomAction } from '../shell';
 import { Back, GhostButton, PrimaryButton, LiveBadge, Tag, Field, Glyph, Segments, type Kind } from '../ui';
-import { useProgramme, abstractOf, longDay, DAYS, type Programme, type Talk } from '../programme';
+import { useProgramme, abstractOf, longDay, shortDay, DAYS, type Programme, type Talk } from '../programme';
 import { kindIn, WHAT } from '../mixes';
-import { useV7, setV7, toggleSaved, addToDay, removeFromDay, addPick, removePick, setCurrent, mineOf, otherPapersOf, toggleHidden } from '../state';
+import { makePath, useV7, setV7, toggleSaved, addToDay, removeFromDay, addPick, removePick, setCurrent, mineOf, otherPapersOf, toggleHidden } from '../state';
 import { ChooseOne, DayGrid, slotOf, useQuestionOf } from './byday';
 import { AfterChi } from './after';
 import { dayClashes } from '../overlap.js';
@@ -18,7 +18,7 @@ import { useDevice, update, LANGUAGES } from '../../state/useDevice';
 import { useOnline } from '../../data/offline';
 import { loadAbstracts, loadDebut, loadPeople, loadInstitutions } from '../../data/load';
 import { DayStrip } from './share';
-import { heardOf, toggleHeard, votedOf, addVoted, setQuery } from '../../arc/draft.js';
+import { heardOf, toggleHeard, votedOf, addVoted, setQuery, arcOf, whenDays } from '../../arc/draft.js';
 import { useQaToken, listQuestions, ask, vote, flag, remove, type Question } from '../../arc/qa';
 import { closeQuestion, closeText } from '../../arc/talk.js';
 import { questionOf } from '../../arc/topic.js';
@@ -29,6 +29,7 @@ import { useArcs } from '../../arc/store';
 import { engineFor, type TribeId, type Arc } from '../../engine';
 import { streamWhy, streamPerson } from '../../arc/why-client.js';
 import { setWhy, type WhyOut } from '../state';
+import curatedOrgs from '../../../../data/curated/institutions.json';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -345,7 +346,7 @@ export function TalkView({ k }: { k: string }) {
       {similar.length > 0 && <><Shelf title="Similar, same day" />{similar.map(x => <TalkItem key={x} k={x} kind={kind} />)}</>}
 
       <div className="rise">
-        <GhostButton data-v7-wrap onClick={() => { update(s => setQuery(s, questionOf(t.title) ?? t.title)); push('when'); }}>Make mixes from this talk</GhostButton>
+        <GhostButton data-v7-wrap onClick={() => { update(s => setQuery(s, questionOf(t.title) ?? t.title)); push(makePath()); }}>Make mixes from this talk</GhostButton>
       </div>
       <Credit />
       {/* Add to my day and Save stay at hand at the bottom, over the mini player (사용자 결정 「"Add to my day"·"Save"를 화면 아래 고정 막대로」) */}
@@ -603,12 +604,15 @@ const scoreOf = (hay: string, s: string) => {
 /** A session's first talk by time (the feed lists them in its own order). */
 const firstOf = (p: Programme, keys: string[]) => keys.map(k => p.talk(k)).filter((t): t is Talk => !!t && t.start != null).sort((a, b) => a.start! - b.start!)[0];
 type Directory = {
-  people: { key: string; name: string; low: string; aff: string; talks: string[] }[];
+  people: { key: string; name: string; low: string; aff: string; talks: string[]; orgs: string[] }[];
   orgs: { key: string; name: string; low: string; talks: string[] }[];
   aliases: Record<string, string[]>;
   sessions: { key: string; name: string; low: string; talks: string[] }[];
 };
 let directory: Promise<Directory> | null = null;
+// one institution under several feed names (KAIST, "School of Computing, KAIST"…): shown as one, the feed untouched (사용자 12/03 「표시만 합침」)
+const SAME_ORG: Record<string, string> = Object.fromEntries(Object.entries((curatedOrgs as { display?: Record<string, string[]> }).display ?? {}).flatMap(([main, l]) => l.map(k => [k, main])));
+const orgOf = (k: string) => SAME_ORG[k] ?? k;
 /** People, institutions and sessions with their talks, built once from the feed files the app already has. */
 function directoryOf(p: Programme): Promise<Directory> {
   return (directory ??= Promise.all([loadPeople(), loadInstitutions()]).then(([people, inst]) => {
@@ -619,13 +623,14 @@ function directoryOf(p: Programme): Promise<Directory> {
     }
     const byOrg = new Map<string, Set<string>>();
     const ppl = Object.entries(people).filter(([key]) => byAuthor.has(key)).map(([key, x]) => {
-      for (const a of x.affiliations) { const set = byOrg.get(a.institutionKey) ?? byOrg.set(a.institutionKey, new Set()).get(a.institutionKey)!; byAuthor.get(key)!.forEach(t => set.add(t)); }
-      return { key, name: x.name, low: x.name.toLowerCase(), aff: [...new Set(x.affiliations.map(a => a.institution))].join(' · '), talks: byAuthor.get(key)! };
+      for (const a of x.affiliations) { const o = orgOf(a.institutionKey); const set = byOrg.get(o) ?? byOrg.set(o, new Set()).get(o)!; byAuthor.get(key)!.forEach(t => set.add(t)); }
+      return { key, name: x.name, low: x.name.toLowerCase(), aff: [...new Set(x.affiliations.map(a => a.institution))].join(' · '), talks: byAuthor.get(key)!, orgs: [...new Set(x.affiliations.map(a => orgOf(a.institutionKey)))] };
     });
     const orgs = inst.institutions.filter(o => byOrg.has(o.key)).map(o => ({ key: o.key, name: o.name, low: o.name.toLowerCase(), talks: [...byOrg.get(o.key)!] }));
     const sessions = ((p.schedule.sessions ?? []) as { key: string; name: string }[]).filter(x => bySession.has(x.key))
       .map(x => ({ key: x.key, name: x.name, low: x.name.toLowerCase(), talks: bySession.get(x.key)! }));
-    return { people: ppl, orgs, aliases: inst.lookup, sessions };
+    const aliases = Object.fromEntries(Object.entries(inst.lookup).map(([n, l]) => [n, [...new Set(l.map(orgOf))]]));
+    return { people: ppl, orgs, aliases, sessions };
   }).catch(e => { directory = null; throw e; }));
 }
 export const useDirectory = (p: Programme | null) => {
@@ -815,7 +820,7 @@ export function OrgView({ id }: { id: string }) {
   if (!p || !d) return <Loading label="Institution" />;
   const o = d.orgs.find(x => x.key === id);
   if (!o) return <Missing label="Institution" />;
-  const people = d.people.filter(x => x.talks.some(t => o.talks.includes(t)) && x.aff.includes(o.name)).length;
+  const people = d.people.filter(x => x.orgs.includes(o.key)).length; // by key: "KAIST" authors were missed when the name was spelled otherwise
   return <ListPage label="Institution" eyebrow="Institution" title={o.name} sub={`${plural(o.talks.length, 'talk')} · ${plural(people, 'author')} at CHI`} keys={o.talks} />;
 }
 export function SessionView({ id }: { id: string }) {
@@ -861,7 +866,7 @@ type MySeg = 'today' | 'week' | 'after';
 let justSeen: { j: { ids: string[]; note: string; at: number }; seen: number } | null = null; // a second mount right after landing (the tab remounts) still sees it
 let lastMySeg: MySeg | null = null, lastMyDay: string | null = null; // kept across Back (the tab remounts)
 export function MyChi() {
-  const p = useProgramme(), v = useV7(), arcs = useArcs();
+  const p = useProgramme(), v = useV7(), arcs = useArcs(), dev7 = useDevice();
   const { list, next, live, now } = useMyDay(p);
   const qOf = useQuestionOf(v);
   const over = p ? isOver(now, { days: DAYS, timeZone: p.tz }) : false;
@@ -903,12 +908,14 @@ export function MyChi() {
   const week = list.filter(visible), nClash = DAYS.reduce((s, d) => s + clashes(d).length, 0);
   const jump = (id: string) => () => { setSeg('after'); requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' })); };
   const nPapers = otherPapersOf(v).length;
+  const atDays = whenDays((arcOf(dev7).draft as { when: string }).when, DAYS) as string[];
+  const atLine = !atDays.length ? 'All week' : atDays.map(d => shortDay(d)).join(', ');
   const LINK = "relative inline-flex min-h-[44px] shrink-0 items-center t-label-semibold text-v7-accent before:absolute before:-inset-y-[12px] before:inset-x-0 before:content-['']";
   return (
     <Page label="My CHI" tabs="mychi">
       <div className="rise flex items-center justify-between gap-[8px]">
         <h1 className="t-title-page">My CHI</h1>
-        {qs.length > 0 && <GhostButton onClick={() => setQsOpen(true)}>Questions {shownQ}/{qs.length}</GhostButton>}
+        {qs.length > 0 && <GhostButton onClick={() => setQsOpen(true)}>{shownQ === qs.length ? 'All questions' : `${shownQ} of ${plural(qs.length, 'question')}`}</GhostButton>}
       </div>
       {just && (
         <div role="status" className="rise flex flex-col gap-[6px] rounded-[14px] bg-v7-ink px-[14px] py-[12px] text-white">
@@ -933,6 +940,11 @@ export function MyChi() {
               <button type="button" onClick={jump('saved')} className={LINK}>♡ Saved {v.saved.length} ›</button>
               {nPapers > 0 && <button type="button" onClick={jump('papers')} className={LINK}>Your papers {nPapers} ›</button>}
             </span>
+          </div>
+          {/* the days asked once in 09, changed here (사용자 12/03 「My CHI에서 수정 가능」) */}
+          <div className="rise flex flex-wrap items-center justify-between gap-x-[8px]">
+            <p className="t-body-small text-v7-muted">You&rsquo;re at CHI: <b className="text-v7-ink">{atLine}</b></p>
+            <button type="button" onClick={() => push('when/edit')} className={LINK}>Change days ›</button>
           </div>
           <DayGrid label="Days of CHI in your day" day={day} onDay={setDay} count={d => on(d).filter(visible).length} clashes={d => clashes(d).length}
             dots={d => on(d).filter(visible).map(t => ({ key: t.key, color: 'var(--v7-ink)', filled: true }))} />

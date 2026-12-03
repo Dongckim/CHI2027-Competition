@@ -554,3 +554,22 @@ Figma 갱신: 07p "Do you have a paper at CHI?"(950:2182)와 07r "Is this your p
 - My CHI This week 점은 잉크색 하나(내 일정만이라 관점 색 대신), 숨긴 질문의 발표 수를 빈 날 문구에 덧붙임
 - 예전 "From friends" 칸은 없앰: 친구 질문은 Home 칩 줄(friend) + After CHI What you explored(From a friend). 링크를 받은 뒤 착지는 My CHI → After CHI("Just added")
 - Home의 This week 인사이트 카드(Stay put·Free time·Walking 등)와 Read later는 지움
+
+## 43. V11 뒤 결정: 숫자·큰 글자·When 한 번·문구 (2026-12-03, 디자이너 확인 전)
+출처: 사용자 12/03 메시지 B. 화면은 `docs/stages/D1-shots/b/{before,after}/` (390px, 라이트·다크·200%).
+
+1. **숫자 하나로** — 사용자 결정 「숫자: 프로그램 데이터에서 계산하는 함수 하나로 통일, 모든 화면이 그것만 사용. "talks" = 시간 배정된 발표 전체. 공유 카드 숫자 = 받는 사람이 열었을 때 보이는 개수」
+   - "CHI talks"는 `chiTalks(p)`(시간 있는 발표 전체, chi2026 2,531) 하나만 사용합니다. Home "4 mixes from 2,531 CHI talks"와 10 "Reading 2,531 CHI talks"는 이제 질문마다 다르지 않습니다. 전에는 고른 날·종류로 거른 수라 2,624, 2,782처럼 달랐습니다.
+   - 공유 숫자는 `sharedTalkCount`(link.js)로 셉니다. 카드, 채팅 미리보기(/s/ og·description), 받는 화면의 "N talks"·"Add keeps all N talks"·날짜 칩이 모두 같은 수입니다.
+   - 9 vs 12의 원인: 카드의 talks 줄은 Arc 노드만 셌고(9), 막대 옆 개수와 og 그림은 링크에 든 wildcard 3개까지 셌습니다(12). 받는 화면은 노드 수만 말하고 wildcard는 따로 보여 줬습니다.
+2. **큰 글자** — 사용자 결정 「글자 150% 이상이면 미니 플레이어 숨김. 하단 바는 유지」
+   - 글자 크기는 iOS에서 `-apple-system-body`(100% = 17px), 그 밖에서는 루트 글자 크기(100% = 16px)로 잽니다.
+   - iOS Safari의 aA 페이지 확대는 이 값에 잡히지 않습니다. 해석(확인 전)
+3. **When 한 번** — 사용자 결정 「"When are you at CHI?"는 처음 한 번만, 모든 질문에 공통, My CHI에서 수정 가능」
+   - 두 번째 질문부터는 Ask에서 바로 만들기로 갑니다.
+   - My CHI → This week에 "You're at CHI: All week · Change days ›"가 있고, 누르면 같은 화면이 Save 버튼으로 열립니다.
+   - 바꾼 날은 새 질문부터 적용되고, 이미 있는 믹스는 그대로 둡니다. 해석(확인 전)
+   - When 화면에 있던 Claude 전송 안내도 처음 한 번만 보입니다. 확인 필요
+   - 동네 화면(11)은 질문마다 내용이 다릅니다. 종족, "Most of the talks closest to your question are in …", "Also close to …"가 질문의 Arc에서 나옵니다. 그래서 화면은 남기고 오른쪽 위에 **Skip**을 두었습니다(사용자 「질문마다 내용이 달라지면 남기고 Skip 추가」).
+4. **문구** — 사용자 결정 「"Starting soon"은 15분 이내만. 그 외 "In 4h · 14:00"」, 「"Saved lives in After CHI" → "Find saved talks in After CHI"」, 「"Questions 2/2" → 전부면 "All questions", 일부면 "2 of 3 questions"」
+   - 1시간 안은 "In 40 min · 10:40"으로 씁니다. 해석(확인 전)
