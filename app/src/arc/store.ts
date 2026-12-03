@@ -12,13 +12,17 @@ let ready: Promise<IDBDatabase | null> | null = null;
 function open(): Promise<IDBDatabase | null> {
   return (ready ??= new Promise(resolve => {
     try {
+      let settled = false;
+      const done = (db: IDBDatabase | null) => { if (settled) return; settled = true; if (!db) persistent = false; resolve(db); };
       const req = indexedDB.open(DB, 1);
       req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: 'id' });
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => { persistent = false; resolve(null); };
-      req.onblocked = () => { persistent = false; resolve(null); };
-      // a browser that never answers (audit 11/27: Home stayed blank): after 3 s, memory only, with the note that says so
-      setTimeout(() => { persistent = false; resolve(null); }, 3000);
+      req.onsuccess = () => done(req.result);
+      req.onerror = () => done(null);
+      req.onblocked = () => done(null);
+      // a browser that never answers (audit 11/27: Home stayed blank): after 3 s, memory only, with the note that says so.
+      // Only if it has not answered: it used to fire anyway, so every tab called itself memory-only 3 s in and stopped
+      // reading what other tabs saved (12/03: a move opened in a new tab never showed in the first one)
+      setTimeout(() => done(null), 3000);
     } catch { persistent = false; resolve(null); }
   }));
 }

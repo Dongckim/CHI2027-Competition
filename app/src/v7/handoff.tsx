@@ -64,6 +64,28 @@ export function useCarriedIn() {
   }, []);
 }
 
+// ARC tabs of this browser talk on one channel: the phone's browser opens a move in a NEW tab (Instagram, LinkedIn…), so
+// that tab adds to the same storage, tells the ARC tab already open, and says it can be closed — it read as a second,
+// separate ARC (사용자 12/03 「기존 메인탭에서 열리지 않고 새로운탭에서 열리니까 … 새로운 arc를 만드는 느낌」).
+const tabs = typeof BroadcastChannel === 'function' ? new BroadcastChannel('arc-tabs') : null;
+const me = Math.random().toString(36).slice(2);
+if (tabs) tabs.addEventListener('message', e => {
+  const m = e.data as { t: string; from: string; what?: string };
+  if (m.from === me) return;
+  if (m.t === 'ping') tabs.postMessage({ t: 'pong', from: me });
+  if (m.t === 'moved') toast(`Added from your other browser · ${m.what}`);
+});
+/** Is another ARC tab open in this browser? (asks, waits a moment) */
+function otherTab(): Promise<boolean> {
+  if (!tabs) return Promise.resolve(false);
+  return new Promise(res => {
+    const on = (e: MessageEvent) => { if ((e.data as { t: string; from: string }).t === 'pong' && e.data.from !== me) { tabs.removeEventListener('message', on); res(true); } };
+    tabs.addEventListener('message', on);
+    tabs.postMessage({ t: 'ping', from: me });
+    setTimeout(() => { tabs.removeEventListener('message', on); res(false); }, 450);
+  });
+}
+
 /** The note at the top inside an app's browser. */
 export function InAppBar() {
   const app = inAppOf();
@@ -101,6 +123,7 @@ type Bundle = { v: 1; arcs: Arc[]; v7: Partial<V7>; heard: string[] };
 export function MoveIn({ data }: { data: string }) {
   const v = useV7(), dev = useDevice();
   const [b, setB] = useState<Bundle | 'bad' | null>(null);
+  const [doneElsewhere, setDoneElsewhere] = useState<string | null>(null);
   useEffect(() => { void decodeMove(data).then(x => setB((x as Bundle | null) ?? 'bad')); }, [data]);
   if (b === null) return <Page label="Bring your ARC"><p role="status" className="t-body text-v7-muted">Reading…</p></Page>;
   if (b === 'bad') return <Page label="Bring your ARC"><Eyebrow>Bring your ARC</Eyebrow><Lead>This link is incomplete. Copy it again from the other browser.</Lead><PrimaryButton onClick={() => replace('home')}>Go to Home</PrimaryButton></Page>;
@@ -112,10 +135,21 @@ export function MoveIn({ data }: { data: string }) {
     const have = heardOf(dev) as Set<string>;
     update(s => b.heard.filter(k => !have.has(k)).reduce((st, k) => toggleHeard(st, k) as typeof s, s));
     try { sessionStorage.setItem('arc.escaped', '1'); } catch { /* no storage */ }
+    if (await otherTab()) { tabs?.postMessage({ t: 'moved', from: me, what: what || 'your ARC' }); setDoneElsewhere(what || 'Your ARC'); return; }
     replace('home');
     toast('Your ARC is here');
   };
   void v;
+  if (doneElsewhere) return (
+    <Page label="Added to your ARC">
+      <div className="flex flex-col gap-[10px] pt-[24px]">
+        <Eyebrow>Added</Eyebrow>
+        <h1 className="t-title-page">It&rsquo;s in your ARC</h1>
+        <Lead>{doneElsewhere} joined the ARC you already had. Your other ARC tab shows it now, so you can close this one.</Lead>
+      </div>
+      <GhostButton onClick={() => replace('home')}>Stay in this tab</GhostButton>
+    </Page>
+  );
   return (
     <Page label="Bring your ARC">
       <div className="flex flex-col gap-[10px] pt-[24px]">
