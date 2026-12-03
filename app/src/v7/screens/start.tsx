@@ -390,7 +390,9 @@ export function When() {
         </div>
       </div>
       {/* Figma says the question goes to a server and Claude; today the engine runs on the phone, so this says that */}
-      <Fine className="rise">ARC builds your mixes on this phone. Your question, saves and schedule stay here.</Fine>
+      {/* the question leaves the phone for "Why it's here" (decision 009); 사용자 12/03 문구 「When you write your own question, it's sent to
+          Claude (Anthropic)… It isn't stored.」, the middle (what for) 해석(확인 전) */}
+      <Fine className="rise">ARC builds your mixes on this phone. When you write your own question, it&rsquo;s sent to Claude (Anthropic) to explain why each talk fits. It isn&rsquo;t stored.</Fine>
       <BottomAction>
         <PrimaryButton disabled={!ok} why={!chosen.length ? 'Pick at least one day to continue' : 'Pick at least one kind of talk to continue'} onClick={() => replace('building')}>Make my mixes</PrimaryButton>
       </BottomAction>
