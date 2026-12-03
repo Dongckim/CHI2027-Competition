@@ -232,7 +232,7 @@ export function useQuestion(id?: string | null): Question | null | undefined {
     if (!arc) return null;
     const w = wild ?? [];
     const engineMixes = mixesOf(arc, w, p, v.themes[arc.id]);
-    const mixes = [...picksMix(v.picks[arc.id]), ...engineMixes]; // your picks lead, the question's counts stay the engine's
+    const mixes = [...picksMix(v.picks[arc.id], arc.source === 'received' ? 'Their picks' : 'My picks'), ...engineMixes]; // your picks lead, the question's counts stay the engine's
     const keys = [...new Set(engineMixes.flatMap(m => m.keys))];
     return { arc, mixes, wild: w, mode: modeOf(arc), keys, save: (a: Arc) => saveArc(a) };
   }, [arc, wild, p, v.themes[arc?.id ?? ''], v.picks[arc?.id ?? '']]); // eslint-disable-line react-hooks/exhaustive-deps

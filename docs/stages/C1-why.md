@@ -136,3 +136,11 @@ POST /api/why   X-ARC-Device: <폰 토큰>   { question, talks: [후보 ≤20] }
 - 넘겨주기: `#/v7/move/<data>` = 질문(Arc 전체)·v7 목록(Saved·My day·My picks 등, Claude 캐시는 뺌)·들은 발표를 JSON → deflate → base64url. #뒤라 서버로 안 감. 받는 쪽 "Bring your ARC here?"에서 확인 후 합침(있던 것은 안 지움, 옮겨 온 질문이 열림). My CHI 맨 아래 "Move ARC to another browser"(다른 폰에도 됨)
 - 확인: Instagram(iPhone) UA → 안내 → 주소가 move 링크(1,825자) → 새 브라우저에서 열기 → Bring it here → 질문이 홈에. 카카오톡 UA → 한 번 시도(플래그). 실제 카카오톡·인스타그램 앱에서는 확인 안 함(실기기 필요)
 - 고침(12/03, fix/handoff-friends): 사용자 「메인 브라우저에 from friends 에만 추가되는게 아니라 그 친구 내용으로 다 바뀌어버려」 — 카톡 자동 전환이 친구 링크 대신 카톡 브라우저 저장분을 move 링크로 싸서 넘겼고, 가져오면 열린 질문을 바꿨음. 이제 자동 전환은 지금 주소 그대로(친구 링크는 친구 링크), 받기 화면(#/v7/r/…)의 안내 버튼도 그 링크 그대로, move는 안내 버튼(받기 화면 밖)·My CHI에서만. 가져올 때 이 브라우저에 열린 질문이 있으면 그대로 둠
+
+## ⑮ 막대 다섯 칸·질문 삭제·New question·인앱 주소에 ARC (12/03, stage/C6-bar-delete)
+사용자 「질문 삭제 기능도 추가해줘, 그리고 WildCard랑 mypick도 그래프바에 같이 그려지고, 계속 실시간 반영되는 느낌으로 수정 - OG Image도 마찬가지」, 「Another Question 추가하는 버튼이 눈에 확 안띄어서」, 「링드인이랑 인스타그램은 바로 이동이 안된다. Open external browser 하면 … 아예 새로 시작되는 느낌」
+- 막대: Agrees · It depends · New angles · Wildcards · My picks(잉크) 다섯 칸, 홈·공유 미리보기·받는 화면·OG 그림이 같은 막대(`BAR`, `countsText`). 링크 v2가 W(와일드카드)·P(내 픽)를 같이 실음(Arc 노드가 아니라 곁에; 받은 쪽은 그 질문의 wild·"Their picks"로 보관). 예전 링크는 그대로 열림. 홈 막대는 0.9초 전환이라 + 하거나 와일드카드가 들어오면 그 자리에서 자람. OG 그림 주소 v=5
+- 질문 삭제: 질문 카드 ⋯ → Edit this question / Delete this question(빨강) → 바로 지우고 토스트 Undo(Q&A 삭제와 같은 방식). 다음 질문이 열림, 없으면 빈 홈. Saved·My day는 그대로
+- + New question: 홈 세그먼트 아래 질문 줄 맨 앞, 파란 알약, 질문이 하나여도 늘 보임
+- 인앱 주소: 인앱 브라우저(LinkedIn 추가)에서는 주소가 늘 `#/v7/<화면>~arc=<data>`를 달고 있음(바뀐 뒤 0.8초) → 앱의 ⋯ → 외부 브라우저로 열기만 해도 따라감. 폰 브라우저에서 ~arc=가 오면 "Bring your ARC here?". 받기 링크(#/v7/r/…)에는 안 붙임. iPhone에서 앱이 Safari를 바로 열게 할 수는 없음(⋯ 한 번은 필요)
+- 확인: 흉내 Instagram·LinkedIn(iPhone) → 질문 만들기 → 주소에 ~arc=(약 0.9–1 KB) → 새 브라우저로 그 주소 → Bring → 홈에 질문, 주소 정리. v7-check 190/190(막대 = 공유 막대 다섯 칸, + New question, 삭제 → Undo)

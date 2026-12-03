@@ -2,7 +2,7 @@
 // all talks of a question, and one mix with + Add talks and ⋯ swap. Everything is counted from the Arc and the programme;
 // nothing is written per question (mix names, "why" lines and summaries wait for Claude: docs/handoff/claude-api-plan.md).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useArcs, saveArc } from '../../arc/store';
+import { useArcs, saveArc, deleteArc } from '../../arc/store';
 import { engineFor, topicHelp, type Arc, type ArcNode } from '../../engine';
 import { useNow, realNow } from '../../clock.js';
 import { heardOf, hideTalk, unhideTalk, hiddenOf, setQuery } from '../../arc/draft.js';
@@ -201,10 +201,14 @@ export function Home() {
     <Page label="Home" tabs="home">
       <TopBar title={greet} onShare={() => setShare(true)} />
       <div className="rise"><Segments label="When" value={seg} onChange={setSeg} options={[{ id: 'today', name: 'Today' }, { id: 'week', name: 'This week' }, { id: 'after', name: 'After CHI' }]} /></div>
-      {/* Design extension (not in Figma): more than one question on this phone → switch between them here */}
-      {mine.length > 1 && (
-        // a quiet second row under the segments: outlined, not filled, so it does not compete with Today / This week
+      {/* Your questions, always one row under the segments, led by + New question (사용자 12/03 「Another Question 추가하는 버튼이 눈에
+          확 안띄어서 … 여러가지 질문을 계속 생성할 수 있도록」): new is the one filled pill, the questions are outlined */}
+      {(
         <div role="group" aria-label="Your questions" className="v7-rail rise -mx-[18px] -mt-[4px] flex gap-[6px] px-[18px] py-[6px]">
+          <button type="button" onClick={askNew}
+            className="relative inline-flex h-[32px] shrink-0 items-center gap-[4px] rounded-full bg-v7-accent px-[12px] t-label-semibold text-white before:absolute before:-inset-y-[6px] before:inset-x-0 before:content-['']">
+            <span aria-hidden="true" className="text-[17px] leading-none">+</span>New question
+          </button>
           {mine.map(a => {
             const on = a.id === q.arc.id;
             return (
@@ -315,9 +319,36 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
   );
 }
 
+// ⋯ on the question: edit it (a new question from these words) or delete it, with Undo as everywhere else (사용자 12/03 「질문 삭제 기능」)
+function QuestionMenu({ arc }: { arc: Arc }) {
+  const [open, setOpen] = useState(false);
+  const arcs = useArcs();
+  const remove = async () => {
+    setOpen(false);
+    const next = (arcs ?? []).find(a => a.source === 'mine' && a.id !== arc.id) ?? null;
+    await deleteArc(arc.id);
+    setCurrent(next?.id ?? null);
+    toast('Question deleted', () => { void saveArc(arc).then(() => setCurrent(arc.id)); });
+  };
+  return (
+    <>
+      <IconButton compact icon="more" label="Question options" onClick={() => setOpen(true)} />
+      <Sheet open={open} onClose={() => setOpen(false)} label="Question options">
+        <h2 className="text-[17px] leading-[1.25] font-extrabold break-words">{arc.query}</h2>
+        <div className="flex flex-col">
+          <button type="button" onClick={() => { setOpen(false); askEdit(arc.query); }} className="flex min-h-[52px] items-center border-b border-v7-line text-left t-label-semibold">Edit this question</button>
+          <button type="button" onClick={() => void remove()} className="flex min-h-[52px] items-center text-left t-label-semibold text-v7-live">Delete this question</button>
+        </div>
+        <Fine>Deleting removes its mixes and My picks from this phone. Saved talks and your day stay.</Fine>
+      </Sheet>
+    </>
+  );
+}
+
 function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: number; done: boolean; onShare: () => void }) {
   const count = (k: Kind) => q.mixes.filter(m => m.kind === k).reduce((s, m) => s + m.keys.length, 0);
-  const c = Object.fromEntries(QUESTION_KINDS.map(k => [k, count(k)])) as Record<Kind, number>;
+  const c = Object.fromEntries([...QUESTION_KINDS, 'pick' as Kind].map(k => [k, count(k)])) as Record<Kind, number>;
+  const legend: Kind[] = [...QUESTION_KINDS, ...(c.pick ? ['pick' as Kind] : [])];
   const mixOf = (k: Kind) => q.mixes.find(m => m.kind === k);
   // the bar grows once the reveal has shown that kind (grows from 0 after mount: v7-dist transition)
   const [grown, setGrown] = useState(reduced());
@@ -326,7 +357,10 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
   const shownKind = (k: Kind) => revealed == null || order.indexOf(k) < revealed;
   return (
     <section aria-label="How CHI answers your question" className="rise flex flex-col gap-[8px] rounded-[18px] border border-v7-line bg-v7-card px-[14px] pt-[14px] pb-[10px]">
-      <div className="flex flex-col gap-[3px]"><Eyebrow>Your question</Eyebrow><span className="text-[19px] leading-[1.25] font-semibold">{q.arc.query}</span></div>
+      <div className="flex items-start justify-between gap-[8px]">
+        <div className="flex min-w-0 flex-col gap-[3px]"><Eyebrow>Your question</Eyebrow><span className="text-[19px] leading-[1.25] font-semibold">{q.arc.query}</span></div>
+        <QuestionMenu arc={q.arc} />
+      </div>
       {/* both lines sit in one cell, so the card is its final height from the start: it used to grow by ~75 px when the
           reveal ended and push the tiles down (사용자 「질문 등록할때도 한번 튕기는 형상」 12/02) */}
       <p role="status" className="grid text-[15px] leading-[1.35] font-extrabold">
@@ -337,7 +371,7 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
         {BAR_KINDS.map(k => <span key={k} data-bar={k} className="min-w-0 basis-0" style={{ background: KIND[k].color, flexGrow: grown && shownKind(k) ? c[k] : 0 }} />)}
       </div>
       <div className="grid grid-cols-2 gap-x-[10px]">
-        {QUESTION_KINDS.map(k => {
+        {legend.map(k => {
           const m = mixOf(k), on = shownKind(k) && !!m?.keys.length;
           const body = <><Glyph kind={k} size={14} /><span><b className="tabular-nums">{shownKind(k) ? c[k] : '–'}</b> {plainOf(k, shownKind(k) ? c[k] : 2, q.arc.query)}</span></>;
           return on
@@ -347,7 +381,7 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
       </div>
       {/* kept in place while the reveal runs (hidden, out of the tab order), then faded in: no jump */}
       <div className={cx('flex flex-col gap-[8px] transition-[opacity,visibility] duration-300', !done && 'invisible opacity-0')}>
-        <Fine>A count of the {plural(c.agree + c.depends + c.angle, 'talk')} ARC sorted (wildcards aside), not a verdict. Read them before you quote it.</Fine>
+        <Fine>The bar is every talk in your mixes. The verdict counts the {plural(c.agree + c.depends + c.angle, 'talk')} ARC sorted (wildcards and picks aside); read them before you quote it.</Fine>
         <ShareButton onClick={onShare}>Send to a colleague</ShareButton>
       </div>
     </section>

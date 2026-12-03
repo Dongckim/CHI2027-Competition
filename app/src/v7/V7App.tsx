@@ -7,7 +7,7 @@ import { useArcs } from '../arc/store';
 import { useV7, addToDay, removeFromDay } from './state';
 import { useProgramme } from './programme';
 import { ChromeProvider, Toaster, toast, useMyDay } from './shell';
-import { InAppBar, MoveIn, useEscapeKakao } from './handoff';
+import { InAppBar, MoveIn, useEscapeKakao, useCarryInAddress, useCarriedIn } from './handoff';
 import { isDemo, setDemoNow } from '../clock.js';
 import {
   Back, Chip, Field, GhostButton, Glyph, IconButton, KIND, LiveBadge, MiniPlayer, MixTile, Option, PendingTile, PillButton,
@@ -144,6 +144,8 @@ export function V7App() {
   const { next } = useMyDay(p);
   const head = route.split('/')[0];
   useEscapeKakao(route);
+  useCarryInAddress(route);
+  useCarriedIn();
   // opening the app: the first time 01, afterwards Home (also for someone with questions from the earlier ARC screens)
   const arcs = useArcs();
   useEffect(() => { if (!route && arcs) replace(v.welcomed || arcs.length ? 'home' : 'welcome'); }, [route, v.welcomed, arcs]);

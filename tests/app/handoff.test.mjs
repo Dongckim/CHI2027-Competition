@@ -10,6 +10,7 @@ test('handoff: in-app browsers are told apart from the phone browser', () => {
   assert.equal(inAppOf('Mozilla/5.0 (Linux; Android 14) Instagram 320.0.0').id, 'instagram');
   assert.equal(inAppOf('Mozilla/5.0 (iPhone) [FBAN/FBIOS;FBAV/450.0]').id, 'facebook');
   assert.equal(inAppOf('Mozilla/5.0 (iPhone) Safari/604.1 Line/14.0.0').id, 'line');
+  assert.equal(inAppOf('Mozilla/5.0 (iPhone) Mobile/15E148 [LinkedInApp]/9.30.1').id, 'linkedin');
   assert.equal(inAppOf('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Version/18.0 Mobile/15E148 Safari/604.1'), null);
   assert.equal(kakaoExternal('https://arc2027.com/#/v7/home'), 'kakaotalk://web/openExternal?url=https%3A%2F%2Farc2027.com%2F%23%2Fv7%2Fhome');
   assert.equal(chromeIntent('https://arc2027.com/#/v7/move/zAB'), 'intent://arc2027.com/#/v7/move/zAB#Intent;scheme=https;package=com.android.chrome;end');

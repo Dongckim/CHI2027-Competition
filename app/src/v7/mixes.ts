@@ -43,14 +43,15 @@ export const isOpenQuestion = (q: string) => /^\s*(how|what|why|which|who|whom|w
 /** "1 says yes", "2 say yes", "1 wildcard"; an open question's Agrees "answer it" (review 12/02: "1 wildcards"). */
 export const plainOf = (k: Kind, n: number, query = '') => (k === 'agree' && isOpenQuestion(query) ? (n === 1 ? 'answers it' : 'answer it') : n === 1 ? ONE[k] : PLAIN[k]);
 
-// The answer bar everywhere (Home, the share preview, the OG picture): the three angles only. Wildcards stay on the phone and are
-// not in a link, so a shared preview could never draw them (사용자 12/03 「Share랑 yourQuestion bar … 통일」).
-export const BAR_KINDS: Kind[] = ['agree', 'depends', 'angle'];
+// The answer bar everywhere (Home, the share preview, the OG picture): agree · depends · new angle · wildcard · your picks, in
+// that order (link.js BAR), the link carrying the last two so all three draw the same bar (사용자 12/03 「WildCard랑 mypick도
+// 그래프바에 같이 그려지고, 계속 실시간 반영되는 느낌으로 … OG Image도 마찬가지」).
+export const BAR_KINDS: Kind[] = ['agree', 'depends', 'angle', 'wild', 'pick'];
 
 export const modeOf = (arc: Pick<Arc, 'query'>) => (isTopic(arc.query) ? 'topic' : 'question') as 'topic' | 'question';
 
 /** Your picks (Search +) as a mix, first when there are any; outside the engine and the contract (DeviceState v7.picks). */
-export const picksMix = (keys: string[] | undefined): Mix[] => (keys?.length ? [{ id: 'P', kind: 'pick', title: 'My picks', sub: SUB.pick, keys }] : []);
+export const picksMix = (keys: string[] | undefined, title = 'My picks'): Mix[] => (keys?.length ? [{ id: 'P', kind: 'pick', title, sub: title === 'My picks' ? SUB.pick : 'Talks your friend added to this question', keys }] : []);
 
 export function mixesOf(arc: Arc, wild: string[], p: Programme | null, themes?: Theme[]): Mix[] {
   const wildMix: Mix = { id: 'W', kind: 'wild', title: TITLE.wild, sub: SUB.wild, keys: wild.filter(k => !arc.nodes.some(n => n.key === k)) };

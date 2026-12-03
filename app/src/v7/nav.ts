@@ -5,7 +5,8 @@ import { useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 
 type Dir = 'push' | 'pop' | 'fade' | 'tab';
-const read = () => location.hash.replace(/^#\/?v7\/?/, '');
+// an in-app browser keeps this browser's ARC after the route as ~arc=<data> (v7/handoff.tsx); it is not part of the route
+const read = () => location.hash.replace(/^#\/?v7\/?/, '').split('~arc=')[0];
 let route = read();
 let depth = (history.state as { v7?: number } | null)?.v7 ?? 0;
 const listeners = new Set<() => void>();

@@ -4,7 +4,7 @@
 // not have, so it is not offered.
 import { useEffect, useMemo, useState } from 'react';
 import { encode } from 'uqr';
-import { encodeLink, decodeLink, receivedArc, angleCounts, dayRange, MAX_NODES } from '../../arc/link.js';
+import { encodeLink, decodeLink, receivedArc, angleCounts, dayRange, countsText, BAR, MAX_NODES } from '../../arc/link.js';
 import { TRIBE } from '../../arc/tribes.js';
 import { labelOf } from '../../arc/label.js';
 import { isTopic } from '../../arc/topic.js';
@@ -19,7 +19,7 @@ import { abstractFileDay } from '../../explore/format';
 import { now as nowMs } from '../../clock.js';
 import { PrimaryButton, SecondaryButton, GhostButton, Back, TextLink, Field } from '../ui';
 import { Page, Eyebrow, Lead, Fine, Sheet, FullOverlay, toast, TalkItem } from '../shell';
-import { setV7, addToDay } from '../state';
+import { setV7, addToDay, setWild, useV7 } from '../state';
 import { push, back } from '../nav';
 import { kindOfNode } from '../mixes';
 import { useProgramme, shortDay, dateNum, type Programme } from '../programme';
@@ -29,17 +29,20 @@ const ORDER = { S: 0, T: 1, R: 2 } as const;
 const byKind = <N extends { angle: 'S' | 'R' | 'T' }>(nodes: N[]) => [...nodes].sort((a, b) => ORDER[a.angle] - ORDER[b.angle]);
 
 const tribeName = (t: string) => (TRIBE as Record<string, { name: string }>)[t]?.name ?? '';
-export const shareUrl = (arc: Arc) => `${location.origin}/s/${encodeLink(arc)}`;
+type Extra = { wild?: string[]; picks?: string[] };
+export const shareUrl = (arc: Arc, extra: Extra = {}) => `${location.origin}/s/${encodeLink(arc, extra)}`;
 
 // ── 17 share sheet (with 19's chat preview inside) · 18 QR ──
 export function ShareSheet({ arc, open, onClose }: { arc: Arc | null; open: boolean; onClose: () => void }) {
+  const v7 = useV7();
   const [view, setView] = useState<'share' | 'qr'>('share');
   // the button itself says it worked: a toast sits behind the open sheet (user 12/02 「됐는지 안됐는지 몰라」)
   const [copied, setCopied] = useState(false);
   useEffect(() => { if (open) { setView('share'); setCopied(false); } }, [open]);
   useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(false), 2000); return () => clearTimeout(t); }, [copied]);
   if (!arc) return null;
-  const url = shareUrl(arc);
+  const extra: Extra = { wild: v7.wild[arc.id] ?? [], picks: v7.picks[arc.id] ?? [] }; // the bar the sharer sees travels with the link
+  const url = shareUrl(arc, extra);
   const q = arc.query.length > 40 ? `${arc.query.slice(0, 40)}…` : arc.query;
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); setCopied(true); return; } catch { /* no clipboard (http, old browser): the system sheet */ }
@@ -59,7 +62,7 @@ export function ShareSheet({ arc, open, onClose }: { arc: Arc | null; open: bool
         {/* what the friend gets, before sending (UX review 12/02: it was one tap deeper, behind a link) */}
         <div className="flex flex-col gap-[6px]">
           <Eyebrow>How it looks in a chat</Eyebrow>
-          <ChatPreview arc={arc} compact />
+          <ChatPreview arc={arc} compact extra={extra} />
         </div>
         <div className="flex flex-wrap gap-[8px]">
           {canSend
@@ -113,22 +116,32 @@ function QrOverlay({ arc, url, onClose }: { arc: Arc; url: string; onClose: () =
 }
 
 /** What /s/<payload> (functions/share.mjs) and /api/og (functions/og.mjs) really show, from this phone's programme. */
-function chatText(arc: Arc, p: Programme | null) {
+function chatText(arc: Arc, p: Programme | null, extra: Extra = {}) {
   const n = arc.nodes.slice(0, MAX_NODES);
-  const c = angleCounts(n.map(x => [x.key, x.angle]));
+  const d = decodeLink(encodeLink(arc, extra)); // counted from the link itself, as the share page and the picture count it
+  const c = d.ok ? angleCounts(d.link.n) : angleCounts(n.map(x => [x.key, x.angle]));
   const talks = p ? n.map(x => p.talk(x.key)).filter(t => t?.day) : [];
   const first = dayRange(talks.map(t => (t!.day ? `${shortDay(t!.day)} ${dateNum(t!.day)}` : null))); // the days' span, as the og picture
   const rooms = new Set(talks.filter(t => t!.kind !== 'Interactive Demos').map(t => t!.roomKey)).size, demos = talks.some(t => t!.kind === 'Interactive Demos');
   return {
     desc: [isTopic(arc.query) ? `${n.length} CHI talk${n.length === 1 ? '' : 's'} on this topic`
-      : `CHI talks that agree, depend or reframe this question · ${c.S} agree · ${c.T} it depends · ${c.R} new angle${c.R === 1 ? '' : 's'}`, first].filter(Boolean).join(' · '),
+      : `CHI talks that agree, depend or reframe this question · ${countsText(c)}`, first].filter(Boolean).join(' · '),
     counts: isTopic(arc.query) ? null : c,
     line: [`${n.length} talk${n.length === 1 ? "" : "s"}`, p ? `${rooms} room${rooms === 1 ? "" : "s"}${demos ? ' + demos' : ''}` : null, first, `CHI ${arc.edition.replace(/\D/g, '')}`].filter(Boolean).join(' · '),
   };
 }
-function ChatPreview({ arc, compact }: { arc: Arc; compact?: boolean }) {
+// the picture's own fixed colours (functions/og.mjs COLOR): it is the same in dark mode
+const PIC: Record<string, string> = { S: '#1c7454', T: '#9a5b00', R: '#4652b8', W: '#a23472', P: '#14161b' };
+export function AnswerBar({ c, height = 6 }: { c: Record<string, number>; height?: number }) {
+  return (
+    <div aria-hidden="true" className="v7-dist flex gap-[2px] overflow-hidden rounded-full bg-[#dde1e8]" style={{ height }}>
+      {BAR.map(k => <span key={k} data-bar={k} className="min-w-0 basis-0" style={{ flexGrow: c[k] ?? 0, background: PIC[k] }} />)}
+    </div>
+  );
+}
+function ChatPreview({ arc, compact, extra }: { arc: Arc; compact?: boolean; extra?: Extra }) {
   const p = useProgramme();
-  const t = chatText(arc, p);
+  const t = chatText(arc, p, extra);
   return (
     <div className="flex flex-col overflow-hidden rounded-[16px] border border-v7-line bg-v7-card">
       {/* the og:image (functions/og.mjs), drawn small in its own fixed colours (it is a picture, the same in dark mode): white card, accent strip, the question, the angle bar and counts */}
@@ -137,11 +150,9 @@ function ChatPreview({ arc, compact }: { arc: Arc; compact?: boolean }) {
         <span className="t-micro text-[#5a6070]">{t.counts ? 'Question' : 'Topic'}</span>
         <span className="line-clamp-3 text-[19px] leading-[1.25] font-bold break-words">{arc.query}</span>
         {t.counts && (
-          <div aria-hidden="true" className="flex h-[6px] gap-[2px] overflow-hidden rounded-full bg-[#dde1e8]">
-            {(['S', 'T', 'R'] as const).filter(k => t.counts![k]).map(k => <span key={k} data-bar={k} className="basis-0" style={{ flexGrow: t.counts![k], background: k === 'S' ? '#1c7454' : k === 'T' ? '#9a5b00' : '#4652b8' }} />)}
-          </div>
+          <AnswerBar c={t.counts} />
         )}
-        <span className="t-fine">{t.counts ? `${t.counts.S} agree · ${t.counts.T} it depends · ${t.counts.R} new angle${t.counts.R === 1 ? '' : 's'}` : `${arc.nodes.length} CHI talks on this topic`}</span>
+        <span className="t-fine">{t.counts ? countsText(t.counts) : `${arc.nodes.length} CHI talks on this topic`}</span>
         <span className="t-fine text-[#5a6070]">{t.line}</span>
       </div>
       <div className="flex flex-col gap-[2px] px-[12px] py-[10px]">
@@ -155,7 +166,7 @@ function ChatPreview({ arc, compact }: { arc: Arc; compact?: boolean }) {
 
 // ── 20–22: a link someone sent ──
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
-type Built = { arc: Arc; missing: number; fill?: Promise<void> } | { error: string };
+type Built = { arc: Arc; missing: number; fill?: Promise<void>; wild: string[]; picks: string[]; counts: Record<string, number> } | { error: string };
 // One received Arc per link while 20 ⇄ 21 ⇄ 22 are open (abstracts checked, id made once).
 const built = new Map<string, Promise<Built>>();
 const fills = new Map<string, Promise<void>>(); // Arc id → its quotes being found again
@@ -179,7 +190,7 @@ function build(payload: string): Promise<Built> {
     const bare = arc.nodes.filter(n => !n.evidence);
     const fill = bare.length ? warm().then(() => engine.judge(arc.query, bare.map(n => n.key))).then(l => l.forEach((j, i) => { if (j?.evidence) bare[i].evidence = j.evidence; }), () => {}) : undefined;
     if (fill) fills.set(arc.id, fill);
-    return { arc, missing: r.missing, fill };
+    return { arc, missing: r.missing, fill, wild: r.wild, picks: r.picks, counts: angleCounts(d.link.n) };
   })().catch(() => { built.delete(payload); return { error: 'could not load the programme' }; }));
   return built.get(payload)!;
 }
@@ -200,7 +211,8 @@ const brokenText = (why: string) => why === 'not a share link' ? 'Part of the li
   : 'Something in the link is broken. Ask for the link again.';
 
 /** Loading and broken states shared by 20–22; renders `ok` with the Arc otherwise. */
-function WithReceived({ payload, label, children }: { payload: string; label: string; children: (arc: Arc, missing: number) => React.ReactNode }) {
+type Side = { wild: string[]; picks: string[]; counts: Record<string, number> };
+function WithReceived({ payload, label, children }: { payload: string; label: string; children: (arc: Arc, missing: number, side: Side) => React.ReactNode }) {
   const r = useReceived(payload);
   if (!r) return <Page label={label}><p role="status" className="t-body pt-[40px] text-v7-muted">Opening the shared question…</p></Page>;
   if ('error' in r) {
@@ -212,14 +224,14 @@ function WithReceived({ payload, label, children }: { payload: string; label: st
       </Page>
     );
   }
-  return <>{children(r.arc, r.missing)}</>;
+  return <>{children(r.arc, r.missing, { wild: r.wild, picks: r.picks, counts: r.counts })}</>;
 }
 
 // 20
 export function Received({ payload }: { payload: string }) {
   const mine = useArcs();
   return (
-    <WithReceived payload={payload} label="Shared question">{(arc, missing) => {
+    <WithReceived payload={payload} label="Shared question">{(arc, missing, side) => {
       // the same link opened again: it is already in the library (same question and talks)
       const keys = arc.nodes.map(n => n.key).sort().join();
       const kept = mine?.find(a => a.query === arc.query && a.nodes.map(n => n.key).sort().join() === keys);
@@ -230,11 +242,12 @@ export function Received({ payload }: { payload: string }) {
         if (fill) { await Promise.race([fill, new Promise(res => setTimeout(res, 4000))]); void fill.then(() => saveArc(arc)); }
         await saveArc(arc);
         update(setOnboarded);
-        setV7(v => ({ friends: v.friends.includes(arc.id) ? v.friends : [...v.friends, arc.id] }));
+        setV7(v => ({ friends: v.friends.includes(arc.id) ? v.friends : [...v.friends, arc.id], ...(side.picks.length ? { picks: { ...v.picks, [arc.id]: side.picks } } : {}) }));
+        if (side.wild.length) setWild(arc.id, side.wild); // the friend's wildcards and picks come with it, as their bar showed
         toast('Added. Find it in My CHI under From friends');
       };
       const none = !arc.nodes.length;
-      const c = !isTopic(arc.query) && !none ? angleCounts(arc.nodes.map(n => [n.key, n.angle])) : null;
+      const c = !isTopic(arc.query) && !none ? side.counts : null;
       return (
         <Page label="Shared question">
           <div className="rise flex flex-col gap-[4px] pt-[6px]">
@@ -242,7 +255,7 @@ export function Received({ payload }: { payload: string }) {
             <h1 className="t-title-page break-words">{arc.query}</h1>
             <Fine>{[`${arc.nodes.length} talk${arc.nodes.length === 1 ? '' : 's'}`, tribeName(arc.tribe)].filter(Boolean).join(' · ')}</Fine>
             {/* the same counts the chat preview promised (UX review 12/02: the page dropped them) */}
-            {c && <p className="t-body-small pt-[2px]"><b>{c.S}</b> agree · <b>{c.T}</b> it depends · <b>{c.R}</b> new angle{c.R === 1 ? '' : 's'}</p>}
+            {c && <div className="flex flex-col gap-[6px] pt-[4px]"><AnswerBar c={c} height={8} /><p className="t-body-small">{countsText(c)}</p></div>}
             {missing > 0 && <Fine>{missing} {missing === 1 ? 'talk is' : 'talks are'} not in this programme and were left out.</Fine>}
           </div>
           {/* two buttons a row; done reads as done (ink outline, ✓), not as a disabled blue button; the third way is a link */}
