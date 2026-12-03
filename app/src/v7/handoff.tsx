@@ -101,7 +101,7 @@ export function InAppBar() {
     if (url !== location.href) history.replaceState(history.state, '', url);
     setSteps(true);
   };
-  const copy = async () => { try { await navigator.clipboard.writeText(sharedRoute() ? location.href : await moveLink()); toast(`Link copied. Paste it in ${browser}.`); } catch { toast(`Couldn't copy here. Use ⋯ → Open in ${browser}.`); } };
+  const copy = async () => { try { await navigator.clipboard.writeText(sharedRoute() ? location.href : await moveLink()); toast(`Link copied. In ${browser}, open ARC → My CHI → Paste a link.`); } catch { toast(`Couldn't copy here. Use ⋯ → Open in ${browser}.`); } };
   return (
     <div role="region" aria-label={`Open ARC in ${browser}`} className="mx-auto max-w-[430px] px-[18px] pt-[calc(env(safe-area-inset-top)+8px)]">
       <div className="flex flex-col gap-[8px] rounded-[14px] border border-v7-line bg-v7-card px-[14px] py-[12px]" style={{ boxShadow: '0 6px 18px rgba(20,22,27,0.10)' }}>

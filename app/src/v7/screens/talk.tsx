@@ -787,6 +787,28 @@ export function SessionView({ id }: { id: string }) {
   return <ListPage label="Session" eyebrow="Session" title={x.name} sub={[t?.when, t?.room, chairs && `Chair ${chairs}`].filter(Boolean).join(' · ')} keys={x.talks} />;
 }
 
+/** Where a pasted link goes in this tab: a shared question (…/s/<payload>, #/v7/r/<payload>) or a move (~arc=, #/v7/move/). */
+export function routeOfLink(text: string): string | null {
+  const t = text.trim();
+  const move = t.match(/~arc=([A-Za-z0-9_-]+)/) ?? t.match(/#\/v7\/move\/([A-Za-z0-9_-]+)/);
+  if (move) return `move/${move[1]}`;
+  const shared = t.match(/\/s\/([A-Za-z0-9_.-]+)/) ?? t.match(/#\/(?:v7\/)?r\/([A-Za-z0-9_.-]+)/);
+  return shared ? `r/${shared[1]}` : null;
+}
+function PasteLink() {
+  const [text, setText] = useState('');
+  const go = (t: string) => { const r = routeOfLink(t); if (r) { setText(''); push(r); } else toast('That isn’t an ARC link. Copy the whole link and try again.'); };
+  const paste = async () => { try { go(await navigator.clipboard.readText()); } catch { toast('Paste it into the box instead.'); } };
+  return (
+    <div className="rise flex flex-col gap-[8px] pb-[6px]">
+      <Field label="Paste a link" value={text} onChange={setText} placeholder="Paste a link from a friend or another browser" onEnter={() => go(text)} />
+      <div className="flex flex-wrap gap-[8px]">
+        {text.trim() ? <PrimaryButton size="small" onClick={() => go(text)}>Open here</PrimaryButton> : <GhostButton onClick={() => void paste()}>Paste and open</GhostButton>}
+      </div>
+    </div>
+  );
+}
+
 // ── 27 / 28 My CHI: your talk, your day in order with the walks between, Saved, and questions friends sent ──
 export function MyChi() {
   const p = useProgramme(), q = useQuestion(), v = useV7(), arcs = useArcs();
@@ -817,15 +839,18 @@ export function MyChi() {
       <div className="rise pt-[8px]">
         <GhostButton data-v7-wrap onClick={async () => { try { const { moveLink } = await import('../handoff'); await navigator.clipboard.writeText(await moveLink()); toast('Link copied. Open it in the other browser to bring your ARC.'); } catch { toast("Couldn't copy here."); } }}>Move ARC to another browser</GhostButton>
       </div>
-      {friends.length > 0 && <>
-        <Shelf title="From friends" />
-        {friends.map(a => (
-          <Card key={a.id} onClick={() => push(`q/${enc(a.id)}`)}>
-            <span className="t-title-row">{a.query}</span>
-            <span className="t-fine text-v7-muted">{a.nodes.length} talks · shared with you</span>
-          </Card>
-        ))}
-      </>}
+      {/* From friends, always here, with a place to paste a link: a friend's shared question or your ARC from another browser
+          opens in THIS tab instead of a new one (사용자 12/03 「링크를 붙여넣는 곳을 만들어서 안전하게 그 탭에서 바로 뜨게」, 「From friends
+          칸을 계속 보이게」) */}
+      <Shelf title="From friends" />
+      <PasteLink />
+      {friends.map(a => (
+        <Card key={a.id} onClick={() => push(`q/${enc(a.id)}`)}>
+          <span className="t-title-row">{a.query}</span>
+          <span className="t-fine text-v7-muted">{a.nodes.length} talks · shared with you</span>
+        </Card>
+      ))}
+      {!friends.length && <Fine>Questions friends send you land here. Paste their link above, or open it.</Fine>}
     </Page>
   );
 }

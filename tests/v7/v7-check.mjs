@@ -291,10 +291,17 @@ try {
     await press('Pick some'); check('21 pick', await has('Pick what to keep'));
     await ev(`document.querySelector('[role=checkbox]')?.click()`);
     await press('Keep 1 talk'); check('21 kept one', await waitFor(`/Kept 1 talk/.test(document.body.innerText)`) != null);
+    // My CHI: From friends is always there, and a pasted link opens in this tab (사용자 12/03)
+    await send('Page.navigate', { url: `${BASE}#/v7/mychi` });
+    check('27 From friends is always there with a paste box', await has('From friends') && await waitFor(`!!document.querySelector('main input[aria-label="Paste a link"], main [aria-label="Paste a link"]') || /Paste a link/.test(document.body.innerText)`, 3000) != null);
+    await type('main input', link);
+    await press('Open here');
+    check('27 a pasted link opens the shared question in this tab', await waitFor(`location.hash.includes('/v7/r/')`, 4000) != null && await has('shared a question', 6000));
   }
 
   // 23 This week, 37 After CHI
   await send('Page.navigate', { url: `${BASE}#/v7/home` });
+  await has('Made for your question', 8000); // Home drawn (with motion on, the move from the received screen is still animating)
   await press('This week'); check('23 this week', await waitFor(`/talks? across|Timeline|Nothing from your mixes/.test(document.body.innerText)`) != null);
   await layout('23');
   await press('After CHI'); check('37 after CHI', await has('Your CHI'));
