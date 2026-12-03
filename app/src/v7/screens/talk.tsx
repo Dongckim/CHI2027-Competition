@@ -6,12 +6,13 @@ import { Page, Card, Shelf, Empty, Eyebrow, Lead, Fine, Sheet, toast, useQuestio
 import { Back, GhostButton, PrimaryButton, LiveBadge, Tag, Field, Glyph, type Kind } from '../ui';
 import { useProgramme, abstractOf, longDay, DAYS, type Programme, type Talk } from '../programme';
 import { kindIn, WHAT } from '../mixes';
-import { useV7, setV7, toggleSaved, addToDay, removeFromDay, addPick, removePick } from '../state';
+import { useV7, setV7, toggleSaved, addToDay, removeFromDay, addPick, removePick, setCurrent } from '../state';
 import { push, back } from '../nav';
 import { useNow } from '../../clock.js';
 import { useDevice, update, LANGUAGES } from '../../state/useDevice';
 import { useOnline } from '../../data/offline';
 import { loadAbstracts, loadDebut, loadPeople, loadInstitutions } from '../../data/load';
+import { DayStrip } from './share';
 import { heardOf, toggleHeard, votedOf, addVoted, setQuery } from '../../arc/draft.js';
 import { useQaToken, listQuestions, ask, vote, flag, remove, type Question } from '../../arc/qa';
 import { closeQuestion, closeText } from '../../arc/talk.js';
@@ -182,6 +183,36 @@ function Marked({ sentence, highlight }: { sentence: string; highlight: string }
 const Loading = ({ label }: { label: string }) => <Page label={label}><Back /><p role="status" className="t-body text-v7-muted">Loading…</p></Page>;
 const Missing = ({ label }: { label: string }) => <Page label={label}><Back /><p className="t-body">We couldn't find this talk in the CHI programme.</p></Page>;
 
+// Every author, in the paper's order, each opening their page (사용자 12/03 「논문 페이지에 모든 저자들 다 보이게 해줘」).
+// Names show at once from the programme; affiliations fill in when the people file has loaded.
+type Person = { name: string; affiliations: { institution: string }[] };
+let peopleFile: Promise<Record<string, Person>> | null = null;
+function Authors({ k, isNew }: { k: string; isNew: boolean }) {
+  const p = useProgramme();
+  const [people, setPeople] = useState<Record<string, Person> | null>(null);
+  useEffect(() => { let live = true; (peopleFile ??= loadPeople() as Promise<Record<string, Person>>).then(x => live && setPeople(x), () => {}); return () => { live = false; }; }, []);
+  const keys = (p && rawOf(p, k)?.authors) ?? [];
+  if (!keys.length) return null;
+  return (
+    <div className="flex flex-col">
+      <span className="t-eyebrow text-v7-muted">{keys.length === 1 ? 'Author' : `${keys.length} authors`}</span>
+      {keys.map((a, i) => {
+        const x = people?.[a], aff = x ? [...new Set(x.affiliations.map(f => f.institution))].join(' · ') : '';
+        return (
+          <button key={a} type="button" onClick={() => push(`person/${encodeURIComponent(a)}`)}
+            className="flex min-h-[44px] items-center justify-between gap-[10px] border-b border-v7-line py-[6px] text-left last:border-b-0">
+            <span className="flex min-w-0 flex-col">
+              <span className="t-label-semibold">{x?.name ?? a}{i === 0 && isNew && <><span aria-hidden="true"> ✦</span><span className="sr-only"> (new to CHI)</span></>}</span>
+              {(aff || i === 0) && <span className="t-fine text-v7-muted">{[i === 0 ? 'First author' : null, aff].filter(Boolean).join(' · ')}</span>}
+            </span>
+            <span aria-hidden="true" className="text-v7-muted">›</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** First author new to CHI (debut.json: no paper under this name in CHI 2023–2025); loaded on the side, never blocks. */
 function useDebutFirst(p: Programme | null, k: string) {
   const [isNew, setNew] = useState(false);
@@ -250,8 +281,8 @@ export function TalkView({ k }: { k: string }) {
         <h1 className="t-title-paper [text-wrap:pretty]">{t.title}</h1>
         <p className="t-fine text-v7-muted">
           {[t.when, t.room, walk != null ? `${walk} min walk` : null].filter(Boolean).join(' · ')}
-          {t.first && <> · First author {t.first}{isNew && <><span aria-hidden="true"> ✦</span><span className="sr-only"> (new to CHI)</span></>}</>}
         </p>
+        <Authors k={k} isNew={isNew} />
         {isNew && <p className="t-fine text-v7-muted"><span aria-hidden="true">✦ </span>New to CHI · no paper under this name in CHI 2023–2025</p>}
       </div>
 
@@ -797,14 +828,25 @@ export function routeOfLink(text: string): string | null {
 }
 function PasteLink() {
   const [text, setText] = useState('');
+  const [typing, setTyping] = useState(false);
   const go = (t: string) => { const r = routeOfLink(t); if (r) { setText(''); push(r); } else toast('That isn’t an ARC link. Copy the whole link and try again.'); };
-  const paste = async () => { try { go(await navigator.clipboard.readText()); } catch { toast('Paste it into the box instead.'); } };
+  const paste = async () => { try { go(await navigator.clipboard.readText()); } catch { setTyping(true); toast('Paste it into the box instead.'); } };
+  // one filled card with one big button, as "Paste link" / "Add from link" sits in Spotify, Notion or Google Maps (사용자 12/03
+  // 「paste and open이랑 링크 넣는거가 눈에 확 안띄어서」); typing the link is the quieter second way
   return (
-    <div className="rise flex flex-col gap-[8px] pb-[6px]">
-      <Field label="Paste a link" value={text} onChange={setText} placeholder="Paste a link from a friend or another browser" onEnter={() => go(text)} />
-      <div className="flex flex-wrap gap-[8px]">
-        {text.trim() ? <PrimaryButton size="small" onClick={() => go(text)}>Open here</PrimaryButton> : <GhostButton onClick={() => void paste()}>Paste and open</GhostButton>}
+    <div className="rise flex flex-col gap-[10px] rounded-[16px] border border-v7-accent/30 bg-v7-card px-[16px] py-[14px]" style={{ boxShadow: '0 6px 18px rgba(44,71,201,0.10)' }}>
+      <div className="flex items-start gap-[12px]">
+        <span aria-hidden="true" className="grid size-[40px] shrink-0 place-items-center rounded-full bg-v7-accent text-[19px] text-white">🔗</span>
+        <span className="flex min-w-0 flex-col gap-[2px]">
+          <span className="t-label-semibold">Got a link?</span>
+          <span className="t-body-small text-v7-muted">A friend&rsquo;s question or your ARC from another browser opens right here.</span>
+        </span>
       </div>
+      <PrimaryButton onClick={() => void paste()}>Paste link</PrimaryButton>
+      {typing || text ? <>
+        <Field label="Paste a link" value={text} onChange={setText} placeholder="https://arc2027.com/s/…" onEnter={() => go(text)} />
+        {text.trim() && <GhostButton onClick={() => go(text)}>Open here</GhostButton>}
+      </> : <div><TextLinkButton onClick={() => setTyping(true)}>Type or paste it yourself</TextLinkButton></div>}
     </div>
   );
 }
@@ -817,9 +859,22 @@ export function MyChi() {
   const mine = v.presenting && p ? p.talk(v.presenting) : null;
   const friends = (arcs ?? []).filter(a => v.friends.includes(a.id) && a.source === 'received');
   const days = new Set(list.map(t => t.day)).size;
+  // what just arrived (a friend's question added, your ARC brought over): shown once, marked, then forgotten
+  const [just] = useState<{ ids: string[]; note: string } | null>(() => {
+    try { const j = JSON.parse(sessionStorage.getItem('arc.justAdded') ?? 'null'); sessionStorage.removeItem('arc.justAdded'); return j && Date.now() - j.at < 60000 ? j : null; } catch { return null; }
+  });
   return (
     <Page label="My CHI" tabs="mychi">
       <h1 className="rise t-title-page">My CHI</h1>
+      {just && (
+        <div role="status" className="rise flex flex-col gap-[6px] rounded-[14px] bg-v7-ink px-[14px] py-[12px] text-white">
+          <span className="t-label-semibold">✓ {just.note}</span>
+          {(arcs ?? []).filter(a => just.ids.includes(a.id) && a.source === 'mine').map(a => (
+            <button key={a.id} type="button" onClick={() => { setCurrent(a.id); push('home'); }} className="t-body-small flex min-h-[36px] items-center justify-between gap-[8px] text-left text-white/90">
+              <span className="truncate">{a.query}</span><span aria-hidden="true">Open ›</span></button>
+          ))}
+        </div>
+      )}
       {mine && (
         <Card onClick={() => push(talkPath(mine.key))}>
           <Eyebrow>{["You're presenting", mine.when, mine.room].filter(Boolean).join(' · ')}</Eyebrow>
@@ -832,25 +887,25 @@ export function MyChi() {
         : !list.length ? <Empty>Nothing here yet. Open a mix and tap “Add to my day”. ARC will tell you what's next and how far to walk.</Empty>
         : <div>{list.map((t, i) => <DayRow key={t.key} t={t} before={list[i - 1]} p={p} showDay={days > 1}
             tag={t.key === next?.key ? (live ? 'Live now' : 'Up next') : t.end! <= now ? 'Over' : null} kind={kind(t.key)} />)}</div>}
+      {/* From friends, right under your day: the paste card first (big, one button), then each question with its CHI days
+          (사용자 12/03 「From friends 칸을 계속 보이게」, 「어느 날짜에 해당되는 ARC인지까지 From Friend 등등 다 보이게」) */}
+      <Shelf title="From friends" />
+      <PasteLink />
+      {friends.map(a => {
+        const fresh = just?.ids.includes(a.id);
+        return (
+          <Card key={a.id} onClick={() => push(`q/${enc(a.id)}`)} className={fresh ? 'border-v7-accent shadow-[0_0_0_1px_var(--v7-accent)]' : undefined}>
+            {fresh && <Eyebrow className="text-v7-accent">Just added</Eyebrow>}
+            <span className="t-title-row">{a.query}</span>
+            <span className="t-fine text-v7-muted">{a.nodes.length} talks · shared with you</span>
+            <DayStrip keys={a.nodes.map(n => n.key)} compact />
+          </Card>
+        );
+      })}
+      {!friends.length && <Fine>Questions friends send you land here.</Fine>}
       <Shelf title="Saved" />
       {v.saved.length ? <div>{v.saved.map(k => <TalkItem key={k} k={k} kind={kind(k)} />)}</div>
         : <Empty>Tap ♡ on any talk to keep it, even if it isn't in a mix.</Empty>}
-      {/* the same move link as an app's browser uses (app/src/v7/handoff.tsx), for a new browser or another phone */}
-      <div className="rise pt-[8px]">
-        <GhostButton data-v7-wrap onClick={async () => { try { const { moveLink } = await import('../handoff'); await navigator.clipboard.writeText(await moveLink()); toast('Link copied. Open it in the other browser to bring your ARC.'); } catch { toast("Couldn't copy here."); } }}>Move ARC to another browser</GhostButton>
-      </div>
-      {/* From friends, always here, with a place to paste a link: a friend's shared question or your ARC from another browser
-          opens in THIS tab instead of a new one (사용자 12/03 「링크를 붙여넣는 곳을 만들어서 안전하게 그 탭에서 바로 뜨게」, 「From friends
-          칸을 계속 보이게」) */}
-      <Shelf title="From friends" />
-      <PasteLink />
-      {friends.map(a => (
-        <Card key={a.id} onClick={() => push(`q/${enc(a.id)}`)}>
-          <span className="t-title-row">{a.query}</span>
-          <span className="t-fine text-v7-muted">{a.nodes.length} talks · shared with you</span>
-        </Card>
-      ))}
-      {!friends.length && <Fine>Questions friends send you land here. Paste their link above, or open it.</Fine>}
     </Page>
   );
 }

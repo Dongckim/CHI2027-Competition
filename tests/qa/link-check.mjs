@@ -25,7 +25,7 @@ try {
     const shown = await tab.waitFor(`/shared a question/i.test(document.body.innerText) && /Add to my library/.test(document.body.innerText)`, 30000);
     const h1 = await tab.ev(`document.querySelector('h1')?.innerText ?? null`);
     await tab.ev(`[...document.querySelectorAll('button')].find(b => b.innerText.trim() === 'Add to my library')?.click(), true`);
-    await tab.waitFor(`/In your library/.test(document.body.innerText)`, 15000);
+    await tab.waitFor(`/In your library|Just added/.test(document.body.innerText)`, 15000); // Add now lands on My CHI with it marked (12/03)
     const got = await tab.ev(`new Promise(r => { const o = indexedDB.open('arc', 1); o.onsuccess = () => { const g = o.result.transaction('arcs').objectStore('arcs').getAll();
       g.onsuccess = () => { const a = g.result.find(x => x.source === 'received'); o.result.close(); r(a ? { query: a.query, nodes: a.nodes.map(n => [n.key, n.angle, n.evidence?.start ?? null, n.evidence?.end ?? null]) } : null); }; }; o.onerror = () => r(null); })`);
     const want = arc.nodes.map(n => [n.key, n.angle, n.evidence?.start ?? null, n.evidence?.end ?? null]);
