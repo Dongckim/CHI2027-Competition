@@ -634,14 +634,12 @@ function PickRow({ k, kind, why }: { k: string; kind?: Kind; why?: string }) {
     else { addPick(arcId, k); toast(`Added to My picks · ${short(query)}`, () => removePick(arcId, k)); }
   };
   const press = () => (mine.length === 1 ? toggleIn(mine[0].id, mine[0].query) : setChoosing(true));
-  if (!mine.length) return <TalkItem k={k} kind={kind} why={why} />; // no question yet: ♡ is the one place to keep it
+  if (!mine.length) return <TalkItem k={k} kind={kind} why={why} />;
+  // + on the row is Add to your day (사용자 결정 4); a question's My picks is in ⋯ (straight in with one question, else a chooser)
   return (
-    <div className="flex items-start gap-[4px]">
-      <div className="min-w-0 flex-1"><TalkItem k={k} kind={kind} why={why} /></div>
-      <button type="button" onClick={press} aria-pressed={inAny} aria-label={inAny ? 'In My picks' : 'Add to My picks'}
-        className={cx('v7-press mt-[12px] grid size-[44px] shrink-0 place-items-center rounded-full border text-[20px] leading-none', inAny ? 'border-v7-ink bg-v7-ink text-white' : 'border-v7-line bg-v7-card text-v7-ink')}>
-        <span aria-hidden="true" className={inAny ? 'v7-pop' : ''}>{inAny ? '✓' : '+'}</span>
-      </button>
+    <div>
+      <TalkItem k={k} kind={kind} why={why} note={inAny ? '✓ In My picks' : undefined}
+        more={[{ label: inAny && mine.length === 1 ? 'Remove from My picks' : 'Add to a question\u2019s My picks', sub: mine.length === 1 ? short(mine[0].query) : 'Choose the question', run: press }]} />
       {mine.length > 1 && (
         <Sheet open={choosing} onClose={() => setChoosing(false)} label="Add to My picks">
           <h2 className="text-[17px] leading-[1.25] font-extrabold">Add to My picks</h2>
