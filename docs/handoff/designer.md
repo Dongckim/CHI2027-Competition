@@ -528,3 +528,24 @@ Figma 갱신: 07p "Do you have a paper at CHI?"(950:2182)와 07r "Is this your p
 - 37 Browse가 8칸 → 12칸(가로 스크롤 그대로)
 - 공유(UX 검토 12/02, 해석(확인 전)): 13 답 카드·13b 주제 카드 아래 윤곽 버튼 "Send to a colleague"(위쪽 아이콘만으로는 잘 안 보임). 17 시트 안에 19 "How it looks in a chat" 미리보기를 바로 보여 줌(전에는 링크 하나 더). 폰에서는 주 버튼이 "Send link"(시스템 공유창), 노트북은 "Copy link". 20 받은 화면에 "2 agree · 2 it depends · 3 new angles" 줄
 - 주제(단어) 모드: 테마 이름·설명은 원준 라이브러리 코너(예: "Deepfakes, AI labels and trust signals"). 전에는 CHI 세션 이름("Posters (Tuesday)")이 테마로 나옴. 주제 모드 발표 태그는 관점 대신 "Theme"
+
+## 42. D1 정보 구조: 질문 = Home, 시간 약속 = My CHI, 관심·기록 = After CHI (2026-12-03, 디자이너 확인 전)
+사용자 결정(12/03, 원문 인용):
+1. 「배포: stage/D1-ia 브랜치 미리보기에서만 확인. main 머지는 제출 뒤 내가 OK할 때.」
+2. 「구조: ③ 나눠서 흡수. 탭 3개 유지 (질문 = Home, 시간 약속 = My CHI, 관심·기록 = After CHI)」
+3. 「Saved는 After CHI. 추가로 My CHI This week 요약 줄 오른쪽에 "♡ Saved N ›" 지름길」
+4. 「발표 줄에는 + Add와 ⋯만. ⋯ 시트: Save for later / Open talk / Not relevant(Home 질문에서만). 발표 화면에도 Save.」
+5. 「"30분 이내" 말고 실제 시간 구간이 겹칠 때만 … 같은 방이면 겹침 아님」(`app/src/v7/overlap.js`, 단위 테스트 "같은 세션 연속 발표 = 겹침 아님")
+6. 「Keep 뒤 빠진 발표는 자동으로 Saved. 토스트 "Kept Room A. The other talk moved to Saved." + Undo」
+7. 「After CHI 순서와 이름: 숫자 카드 heard / saved / asked at talks / explored. 0이면 숨김 … "What you explored" … "Heard" … "Saved" … "Asked at talks": 답 상태(✓ Answered / Waiting) … 각 목록은 날짜순. Heard·Saved 줄에는 + Add 없음」
+8. 「질문 칩은 최근 연 순. 5개 이상이면 가로 스크롤 + All (N) 시트」
+9. 「By mix가 기본. 질문마다 마지막으로 고른 보기를 폰에 기억」
+10. 「친구 질문은 칩 줄 안에. 칩에 작은 "friend", 제목 아래 "From a friend · change it to make it yours"」
+- 그 밖: 「+ New는 시트: "Ask a new question" / "Open a link someone sent". Got a link? 카드는 삭제」, You're presenting 세 곳(07p 질문 제목 아래 Your talk 카드 · My CHI 진한 테두리 줄 · 발표 당일 Home 배너), 「youre presenting 다른것들도 보여지는 UI … 자동으로 MYCHI 에 들어가야하고」 → 고른 저자의 모든 발표가 `mine`, 모두 내 일정에
+
+해석(확인 전), 디자이너 확인 전:
+- Choose one 버튼 이름은 방 이름("Keep Room 120"), 방이 없으면 제목 앞부분
+- My CHI This week 점은 잉크색 하나(내 일정만이라 관점 색 대신), 숨긴 질문의 발표 수를 빈 날 문구에 덧붙임
+- **Asked at talks의 ✓ Answered**: Q&A 서버에 "답함" 상태가 없음 → 지금은 발표가 끝났으면 ✓ Answered, 전이면 Waiting. 실제 답 여부를 알려면 발표자 표시 기능이 필요(확인 필요)
+- 예전 "From friends" 칸은 없앰: 친구 질문은 Home 칩 줄(friend) + After CHI What you explored(From a friend). 링크를 받은 뒤 착지는 My CHI → After CHI("Just added")
+- Home의 This week 인사이트 카드(Stay put·Free time·Walking 등)와 Read later는 지움
