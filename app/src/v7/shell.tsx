@@ -11,7 +11,8 @@ import { venueClock } from '../time.js';
 import { heardOf } from '../arc/draft.js';
 import { useDevice } from '../state/useDevice';
 import { MiniPlayer, TabBar, TalkRow, type TabId } from './ui';
-import { useV7, setWild, toggleSaved } from './state';
+import { useV7, setWild, toggleSaved, addToDay, removeFromDay, mineOf } from './state';
+import { clashWith } from './overlap.js';
 import { useProgramme, type Programme, type Talk } from './programme';
 import { mixesOf, modeOf, picksMix, type Mix } from './mixes';
 import { push, useV7Route } from './nav';
@@ -282,20 +283,50 @@ function TabChrome({ active }: { active: TabId }) {
   );
 }
 
-// ── One talk in a list: tag, title, when · room, the abstract's own sentence, ♡ (with Undo) and an optional ⋯ ──
-export function TalkItem({ k, kind, why, onMore, check }: { k: string; kind?: import('./ui').Kind; why?: string | null; onMore?: () => void; check?: { on: boolean; toggle: () => void } }) {
+// ── One talk in a list: tag, title, when · room, the abstract's own sentence, + Add and ⋯ (사용자 결정 4 「발표 줄에는 + Add와 ⋯만.
+// ⋯ 시트: Save for later / Open talk / Not relevant(Home 질문에서만)」). `more` adds the screen's own lines to the sheet; `noAdd`
+// for lists of what is already past (Heard, Saved). `from` is the question the talk is added from (My CHI names it on the row).
+export type MoreItem = { label: string; sub?: string; danger?: boolean; run: () => void };
+const slotOf = (t: Talk) => ({ key: t.key, start: t.start, end: t.end, roomKey: t.roomKey });
+export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: string; kind?: import('./ui').Kind; why?: string | null; more?: MoreItem[];
+  check?: { on: boolean; toggle: () => void }; from?: string | null; noAdd?: boolean; note?: ReactNode }) {
   const p = useProgramme(), v = useV7(), now = useNow();
+  const [open, setOpen] = useState(false);
   const t = p?.talk(k);
-  if (!t) return null;
-  const saved = v.saved.includes(k);
+  if (!t || !p) return null;
+  const saved = v.saved.includes(k), added = v.day.includes(k), own = mineOf(v).includes(k);
   const meta = [t.when, t.room].filter(Boolean).join(' · ');
+  const add = () => {
+    if (added) { removeFromDay([k]); toast('Removed from your day', () => addToDay([k], from ?? v.current)); return; }
+    addToDay([k], from ?? v.current);
+    const day = v.day.map(x => p.talk(x)).filter((x): x is Talk => !!x).map(slotOf);
+    const c = clashWith(slotOf(t), day), ct = c && p.talk(c.key);
+    toast(ct ? `Added. It overlaps ${ct.title.length > 40 ? `${ct.title.slice(0, 39)}…` : ct.title} (${ct.when?.split(' ').pop()})` : 'Added to your day', () => removeFromDay([k]));
+  };
+  const close = (run: () => void) => () => { setOpen(false); run(); };
   return (
     <div className="rise">
       {check
         ? <TalkRow kind={kind} title={t.title} meta={meta} checked={check.on} onCheck={check.toggle} />
-        : <TalkRow kind={kind} title={t.title} meta={meta} why={why ?? undefined} live={isLive(t, now)}
-            onOpen={() => push(`talk/${encodeURIComponent(k)}`)} saved={saved}
-            onSave={() => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved to My CHI', () => toggleSaved(k)); }} onMore={onMore} />}
+        : <TalkRow kind={kind} title={t.title} meta={meta} why={why ?? undefined} live={isLive(t, now)} note={note ?? (own ? "You're presenting" : undefined)}
+            onOpen={() => push(`talk/${encodeURIComponent(k)}`)} added={added} onAdd={noAdd ? undefined : add} onMore={() => setOpen(true)} />}
+      <Sheet open={open} onClose={() => setOpen(false)} label="Talk options">
+        <h2 className="text-[17px] leading-[1.25] font-extrabold break-words">{t.title}</h2>
+        <div className="flex flex-col">
+          <SheetLine onClick={close(() => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved for later. It’s in After CHI', () => toggleSaved(k)); })}
+            label={saved ? '♥ Saved for later' : 'Save for later'} sub={saved ? 'Tap to take it out of Saved' : 'Keep it without a time. Saved lives in After CHI'} />
+          <SheetLine onClick={close(() => push(`talk/${encodeURIComponent(k)}`))} label="Open talk" />
+          {more?.map(m => <SheetLine key={m.label} onClick={close(m.run)} label={m.label} sub={m.sub} danger={m.danger} />)}
+        </div>
+      </Sheet>
     </div>
+  );
+}
+function SheetLine({ label, sub, danger, onClick }: { label: string; sub?: string; danger?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="flex min-h-[52px] flex-col justify-center border-b border-v7-line py-[8px] text-left last:border-b-0">
+      <span className={danger ? 't-label-semibold text-v7-live' : 't-label-semibold'}>{label}</span>
+      {sub && <span className="t-fine text-v7-muted">{sub}</span>}
+    </button>
   );
 }

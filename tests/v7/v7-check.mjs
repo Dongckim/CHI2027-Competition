@@ -227,7 +227,7 @@ try {
   await layout('15');
   check('15 rows carry no angle tag inside their own mix', await ev(`document.querySelectorAll('main .t-label-tag').length`) === 0);
   const firstTitle = await ev(`document.querySelector('main button .t-title-row')?.innerText`);
-  const swapped = await press(`More for ${firstTitle}`) && await has('Swap for the next best talk', 3000) && await press('Swap for the next best talk'); // ⋯ asks first
+  const swapped = await press(`More for ${firstTitle}`) && await has('Not relevant', 3000) && await press('Not relevant'); // ⋯ sheet: Save for later / Open talk / Not relevant (D1 사용자 결정 4)
   check('15c ⋯ swaps with Undo', swapped && await waitFor(`/Swapped for the next best talk|Removed from this mix/.test(document.body.innerText)`) != null);
   await press('Undo');
   check('15c Undo puts it back', await waitFor(`document.body.innerText.includes(${JSON.stringify(firstTitle ?? '')})`) != null);
@@ -256,9 +256,15 @@ try {
   await type('input', 'lee'); check('26 people by name', await waitFor(`/People/.test(document.querySelector('main').innerText) && !!document.querySelector('main button[class*="border-b"]')`, 8000) != null);
   await type('input', 'kaist'); check('26 an institution by its short name', await waitFor(`/Institutions/.test(document.querySelector('main').innerText) && /Korea Advanced Institute/i.test(document.querySelector('main').innerText)`, 8000) != null);
   await type('input', 'trust');
-  await waitFor(`!!document.querySelector('main [aria-label="Add to My picks"]')`, 8000);
-  await ev(`document.querySelector('main [aria-label="Add to My picks"]').click()`);
-  check('26 + adds to My picks', await has('Added to My picks', 4000) && await waitFor(`!!document.querySelector('main [aria-label="In My picks"]')`, 3000) != null);
+  // the row has + Add (your day) and ⋯; My picks is in ⋯ (D1 사용자 결정 4)
+  await waitFor(`!!document.querySelector('main [aria-label^="More for "]')`, 8000);
+  await ev(`document.querySelector('main [aria-label^="More for "]').click()`);
+  await has('My picks', 3000); await press('Add to a question’s My picks');
+  check('26 ⋯ adds to My picks', await has('Added to My picks', 4000) && await has('✓ In My picks', 3000));
+  const addLabel = await ev(`document.querySelector('main button[aria-pressed="false"] .sr-only')?.parentElement?.innerText ?? null`);
+  await ev(`document.querySelector('main button[aria-pressed="false"] .sr-only')?.parentElement?.click()`);
+  check('26 + Add puts a talk in your day, then reads ✓ Added', /Add/.test(addLabel ?? '')
+    && await waitFor(`/Added to your day|It overlaps/.test(document.body.innerText) && !!document.querySelector('main button[aria-pressed="true"] .sr-only')`, 4000) != null);
   // Back to the search keeps the results and where you were (사용자 12/03 「다시 백하면 스크롤이 초기화」)
   await ev('window.scrollTo(0, 700)'); await sleep(300);
   const sy0 = await ev('scrollY');

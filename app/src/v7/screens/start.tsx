@@ -145,7 +145,7 @@ async function helpFor(topic: string, live: () => boolean): Promise<Help | null>
 export function Ask() {
   const { draft } = arcOf(useDevice());
   const q = draft.query as string, d = q.trim();
-  useEffect(() => { warm().catch(() => {}); }, []);
+  useEffect(() => { warm().catch(() => {}); setV7(v => (v.fromPaper ? { fromPaper: null } : {})); }, []); // a typed question is not from your paper
   const topic = d && isTopic(d) && topicOf(d) ? (topicOf(d) as string) : null;
   const [help, setHelp] = useState<Help | null>(null);
   useEffect(() => { // half a second after typing stops
@@ -327,7 +327,10 @@ export function ConfirmPaper({ paper }: { paper: string }) {
     if (!q) return;
     const mine = pickedAuthor?.papers.includes(paper) ? pickedAuthor.papers : [paper];
     update(s => setPaperStart(s, q, mine));
-    setV7(() => ({ presenting: paper }));
+    // the person is that author: every talk of theirs is "You're presenting" and goes into their day, not only the paper picked
+    // here (사용자 12/03 「youre presenting 다른것들도 보여지는 UI … 꼭 하나만 선택했다고 하나만 … 자동으로 MYCHI 에 들어가야」)
+    setV7(v => ({ presenting: paper, me: pickedAuthor?.key ?? v.me, mine: [...new Set([...v.mine, ...mine])], fromPaper: paper,
+      day: [...v.day, ...mine.filter(k => !v.day.includes(k))] }));
     push('when');
   };
   return (
@@ -449,6 +452,7 @@ export function Building() {
       if (!live) return; // Back during 10 cancels: nothing saved
       if (!arc.nodes.length && !themes?.length) { clearInterval(tick); setEmpty(true); return; }
       await saveArc(arc);
+      setV7(v => (v.fromPaper ? { paperOf: { ...v.paperOf, [arc.id]: v.fromPaper }, fromPaper: null } : {})); // a question from your paper (35 card)
       if (themes?.length) setThemes(arc.id, themes); // a topic: the library's themes (model 12/02d)
       if (wild) setWild(arc.id, wild.filter(k => !arc.nodes.some(n => n.key === k)));
       if (also && also !== arc.tribe) setAlso(arc.id, also); // not in the Arc: the contract keeps one tribe (사용자 결정 「A로 가」)

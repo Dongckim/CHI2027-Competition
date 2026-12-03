@@ -698,7 +698,6 @@ export function MixView({ id, mix }: { id: string; mix: string }) {
   const [share, setShare] = useState(false);
   const [adding, setAdding] = useState(false);
   const [leaving, setLeaving] = useState<string | null>(null);
-  const [menu, setMenu] = useState<{ k: string; how: 'swap' | 'pick' | 'added' } | null>(null);
   if (q === undefined || !p) return <Page label="Mix"><Back /><p role="status" className="t-body text-v7-muted">Loading…</p></Page>;
   const m = q?.mixes.find(x => x.id === mix);
   if (!q || !m) return <Page label="Mix"><Back /><Empty>This mix is no longer on this phone.</Empty></Page>;
@@ -764,29 +763,18 @@ export function MixView({ id, mix }: { id: string; mix: string }) {
         {m.keys.length ? m.keys.map(k => (
           <div key={k} style={reduced() ? undefined : { transition: 'opacity .22s ease-in, transform .22s ease-in', ...(leaving === k ? { opacity: 0, transform: 'translateX(-16px)' } : {}) }}>
             {/* inside a mix its own angle goes without saying; only a talk put here with Add anyway shows the angle ARC read (사용자 결정 12/02) */}
-            <TalkItem k={k} kind={v.anyway[`${arc.id}|${k}`] as Kind | undefined} why={whyOf(arc, k)} onMore={m.kind === 'pick' || (canSwap && !leaving) ? () => setMenu({ k, how: m.kind === 'pick' ? 'pick' : 'swap' }) : undefined} />
+            <TalkItem k={k} kind={v.anyway[`${arc.id}|${k}`] as Kind | undefined} why={whyOf(arc, k)} from={arc.id}
+              more={m.kind === 'pick' ? [{ label: 'Remove from My picks', danger: true, run: () => { removePick(arc.id, k); toast('Removed from My picks', () => addPick(arc.id, k)); } }]
+                : canSwap && !leaving ? [{ label: 'Not relevant', sub: `It leaves ${m.title}; ARC puts its next best in its place. Undo in the note.`, run: () => void swap(k) }] : []} />
           </div>
         )) : <Empty>No talks in this mix now.</Empty>}
         {/* talks you put here that ARC reads as off the question: in the mix, marked as yours, not in its counts */}
         {(v.added[arc.id]?.[m.id] ?? []).filter(k => !m.keys.includes(k)).map(k => (
-          <TalkItem key={`you-${k}`} k={k} why="You added this. ARC reads it as off your question, so it isn't in the counts."
-            onMore={() => setMenu({ k, how: 'added' })} />
+          <TalkItem key={`you-${k}`} k={k} from={arc.id} why="You added this. ARC reads it as off your question, so it isn't in the counts."
+            more={[{ label: 'Remove from this mix', danger: true, run: () => { removeFromMix(arc.id, m.id, k); toast('Removed from this mix', () => addToMix(arc.id, m.id, k)); } }]} />
         ))}
       </div>
-      {canSwap && m.keys.length > 0 && <Fine className="rise">Not useful? ⋯ swaps a talk for the next best one.</Fine>}
-      {/* ⋯ asks first (사용자 12/03 「... 논문 목록에 이게 왜 remove가 되는거지」: a tap took the talk away with no word on what it does) */}
-      <Sheet open={!!menu} onClose={() => setMenu(null)} label="Talk options">
-        {menu && <>
-          <h2 className="text-[17px] leading-[1.25] font-extrabold break-words">{p.talk(menu.k)?.title}</h2>
-          <div className="flex flex-col">
-            <button type="button" onClick={() => { const k = menu.k; setMenu(null); openTalk(k); }} className="flex min-h-[52px] items-center border-b border-v7-line text-left t-label-semibold">Open the talk</button>
-            {menu.how === 'swap' && <button type="button" onClick={() => { const k = menu.k; setMenu(null); void swap(k); }} className="flex min-h-[52px] flex-col justify-center border-b border-v7-line text-left">
-              <span className="t-label-semibold">Swap for the next best talk</span><span className="t-fine text-v7-muted">This one leaves {m.title}; ARC puts its next best in its place. Undo in the note.</span></button>}
-            {menu.how === 'pick' && <button type="button" onClick={() => { const k = menu.k; setMenu(null); removePick(arc.id, k); toast('Removed from My picks', () => addPick(arc.id, k)); }} className="flex min-h-[52px] items-center text-left t-label-semibold text-v7-live">Remove from My picks</button>}
-            {menu.how === 'added' && <button type="button" onClick={() => { const k = menu.k; setMenu(null); removeFromMix(arc.id, m.id, k); toast('Removed from this mix', () => addToMix(arc.id, m.id, k)); }} className="flex min-h-[52px] items-center text-left t-label-semibold text-v7-live">Remove from this mix</button>}
-          </div>
-        </>}
-      </Sheet>
+      {canSwap && m.keys.length > 0 && <Fine className="rise">Not useful? ⋯ → Not relevant swaps it for the next best talk.</Fine>}
       {canAdd && adding && <AddTalks open={adding} onClose={() => setAdding(false)} arc={arc} mix={m} wild={q.wild} />}
       <ShareSheet arc={arc} open={share} onClose={() => setShare(false)} />
     </Page>

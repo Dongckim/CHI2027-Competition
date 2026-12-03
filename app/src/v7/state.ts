@@ -22,9 +22,19 @@ export type V7 = {
   also: Record<string, string>;
   why: Record<string, Record<string, WhyOut>>;
   picks: Record<string, string[]>;
-  added: Record<string, Record<string, string[]>>; // Arc id → mix id → talks you put in that mix that ARC reads as off the question (shown there, not counted)   // Arc id → talk keys added from Search: the "My picks" mix of that question (phone only) // Arc id → talk key → Claude's checked answer (stage C1); phone only, outside the contract      // Arc id → a second neighbourhood (tribe id) the question is also close to; phone only, the Arc keeps one tribe    // "arcId|talk" → the angle ARC read for a talk put in another mix with Add anyway (15 shows only that tag)
+  added: Record<string, Record<string, string[]>>;
+  // stage D1 (사용자 결정 12/03, docs/handoff/designer.md §41): phone only, outside the Arc contract
+  hidden: string[];                  // question ids switched off in My CHI's Questions sheet (overlaps still count them)
+  origin: Record<string, string>;    // talk key → the question (Arc id) it was added to your day from
+  view: Record<string, 'mix' | 'day'>; // question id → the last view chosen on Home (By mix is the default)
+  recent: string[];                  // question ids, last opened first (the chip row's order)
+  me: string | null;                 // the author picked at "I have a paper at CHI" (person key)
+  mine: string[];                    // every talk of that author at CHI: all in your day, all "You're presenting"
+  paperOf: Record<string, string>;   // question id → the paper it was started from (07p → 07r)
+  fromPaper: string | null;          // the paper of the question being made now; moved into paperOf when it is saved // Arc id → mix id → talks you put in that mix that ARC reads as off the question (shown there, not counted)   // Arc id → talk keys added from Search: the "My picks" mix of that question (phone only) // Arc id → talk key → Claude's checked answer (stage C1); phone only, outside the contract      // Arc id → a second neighbourhood (tribe id) the question is also close to; phone only, the Arc keeps one tribe    // "arcId|talk" → the angle ARC read for a talk put in another mix with Add anyway (15 shows only that tag)
 };
-const EMPTY: V7 = { current: null, saved: [], day: [], choice: {}, skip: [], wild: {}, friends: [], consent: false, presenting: null, welcomed: false, asked: [], anyway: {}, themes: {}, also: {}, why: {}, picks: {}, added: {} };
+const EMPTY: V7 = { current: null, saved: [], day: [], choice: {}, skip: [], wild: {}, friends: [], consent: false, presenting: null, welcomed: false, asked: [], anyway: {}, themes: {}, also: {}, why: {}, picks: {}, added: {},
+  hidden: [], origin: {}, view: {}, recent: [], me: null, mine: [], paperOf: {}, fromPaper: null };
 
 export const v7Of = (s: DeviceState): V7 => ({ ...EMPTY, ...((s as DeviceState & { v7?: Partial<V7> }).v7 ?? {}) });
 export const useV7 = () => v7Of(useDevice());
@@ -34,9 +44,21 @@ const without = (list: string[], keys: string[]) => list.filter(k => !keys.inclu
 const withAll = (list: string[], keys: string[]) => [...list, ...keys.filter(k => !list.includes(k))];
 
 export const toggleSaved = (key: string) => setV7(v => ({ saved: v.saved.includes(key) ? without(v.saved, [key]) : [...v.saved, key] }));
-export const addToDay = (keys: string[]) => setV7(v => ({ day: withAll(v.day, keys), skip: without(v.skip, keys) }));
+/** Into your day; `from` is the question it was added from (My CHI shows its name on the row). */
+export const addToDay = (keys: string[], from?: string | null) => setV7(v => ({ day: withAll(v.day, keys), skip: without(v.skip, keys),
+  ...(from ? { origin: { ...v.origin, ...Object.fromEntries(keys.filter(k => !v.origin[k]).map(k => [k, from])) } } : {}) }));
+/** Your own talks at CHI (the author picked at 07p); an older phone kept only the one paper. */
+export const mineOf = (v: V7) => (v.mine.length ? v.mine : v.presenting ? [v.presenting] : []);
+export const setView = (id: string, view: 'mix' | 'day') => setV7(v => ({ view: { ...v.view, [id]: view } }));
+export const toggleHidden = (id: string) => setV7(v => ({ hidden: v.hidden.includes(id) ? without(v.hidden, [id]) : [...v.hidden, id] }));
+/** Keep one of two talks that overlap: the other leaves your day for Saved (사용자 결정 6), and Undo puts both back as they were. */
+export const keepOne = (keep: string, drop: string) => {
+  let before: Pick<V7, 'day' | 'saved' | 'choice'> | null = null;
+  setV7(v => { before = { day: v.day, saved: v.saved, choice: v.choice }; return { day: without(v.day, [drop]), saved: withAll(v.saved, [drop]), choice: { ...v.choice, [[keep, drop].sort().join('|')]: keep } }; });
+  return () => { if (before) { const b = before; setV7(() => b); } };
+};
 export const removeFromDay = (keys: string[]) => setV7(v => ({ day: without(v.day, keys) }));
-export const setCurrent = (id: string | null) => setV7(() => ({ current: id }));
+export const setCurrent = (id: string | null) => setV7(v => ({ current: id, ...(id ? { recent: [id, ...v.recent.filter(x => x !== id)].slice(0, 40) } : {}) })); // the chip row is last opened first
 export const setWild = (arcId: string, keys: string[]) => setV7(v => ({ wild: { ...v.wild, [arcId]: keys } }));
 export const setThemes = (arcId: string, themes: Theme[]) => setV7(v => ({ themes: { ...v.themes, [arcId]: themes } }));
 export const setAlso = (arcId: string, tribe: string) => setV7(v => ({ also: { ...v.also, [arcId]: tribe } }));
