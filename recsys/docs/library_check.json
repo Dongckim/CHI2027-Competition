@@ -1,0 +1,137 @@
+{
+ "auto": {
+  "n": 557,
+  "empty why": 0,
+  "generic why": 23,
+  "why over 16 words": 0,
+  "quote not in abstract": 144
+ },
+ "tribes": {
+  "questions": {
+   "n": 80,
+   "best": 66,
+   "acceptable": 77,
+   "best_in_first_two": 75
+  },
+  "words": {
+   "n": 100,
+   "best": 88,
+   "acceptable": 94,
+   "best_in_first_two": 93
+  },
+  "misses": [
+   "Does gaze input make target selection faster?: XR & Immersive (gold Devices, Robots & Making)",
+   "Does frequent phone checking increase information overload?: Privacy, Safety & Responsible AI (gold Health & Wellbeing)",
+   "Does gamification increase passenger empathy for rideshare drivers?: Devices, Robots & Making (gold Communities & Social Media)",
+   "empathy: AI & Agents (gold Health & Wellbeing)",
+   "remote work: Devices, Robots & Making (gold Communities & Social Media)",
+   "dating: AI & Agents (gold Communities & Social Media)",
+   "notifications: Privacy, Safety & Responsible AI (gold Devices, Robots & Making)",
+   "co-design: Accessibility & Aging (gold Creativity, Design & Play)",
+   "body image: Devices, Robots & Making (gold Health & Wellbeing)"
+  ]
+ },
+ "topic": {
+  "themes": {
+   "good": 155,
+   "partial": 107,
+   "off": 38
+  },
+  "questions": {
+   "good": 161,
+   "partial": 86,
+   "off": 50
+  },
+  "first_question": {
+   "good": 76,
+   "partial": 18,
+   "off": 5
+  },
+  "natural_pct": 88.2,
+  "words": 100
+ },
+ "mix_typed": {
+  "n": 277,
+  "precision_by_mix": {
+   "angle": "123/161 (76.4%)",
+   "wild": "69/95 (72.6%)",
+   "agree": "10/16 (62.5%)",
+   "depends": "3/5 (60.0%)"
+  },
+  "off_on_map": "26/277",
+  "answers_judged_answers": 15,
+  "reasons": {
+   "bad": 50,
+   "good": 124,
+   "partly": 103
+  },
+  "confusion": {
+   "agree->agree": 10,
+   "agree->angle": 4,
+   "agree->depends": 2,
+   "angle->agree": 11,
+   "angle->angle": 85,
+   "angle->depends": 17,
+   "angle->off": 10,
+   "angle->wild": 38,
+   "depends->angle": 2,
+   "depends->depends": 3,
+   "wild->agree": 7,
+   "wild->angle": 38,
+   "wild->depends": 3,
+   "wild->off": 16,
+   "wild->wild": 31
+  }
+ },
+ "mix_note": {
+  "n": 280,
+  "precision_by_mix": {
+   "depends": "31/42 (73.8%)",
+   "agree": "51/66 (77.3%)",
+   "wild": "43/80 (53.8%)",
+   "angle": "72/92 (78.3%)"
+  },
+  "off_on_map": "35/280",
+  "answers_judged_answers": 87,
+  "reasons": {
+   "good": 163,
+   "partly": 92,
+   "bad": 25
+  },
+  "confusion": {
+   "agree->agree": 51,
+   "agree->angle": 7,
+   "agree->depends": 5,
+   "agree->wild": 3,
+   "angle->agree": 8,
+   "angle->angle": 66,
+   "angle->depends": 5,
+   "angle->off": 7,
+   "angle->wild": 6,
+   "depends->angle": 11,
+   "depends->depends": 31,
+   "wild->agree": 1,
+   "wild->angle": 19,
+   "wild->depends": 8,
+   "wild->off": 28,
+   "wild->wild": 24
+  }
+ },
+ "papers": {
+  "n": 150,
+  "main": {
+   "right": 146,
+   "ok": 4
+  },
+  "sub": {
+   "right": 91,
+   "none-ok": 56,
+   "wrong": 2,
+   "missing": 1
+  },
+  "evidence": {
+   "good": 147,
+   "weak": 3
+  }
+ }
+}
