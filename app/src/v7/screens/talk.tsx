@@ -194,11 +194,11 @@ export function TalkView({ k }: { k: string }) {
         {isNew && <p className="t-fine text-v7-muted"><span aria-hidden="true">✦ </span>New to CHI · no paper under this name in CHI 2023–2025</p>}
       </div>
 
-      {kind && <Card><CardTitle>About this mix</CardTitle><p className="t-body">{WHAT[kind]}</p></Card>}
-
+      {/* one reason, not three (사용자 12/02 「이유가 하나만 뜨게 … 겹치는거 다 빼고」): the tag above says the mix, this card says why —
+          the talk's own sentence when ARC has one, else what the mix means; the abstract and the paper are links under it */}
       <Card>
-        <CardTitle>From the abstract</CardTitle>
-        {node?.evidence && <p className="t-body">“{node.evidence.sentence}”</p>}
+        <CardTitle>{kind ? 'Why it\u2019s here' : 'From the abstract'}</CardTitle>
+        {node?.evidence ? <p className="t-body">“{node.evidence.sentence}”</p> : kind && <p className="t-body">{WHAT[kind]}</p>}
         {abs === undefined ? <p className="t-body text-v7-muted">Loading…</p>
           : abs ? <details className="group">
               <summary className="t-label-semibold relative flex min-h-[25px] cursor-pointer list-none items-center text-v7-accent before:absolute before:-inset-y-[10px] before:inset-x-0 before:content-['']">
