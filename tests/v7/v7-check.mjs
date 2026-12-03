@@ -251,7 +251,16 @@ try {
   await press('Search'); check('25 search', await has('Search every CHI talk'));
   await type('input', 'trust'); check('26 results', await waitFor(`document.querySelectorAll('main .t-title-row').length > 0`) != null);
   await layout('26');
+  // one box for everything (사용자 12/03): a person, an institution by its short name, then + makes My picks on Home
+  check('26 talks section', await waitFor(`/Talks/.test(document.querySelector('main').innerText)`, 8000) != null);
+  await type('input', 'lee'); check('26 people by name', await waitFor(`/People/.test(document.querySelector('main').innerText) && !!document.querySelector('main button[class*="border-b"]')`, 8000) != null);
+  await type('input', 'kaist'); check('26 an institution by its short name', await waitFor(`/Institutions/.test(document.querySelector('main').innerText) && /Korea Advanced Institute/i.test(document.querySelector('main').innerText)`, 8000) != null);
+  await type('input', 'trust');
+  await waitFor(`!!document.querySelector('main [aria-label="Add to My picks"]')`, 8000);
+  await ev(`document.querySelector('main [aria-label="Add to My picks"]').click()`);
+  check('26 + adds to My picks', await has('Added to My picks', 4000) && await waitFor(`!!document.querySelector('main [aria-label="In My picks"]')`, 3000) != null);
   await press('Home'); await has('Made for your question');
+  check('13 My picks folder leads the mixes', await waitFor(`[...document.querySelectorAll('main .grid-cols-2')].some(g => g.innerText.trim().toLowerCase().startsWith('yours'))`, 6000) != null);
 
   // 17 share → 18 QR, then the link opens 20 → 21
   await press('Share'); check('17 share sheet', await has('The link shows your question and talks'));

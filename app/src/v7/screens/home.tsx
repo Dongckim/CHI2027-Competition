@@ -20,7 +20,7 @@ import { useExploreData } from '../../explore/useExplore';
 import { searchTalks } from '../../../../data/scripts/search.mjs';
 import { Page, Eyebrow, Fine, Shelf, Card, Empty, Sheet, toast, useQuestion, isLive, TalkItem, type Question } from '../shell';
 import { Back, Field, GhostButton, Glyph, IconButton, KIND, MixTile, PendingTile, PrimaryButton, Segments, ShareButton, Tag, TextLink, type Kind } from '../ui';
-import { useV7, addToDay, removeFromDay, setCurrent, setWild, choose, unchoose, pairKey, setV7, type V7 } from '../state';
+import { useV7, addToDay, removeFromDay, setCurrent, setWild, choose, unchoose, pairKey, setV7, addPick, removePick, type V7 } from '../state';
 import { useProgramme, DAYS, longDay, shortDay, dateNum, initials, type Programme, type Talk } from '../programme';
 import { WHAT, kindIn, plainOf, isOpenQuestion, type Mix } from '../mixes';
 import { push, tab } from '../nav';
@@ -245,6 +245,9 @@ function useReveal(q: Question, n: number, wildLoaded: boolean) {
 
 function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: number; v: V7; onShare: () => void }) {
   const shown = q.mixes.filter(m => m.keys.length);
+  // the first + in Search made My picks: it appears in front with a pop and a ring once (사용자 12/03 「바로 앞에 새로운 폴더가 딱
+  // 나타나는 인터렉션」)
+  const [pickNew] = useState(() => { try { if (sessionStorage.getItem('v7.pickNew') === q.arc.id) { sessionStorage.removeItem('v7.pickNew'); return true; } } catch { /* no storage */ } return false; });
   const wildLoaded = v.wild[q.arc.id] !== undefined || q.arc.source !== 'mine';
   const { revealed, done } = useReveal(q, shown.length + (wildLoaded ? 0 : 1), wildLoaded);
   const talks = q.keys.map(k => p.talk(k)).filter((t): t is Talk => !!t);
@@ -273,7 +276,7 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
         ? Array.from({ length: shown.length + (wildLoaded ? 0 : 1) }, (_, i) => (i < revealed && shown[i]
             ? <Tile key={shown[i].id} q={q} p={p} m={shown[i]} className="v7-tile-in" />
             : <div key={`p${i}`} className="v7-pending"><PendingTile /></div>))
-        : shown.map(m => <Tile key={m.id} q={q} p={p} m={m} />)}</div>
+        : shown.map(m => <Tile key={m.id} q={q} p={p} m={m} className={m.kind === 'pick' && pickNew ? 'pick-new' : undefined} />)}</div>
       {q.mode === 'question' && done && q.arc.tension === 'none' && <NoDepends arc={q.arc} />}
       {liveCard && (
         <Card onClick={() => openTalk(liveCard.key)} className="border-v7-live shadow-[0_0_0_1px_var(--v7-live)]">
@@ -702,7 +705,7 @@ export function MixView({ id, mix }: { id: string; mix: string }) {
     setLeaving(null);
     toast(next ? 'Swapped for the next best talk' : 'Removed from this mix', undo);
   };
-  const canSwap = m.kind !== 'theme'; // a theme is a session: a swapped-in talk would land in another theme
+  const canSwap = m.kind !== 'theme' && m.kind !== 'pick'; // a theme is a session: a swapped-in talk would land in another theme; picks are yours
   const canAdd = !!ANGLE[m.kind];
   const ti = themeIndex(q.mixes, m);
   return (
@@ -725,7 +728,7 @@ export function MixView({ id, mix }: { id: string; mix: string }) {
         {m.keys.length ? m.keys.map(k => (
           <div key={k} style={reduced() ? undefined : { transition: 'opacity .22s ease-in, transform .22s ease-in', ...(leaving === k ? { opacity: 0, transform: 'translateX(-16px)' } : {}) }}>
             {/* inside a mix its own angle goes without saying; only a talk put here with Add anyway shows the angle ARC read (사용자 결정 12/02) */}
-            <TalkItem k={k} kind={v.anyway[`${arc.id}|${k}`] as Kind | undefined} why={whyOf(arc, k)} onMore={canSwap && !leaving ? () => void swap(k) : undefined} />
+            <TalkItem k={k} kind={v.anyway[`${arc.id}|${k}`] as Kind | undefined} why={whyOf(arc, k)} onMore={m.kind === 'pick' ? () => { removePick(arc.id, k); toast('Removed from My picks', () => addPick(arc.id, k)); } : canSwap && !leaving ? () => void swap(k) : undefined} />
           </div>
         )) : <Empty>No talks in this mix now.</Empty>}
       </div>

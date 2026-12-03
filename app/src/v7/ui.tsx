@@ -6,6 +6,7 @@ import agreeSvg from './icons/glyph-agree.svg?raw';
 import dependsSvg from './icons/glyph-depends.svg?raw';
 import angleSvg from './icons/glyph-angle.svg?raw';
 import wildSvg from './icons/glyph-wild.svg?raw';
+import pickSvg from './icons/glyph-pick.svg?raw';
 import themeSvg from './icons/glyph-theme.svg?raw';
 import heartSvg from './icons/heart.svg?raw';
 import heartFilledSvg from './icons/heart-filled.svg?raw';
@@ -24,13 +25,15 @@ function Svg({ svg, size, className }: { svg: string; size: number; className?: 
 }
 
 // ── Kinds: the four mixes and a theme. Colour + glyph + name always together (never colour alone) ──
-export type Kind = 'agree' | 'depends' | 'angle' | 'wild' | 'theme';
+export type Kind = 'agree' | 'depends' | 'angle' | 'wild' | 'theme' | 'pick';
 export const KIND: Record<Kind, { name: string; svg: string; color: string; sub: string }> = {
   agree: { name: 'Agrees', svg: agreeSvg, color: 'var(--v7-agree)', sub: 'Results that support your question' },
   depends: { name: 'It depends', svg: dependsSvg, color: 'var(--v7-depends)', sub: 'Results that hold only sometimes' },
   angle: { name: 'New angle', svg: angleSvg, color: 'var(--v7-angle)', sub: 'Different people, measures or settings' },
   wild: { name: 'Wildcard', svg: wildSvg, color: 'var(--v7-wild)', sub: 'Outside your question, worth a look' },
-  theme: { name: 'Theme', svg: themeSvg, color: 'var(--v7-accent)', sub: '' }, // tag and glyph blue (Figma 1119:632); the tile cover is slate
+  theme: { name: 'Theme', svg: themeSvg, color: 'var(--v7-accent)', sub: '' },
+  // your own folder in the question, made by the first + in Search (사용자 12/03); ink, not an angle colour
+  pick: { name: 'Yours', svg: pickSvg, color: 'var(--v7-ink)', sub: 'Talks you added' }, // tag and glyph blue (Figma 1119:632); the tile cover is slate
 };
 const THEME_COVER = ['var(--v7-theme-1)', 'var(--v7-theme-2)', 'var(--v7-theme-3)'];
 
