@@ -8,7 +8,7 @@ import venue from '../../../data/venue/chi2026.json';
 import { newArcId } from './mock';
 import { onOurAbstract } from './ondevice-map.js';
 import { brokenQuestion, methodFactor } from '../arc/topic.js';
-import type { Engine, Progress, Arc, ArcNode, Theme } from './types';
+import type { Engine, Progress, Arc, ArcNode, Theme, WhyCandidate } from './types';
 
 let worker: Worker | null = null;
 let seq = 0;
@@ -71,6 +71,7 @@ export const ondeviceEngine: Engine = {
     return l.map(n => (n ? ok.shift()! : null));
   },
   paperQuestions: key => after<string[]>('paperQuestions', { key }),
+  whyInput: key => after<WhyCandidate | null>('whyInput', { key }),
 };
 
 // 07b (user 11/21 「원준 방식(조합 문장)」): the engine's composed questions, without those that read wrong; none left →

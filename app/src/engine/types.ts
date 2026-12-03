@@ -43,6 +43,8 @@ export interface Engine {
   // runnerUp: the second tribe, first in 11's Change list (user 11/21). The ondevice engine gives it; added after Arc
   // 0.1.0 was shared, outside the Arc contract: Wonjune to confirm.
   // matching: CHI talks that use the words; offTopic: the engine thinks CHI may not cover it (ondevice only)
+  /** One talk as /api/why reads it (app/src/engine/why-input.js); ondevice only, the mock has no finding cards. */
+  whyInput?(key: string): Promise<WhyCandidate | null>;
   tribeOf(query: string): Promise<{ tribe: TribeId; confidence: number; runnerUp?: TribeId; matching?: number; offTopic?: boolean }>;
   angleTopics(query: string): Promise<Record<Angle, AngleTopic[]>>; // 08: 3–5 per angle
   // walk: 09 "How you walk" (calm, step_free); the mock engine ignores it
@@ -62,3 +64,6 @@ export interface Engine {
 }
 
 export const QUERY_MAX = 200;
+
+export type WhyCard = { n: number; status: string; factor: string; outcome: string; direction: string; population: string; sentence: string };
+export type WhyCandidate = { id: number; title: string; abstract: string; cards: WhyCard[]; session: string | null; when: string | null; room: string | null };

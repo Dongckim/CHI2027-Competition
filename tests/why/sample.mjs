@@ -9,7 +9,6 @@ import Anthropic from '@anthropic-ai/sdk';
 import { loadPackage, Angles } from '../../recsys/src/web/load.mjs';
 import { whyCandidate } from '../../app/src/engine/why-input.js';
 import { judgeTalk, MODEL, PROMPT_VERSION } from '../../functions/why.mjs';
-import { whyLine } from '../../app/src/arc/why.js';
 
 if (!process.env.ANTHROPIC_API_KEY || !process.env.CHI_PKG) { console.error('Needs CHI_PKG and ANTHROPIC_API_KEY'); process.exit(1); }
 const a = process.argv.indexOf('--effort'), effort = a > 0 ? process.argv[a + 1] : 'medium';
@@ -19,23 +18,23 @@ const eng = new Angles(await loadPackage(process.env.CHI_PKG));
 const client = new Anthropic();
 const dir = new URL('../fixtures/why/', import.meta.url);
 mkdirSync(dir, { recursive: true });
-const times = [], reasons = {}, tokens = { in: 0, out: 0, cache: 0 };
+const times = [], firsts = [], reasons = {}, tokens = { in: 0, out: 0, cache: 0 };
 for (const q of QUESTIONS) {
   const res = await eng.handle({ screen: 'arc', question: q, days: 'week', now: '2026-04-14T10:00:00+02:00' });
   const cands = res.nodes.map(n => whyCandidate(eng, n.id)).filter(Boolean);
   console.log(`\n### ${q}`);
   const keep = [];
   await Promise.all(cands.map(async cand => {
-    const t0 = Date.now(), r = await judgeTalk(client, q, cand, { effort });
-    if (r.usage) { times.push(Date.now() - t0); tokens.in += r.usage.input_tokens ?? 0; tokens.out += r.usage.output_tokens ?? 0; tokens.cache += r.usage.cache_read_input_tokens ?? 0; }
+    const t0 = Date.now(); let first = 0;
+    const r = await judgeTalk(client, q, cand, { effort, onDelta: () => { first ||= Date.now() - t0; } });
+    if (r.usage) { times.push(Date.now() - t0); if (first) firsts.push(first); tokens.in += r.usage.input_tokens ?? 0; tokens.out += r.usage.output_tokens ?? 0; tokens.cache += r.usage.cache_read_input_tokens ?? 0; }
     if (!r.ok) { reasons[r.reason] = (reasons[r.reason] ?? 0) + 1; console.log(`  ✗ ${cand.title.slice(0, 70)} — ${r.reason}`); return; }
     const o = r.out, s = cand.cards.find(c => c.n === o.card).sentence;
-    console.log(`  ✓ ${cand.title.slice(0, 70)}  [${o.verdict}] ${Date.now() - t0} ms\n    list:  ${whyLine(o)}\n    quote: “${s.replace(o.highlight, `__${o.highlight}__`)}”\n    ask:   ${o.ask_them}`);
+    console.log(`  ✓ ${cand.title.slice(0, 70)}  [${o.verdict}] first words ${first} ms, done ${Date.now() - t0} ms\n    why:   ${o.explanation}\n    quote: “${s.replace(o.highlight, `__${o.highlight}__`)}”\n    ask:   ${o.ask_them}`);
     keep.push({ question: q, cand, out: o });
   }));
   writeFileSync(new URL(`${q.replace(/\W+/g, '-').toLowerCase().slice(0, 40)}.json`, dir), `${JSON.stringify({ model: MODEL, version: PROMPT_VERSION, effort, answers: keep }, null, 1)}\n`);
 }
-times.sort((x, y) => x - y);
-const pct = p => times[Math.min(times.length - 1, Math.floor(p * times.length))];
-console.log(`\n${MODEL} ${PROMPT_VERSION} effort ${effort} · calls ${times.length} · per talk p50 ${pct(0.5)} ms, p95 ${pct(0.95)} ms, under 3 s ${times.filter(t => t < 3000).length}/${times.length}`);
+const pct = (l, p) => [...l].sort((x, y) => x - y)[Math.min(l.length - 1, Math.floor(p * l.length))];
+console.log(`\n${MODEL} ${PROMPT_VERSION} effort ${effort} · calls ${times.length} · first words p50 ${pct(firsts, 0.5)} ms p95 ${pct(firsts, 0.95)} ms (under 3 s ${firsts.filter(t => t < 3000).length}/${firsts.length}) · whole answer p50 ${pct(times, 0.5)} ms p95 ${pct(times, 0.95)} ms`);
 console.log(`tokens in ${tokens.in} (cache read ${tokens.cache}) out ${tokens.out} · dropped ${JSON.stringify(reasons)}`);

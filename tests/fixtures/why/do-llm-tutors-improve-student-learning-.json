@@ -1,8 +1,203 @@
 {
  "model": "claude-sonnet-5-5",
- "version": "why-2026-12-02b",
+ "version": "why-2026-12-02c",
  "effort": "medium",
  "answers": [
+  {
+   "question": "Do LLM tutors improve student learning?",
+   "cand": {
+    "id": 229632,
+    "title": "AHAlogy: Agent-Supported In-Class Analogical Learning for Primary School Students' Divergent Thinking",
+    "abstract": "Analogical reasoning can support both conceptual learning and creative ideation, but it is cognitively demanding for children and difficult to scaffold at scale in classrooms. We present AHAlogy, a curriculum-aligned large language model (LLM) agent designed for in-class use within a principle-guided analogical STEAM curriculum. In a five-day between-subjects study with elementary school students (N=38; ages 7–11), both the Control (curriculum only) and Experimental (curriculum + AHAlogy) groups improved in topic-specific STEAM knowledge and self-reported confidence. Knowledge gains were comparable across groups. In contrast, we observed significant Time × Group interactions for divergent thinking: the Experimental group showed larger gains in fluency and flexibility, while originality did not significantly change. We found no evidence that IQ moderated group differences in knowledge gains, self-reported confidence, or divergent thinking, suggesting broadly accessible benefits. Overall, AHAlogy augmented the analogical curriculum without restructuring the teacher-led lesson.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "result",
+      "factor": "curriculum + ahalogy",
+      "outcome": "divergent thinking",
+      "direction": "increases",
+      "population": "elementary school students (n=38; ages 7–11)",
+      "sentence": "In contrast, we observed significant Time × Group interactions for divergent thinking: the Experimental group showed larger gains in fluency and flexibility, while originality did not significantly change."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "curriculum + ahalogy",
+      "outcome": "fluency",
+      "direction": "increases",
+      "population": "elementary school students (n=38; ages 7–11)",
+      "sentence": "In contrast, we observed significant Time × Group interactions for divergent thinking: the Experimental group showed larger gains in fluency and flexibility, while originality did not significantly change."
+     },
+     {
+      "n": 3,
+      "status": "result",
+      "factor": "curriculum + ahalogy",
+      "outcome": "flexibility",
+      "direction": "increases",
+      "population": "elementary school students (n=38; ages 7–11)",
+      "sentence": "In contrast, we observed significant Time × Group interactions for divergent thinking: the Experimental group showed larger gains in fluency and flexibility, while originality did not significantly change."
+     },
+     {
+      "n": 4,
+      "status": "result",
+      "factor": "curriculum only",
+      "outcome": "topic-specific steam knowledge",
+      "direction": "increases",
+      "population": "elementary school students (n=38; ages 7–11)",
+      "sentence": "In a five-day between-subjects study with elementary school students (N=38; ages 7–11), both the Control (curriculum only) and Experimental (curriculum + AHAlogy) groups improved in topic-specific STEAM knowledge and self-reported confidence."
+     },
+     {
+      "n": 5,
+      "status": "result",
+      "factor": "curriculum only",
+      "outcome": "self-reported confidence",
+      "direction": "increases",
+      "population": "",
+      "sentence": "In a five-day between-subjects study with elementary school students (N=38; ages 7–11), both the Control (curriculum only) and Experimental (curriculum + AHAlogy) groups improved in topic-specific STEAM knowledge and self-reported confidence."
+     },
+     {
+      "n": 6,
+      "status": "result",
+      "factor": "iq",
+      "outcome": "group differences in knowledge gains",
+      "direction": "no effect",
+      "population": "",
+      "sentence": "We found no evidence that IQ moderated group differences in knowledge gains, self-reported confidence, or divergent thinking, suggesting broadly accessible benefits."
+     },
+     {
+      "n": 7,
+      "status": "result",
+      "factor": "iq",
+      "outcome": "group differences in knowledge gains, self-reported confidence",
+      "direction": "no effect",
+      "population": "",
+      "sentence": "We found no evidence that IQ moderated group differences in knowledge gains, self-reported confidence, or divergent thinking, suggesting broadly accessible benefits."
+     }
+    ],
+    "session": "",
+    "when": null,
+    "room": ""
+   },
+   "out": {
+    "verdict": "depends",
+    "card": 1,
+    "highlight": "the Experimental group showed larger gains in fluency and flexibility, while originality did not significantly change",
+    "explanation": "The talk tested AHAlogy, an LLM agent used in class within an analogical STEAM curriculum, with elementary school students (N=38; ages 7–11) in a five-day between-subjects study. Both the curriculum-only group and the curriculum + AHAlogy group improved in topic-specific STEAM knowledge, and knowledge gains were comparable across groups. So for learning of subject content, the agent did not add measurable benefit over the curriculum alone. It did show larger gains in divergent thinking, specifically fluency and flexibility, but not originality. For your question, the answer is mixed: no extra knowledge gain, but some benefit for creative thinking, in a small sample over five days.",
+    "ask_them": "Would knowledge gains differ from the control group with a longer study or a larger sample?"
+   }
+  },
+  {
+   "question": "Do LLM tutors improve student learning?",
+   "cand": {
+    "id": 223517,
+    "title": "Unveiling the Capabilities of Large Language Models in Simulating Student Behavioral Dynamics and Supporting Peer Feedback to Augment Task Performance",
+    "abstract": "Large language models (LLMs) show promise as student simulators for learning research. Yet prior work offers only a coarse view, focusing mainly on predicting answer accuracy while overlooking finer-grained factors such as prior knowledge, contextual experience, and broader behavioral signals like sensory actions. Explanations for when and why LLMs succeed or fail in these simulations also remain limited. To address this gap, we conduct large-scale, fine-grained simulation experiments to examine LLMs’ capabilities and challenges in capturing such behavioral dynamics. We further explore explanations and probe underlying mechanisms through ablation studies on input information and embedding space analyses. Furthermore, we highlight new HCI opportunities by presenting a case study that illustrates how insights above can inform example simulator design and practical applications. For example, in an N = 188 study, LLMs mimicked real peers to deliver peer-pressure feedback, accelerating students' cognitive problem solving and matching real peer effects.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "result",
+      "factor": "llms mimicked real peers to deliver peer-pressure feedback",
+      "outcome": "students' cognitive problem solving",
+      "direction": "increases",
+      "population": "n = 188",
+      "sentence": "For example, in an N = 188 study, LLMs mimicked real peers to deliver peer-pressure feedback, accelerating students' cognitive problem solving and matching real peer effects."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "llms mimicked real peers to deliver peer-pressure feedback",
+      "outcome": "real peer effects",
+      "direction": "related",
+      "population": "n = 188",
+      "sentence": "For example, in an N = 188 study, LLMs mimicked real peers to deliver peer-pressure feedback, accelerating students' cognitive problem solving and matching real peer effects."
+     },
+     {
+      "n": 3,
+      "status": "aim",
+      "factor": "large-scale",
+      "outcome": "llms’ capabilities and challenges in capturing such behavioral dynamics",
+      "direction": "related",
+      "population": "",
+      "sentence": "To address this gap, we conduct large-scale, fine-grained simulation experiments to examine LLMs’ capabilities and challenges in capturing such behavioral dynamics."
+     },
+     {
+      "n": 4,
+      "status": "aim",
+      "factor": "fine-grained simulation experiments",
+      "outcome": "llms’ capabilities and challenges in capturing such behavioral dynamics",
+      "direction": "related",
+      "population": "",
+      "sentence": "To address this gap, we conduct large-scale, fine-grained simulation experiments to examine LLMs’ capabilities and challenges in capturing such behavioral dynamics."
+     }
+    ],
+    "session": "",
+    "when": null,
+    "room": ""
+   },
+   "out": {
+    "verdict": "new_angle",
+    "card": 1,
+    "highlight": "accelerating students' cognitive problem solving",
+    "explanation": "The talk mainly tests how well LLMs can simulate student behavior, not whether LLM tutors improve learning. Its closest evidence is an N = 188 study where LLMs mimicked real peers to deliver peer-pressure feedback. That feedback accelerated students' cognitive problem solving and matched real peer effects. For your question, this is a different angle: the LLM acts as a simulated peer giving feedback, not a tutor, and the outcome is problem solving speed rather than learning. It does not show lasting learning gains from tutoring.",
+    "ask_them": "Did the peer-pressure feedback improve learning outcomes beyond faster problem solving?"
+   }
+  },
+  {
+   "question": "Do LLM tutors improve student learning?",
+   "cand": {
+    "id": 223089,
+    "title": "Designing Scaffolding Cards to Facilitate LLM-Based Socratic Instruction: An Exploratory Study of Response Strategies to Support Learning",
+    "abstract": "The overreliance on large language models (LLMs)-generated answers poses risks to the development of learners’ critical thinking. Socratic instruction, which follows “tutor asks, student answers” approach, could mitigate overreliance by engaging learners with LLM-generated questions rather than passively seeking answers from LLMs. However, learners without effective response strategies often produce superficial answers and therefore undermine Socratic instruction. To bridge the gap, we first conducted a formative study (N=20) to analyze learners’ dialogue logs and interviews, deriving 18 Scaffolding Cards as response strategies to guide learners in framing their answers. A subsequent mixed-methods study (N=34) demonstrated that Scaffolding Cards improved critical thinking, optimized cognitive load allocation, and increased learning satisfaction compared to that without scaffolds. Our work reconfigures scaffolding by incorporating state-aware, agency-preserving, and function-transparent support. We further provide actionable implications for designing responsive and personalized scaffolding to facilitate learner-LLM interaction, introducing innovative perspectives for reclaiming learner agency in LLM-driven education.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "result",
+      "factor": "scaffolding cards",
+      "outcome": "critical thinking",
+      "direction": "increases",
+      "population": "learners",
+      "sentence": "A subsequent mixed-methods study (N=34) demonstrated that Scaffolding Cards improved critical thinking, optimized cognitive load allocation, and increased learning satisfaction compared to that without scaffolds."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "scaffolding cards",
+      "outcome": "learning satisfaction",
+      "direction": "increases",
+      "population": "learners",
+      "sentence": "A subsequent mixed-methods study (N=34) demonstrated that Scaffolding Cards improved critical thinking, optimized cognitive load allocation, and increased learning satisfaction compared to that without scaffolds."
+     },
+     {
+      "n": 3,
+      "status": "result",
+      "factor": "scaffolding cards",
+      "outcome": "cognitive load allocation",
+      "direction": "related",
+      "population": "learners",
+      "sentence": "A subsequent mixed-methods study (N=34) demonstrated that Scaffolding Cards improved critical thinking, optimized cognitive load allocation, and increased learning satisfaction compared to that without scaffolds."
+     },
+     {
+      "n": 4,
+      "status": "prior",
+      "factor": "effective response strategies",
+      "outcome": "superficial answers",
+      "direction": "decreases",
+      "population": "learners without effective response strategies",
+      "sentence": "However, learners without effective response strategies often produce superficial answers and therefore undermine Socratic instruction."
+     }
+    ],
+    "session": "AI Tutors and Learning Support Systems",
+    "when": "Fri 17 ~14:03",
+    "room": "P1 - Room 117"
+   },
+   "out": {
+    "verdict": "new_angle",
+    "card": 1,
+    "highlight": "Scaffolding Cards improved critical thinking",
+    "explanation": "For your question, this talk does not test whether an LLM tutor improves learning versus no tutor. It studies LLM-based Socratic instruction, where learners often give superficial answers, and tests Scaffolding Cards as response strategies. In a mixed-methods study (N=34), the cards improved critical thinking, optimized cognitive load allocation and increased learning satisfaction compared to no scaffolds. So the comparison is scaffolded versus unscaffolded Socratic interaction, and the outcomes are critical thinking and satisfaction rather than a direct learning measure. It is useful if you care about how to make LLM tutoring work better, not whether it works at all.",
+    "ask_them": "Did the Scaffolding Cards change any direct measure of learning, beyond critical thinking?"
+   }
+  },
   {
    "question": "Do LLM tutors improve student learning?",
    "cand": {
@@ -64,129 +259,8 @@
     "verdict": "depends",
     "card": 3,
     "highlight": "supporting short-term learning performance",
-    "why_type": "shows_the_limit",
-    "why_slots": [
-     "initial evidence"
-    ],
-    "ask_them": "Would the short-term learning gains hold beyond N=8 and for longer-term retention?"
-   }
-  },
-  {
-   "question": "Do LLM tutors improve student learning?",
-   "cand": {
-    "id": 223517,
-    "title": "Unveiling the Capabilities of Large Language Models in Simulating Student Behavioral Dynamics and Supporting Peer Feedback to Augment Task Performance",
-    "abstract": "Large language models (LLMs) show promise as student simulators for learning research. Yet prior work offers only a coarse view, focusing mainly on predicting answer accuracy while overlooking finer-grained factors such as prior knowledge, contextual experience, and broader behavioral signals like sensory actions. Explanations for when and why LLMs succeed or fail in these simulations also remain limited. To address this gap, we conduct large-scale, fine-grained simulation experiments to examine LLMs’ capabilities and challenges in capturing such behavioral dynamics. We further explore explanations and probe underlying mechanisms through ablation studies on input information and embedding space analyses. Furthermore, we highlight new HCI opportunities by presenting a case study that illustrates how insights above can inform example simulator design and practical applications. For example, in an N = 188 study, LLMs mimicked real peers to deliver peer-pressure feedback, accelerating students' cognitive problem solving and matching real peer effects.",
-    "cards": [
-     {
-      "n": 1,
-      "status": "result",
-      "factor": "llms mimicked real peers to deliver peer-pressure feedback",
-      "outcome": "students' cognitive problem solving",
-      "direction": "increases",
-      "population": "n = 188",
-      "sentence": "For example, in an N = 188 study, LLMs mimicked real peers to deliver peer-pressure feedback, accelerating students' cognitive problem solving and matching real peer effects."
-     },
-     {
-      "n": 2,
-      "status": "result",
-      "factor": "llms mimicked real peers to deliver peer-pressure feedback",
-      "outcome": "real peer effects",
-      "direction": "related",
-      "population": "n = 188",
-      "sentence": "For example, in an N = 188 study, LLMs mimicked real peers to deliver peer-pressure feedback, accelerating students' cognitive problem solving and matching real peer effects."
-     },
-     {
-      "n": 3,
-      "status": "aim",
-      "factor": "large-scale",
-      "outcome": "llms’ capabilities and challenges in capturing such behavioral dynamics",
-      "direction": "related",
-      "population": "",
-      "sentence": "To address this gap, we conduct large-scale, fine-grained simulation experiments to examine LLMs’ capabilities and challenges in capturing such behavioral dynamics."
-     },
-     {
-      "n": 4,
-      "status": "aim",
-      "factor": "fine-grained simulation experiments",
-      "outcome": "llms’ capabilities and challenges in capturing such behavioral dynamics",
-      "direction": "related",
-      "population": "",
-      "sentence": "To address this gap, we conduct large-scale, fine-grained simulation experiments to examine LLMs’ capabilities and challenges in capturing such behavioral dynamics."
-     }
-    ],
-    "session": "",
-    "when": null,
-    "room": ""
-   },
-   "out": {
-    "verdict": "new_angle",
-    "card": 1,
-    "highlight": "LLMs mimicked real peers to deliver peer-pressure feedback, accelerating students' cognitive problem solving",
-    "why_type": "same_goal_new_method",
-    "why_slots": [
-     "LLMs mimicked real peers to deliver peer-pressure feedback"
-    ],
-    "ask_them": "Does the peer-pressure feedback from LLM-simulated peers improve lasting learning, or only speed up problem solving?"
-   }
-  },
-  {
-   "question": "Do LLM tutors improve student learning?",
-   "cand": {
-    "id": 223089,
-    "title": "Designing Scaffolding Cards to Facilitate LLM-Based Socratic Instruction: An Exploratory Study of Response Strategies to Support Learning",
-    "abstract": "The overreliance on large language models (LLMs)-generated answers poses risks to the development of learners’ critical thinking. Socratic instruction, which follows “tutor asks, student answers” approach, could mitigate overreliance by engaging learners with LLM-generated questions rather than passively seeking answers from LLMs. However, learners without effective response strategies often produce superficial answers and therefore undermine Socratic instruction. To bridge the gap, we first conducted a formative study (N=20) to analyze learners’ dialogue logs and interviews, deriving 18 Scaffolding Cards as response strategies to guide learners in framing their answers. A subsequent mixed-methods study (N=34) demonstrated that Scaffolding Cards improved critical thinking, optimized cognitive load allocation, and increased learning satisfaction compared to that without scaffolds. Our work reconfigures scaffolding by incorporating state-aware, agency-preserving, and function-transparent support. We further provide actionable implications for designing responsive and personalized scaffolding to facilitate learner-LLM interaction, introducing innovative perspectives for reclaiming learner agency in LLM-driven education.",
-    "cards": [
-     {
-      "n": 1,
-      "status": "result",
-      "factor": "scaffolding cards",
-      "outcome": "critical thinking",
-      "direction": "increases",
-      "population": "learners",
-      "sentence": "A subsequent mixed-methods study (N=34) demonstrated that Scaffolding Cards improved critical thinking, optimized cognitive load allocation, and increased learning satisfaction compared to that without scaffolds."
-     },
-     {
-      "n": 2,
-      "status": "result",
-      "factor": "scaffolding cards",
-      "outcome": "learning satisfaction",
-      "direction": "increases",
-      "population": "learners",
-      "sentence": "A subsequent mixed-methods study (N=34) demonstrated that Scaffolding Cards improved critical thinking, optimized cognitive load allocation, and increased learning satisfaction compared to that without scaffolds."
-     },
-     {
-      "n": 3,
-      "status": "result",
-      "factor": "scaffolding cards",
-      "outcome": "cognitive load allocation",
-      "direction": "related",
-      "population": "learners",
-      "sentence": "A subsequent mixed-methods study (N=34) demonstrated that Scaffolding Cards improved critical thinking, optimized cognitive load allocation, and increased learning satisfaction compared to that without scaffolds."
-     },
-     {
-      "n": 4,
-      "status": "prior",
-      "factor": "effective response strategies",
-      "outcome": "superficial answers",
-      "direction": "decreases",
-      "population": "learners without effective response strategies",
-      "sentence": "However, learners without effective response strategies often produce superficial answers and therefore undermine Socratic instruction."
-     }
-    ],
-    "session": "AI Tutors and Learning Support Systems",
-    "when": "Fri 17 ~14:03",
-    "room": "P1 - Room 117"
-   },
-   "out": {
-    "verdict": "new_angle",
-    "card": 1,
-    "highlight": "Scaffolding Cards improved critical thinking",
-    "why_type": "same_goal_new_method",
-    "why_slots": [
-     "Scaffolding Cards"
-    ],
-    "ask_them": "Does the benefit of Scaffolding Cards extend to measured learning outcomes, not just critical thinking?"
+    "explanation": "For your question, this poster tested LLM-generated scaffolding with interactive components added, in a within-subjects laboratory study with N=8 learners. It reports initial evidence that the interactive version supports short-term learning performance, alongside higher perceived engagement and attentional focus. The finding is about interactive scaffolding rather than LLM tutors in general, so it does not show that an LLM tutor beats no tutor. The sample is very small and the outcome is short-term only, so treat it as a preliminary signal.",
+    "ask_them": "Did interactive scaffolding beat plain LLM scaffolding on learning performance, and by how much?"
    }
   },
   {
@@ -286,97 +360,8 @@
     "verdict": "new_angle",
     "card": 1,
     "highlight": "perceived helpfulness particularly when tutors were unavailable",
-    "why_type": "same_goal_new_method",
-    "why_slots": [
-     "a course-specific AI chatbot"
-    ],
-    "ask_them": "Did you measure actual learning outcomes, such as grades, rather than only perceived helpfulness?"
-   }
-  },
-  {
-   "question": "Do LLM tutors improve student learning?",
-   "cand": {
-    "id": 229632,
-    "title": "AHAlogy: Agent-Supported In-Class Analogical Learning for Primary School Students' Divergent Thinking",
-    "abstract": "Analogical reasoning can support both conceptual learning and creative ideation, but it is cognitively demanding for children and difficult to scaffold at scale in classrooms. We present AHAlogy, a curriculum-aligned large language model (LLM) agent designed for in-class use within a principle-guided analogical STEAM curriculum. In a five-day between-subjects study with elementary school students (N=38; ages 7–11), both the Control (curriculum only) and Experimental (curriculum + AHAlogy) groups improved in topic-specific STEAM knowledge and self-reported confidence. Knowledge gains were comparable across groups. In contrast, we observed significant Time × Group interactions for divergent thinking: the Experimental group showed larger gains in fluency and flexibility, while originality did not significantly change. We found no evidence that IQ moderated group differences in knowledge gains, self-reported confidence, or divergent thinking, suggesting broadly accessible benefits. Overall, AHAlogy augmented the analogical curriculum without restructuring the teacher-led lesson.",
-    "cards": [
-     {
-      "n": 1,
-      "status": "result",
-      "factor": "curriculum + ahalogy",
-      "outcome": "divergent thinking",
-      "direction": "increases",
-      "population": "elementary school students (n=38; ages 7–11)",
-      "sentence": "In contrast, we observed significant Time × Group interactions for divergent thinking: the Experimental group showed larger gains in fluency and flexibility, while originality did not significantly change."
-     },
-     {
-      "n": 2,
-      "status": "result",
-      "factor": "curriculum + ahalogy",
-      "outcome": "fluency",
-      "direction": "increases",
-      "population": "elementary school students (n=38; ages 7–11)",
-      "sentence": "In contrast, we observed significant Time × Group interactions for divergent thinking: the Experimental group showed larger gains in fluency and flexibility, while originality did not significantly change."
-     },
-     {
-      "n": 3,
-      "status": "result",
-      "factor": "curriculum + ahalogy",
-      "outcome": "flexibility",
-      "direction": "increases",
-      "population": "elementary school students (n=38; ages 7–11)",
-      "sentence": "In contrast, we observed significant Time × Group interactions for divergent thinking: the Experimental group showed larger gains in fluency and flexibility, while originality did not significantly change."
-     },
-     {
-      "n": 4,
-      "status": "result",
-      "factor": "curriculum only",
-      "outcome": "topic-specific steam knowledge",
-      "direction": "increases",
-      "population": "elementary school students (n=38; ages 7–11)",
-      "sentence": "In a five-day between-subjects study with elementary school students (N=38; ages 7–11), both the Control (curriculum only) and Experimental (curriculum + AHAlogy) groups improved in topic-specific STEAM knowledge and self-reported confidence."
-     },
-     {
-      "n": 5,
-      "status": "result",
-      "factor": "curriculum only",
-      "outcome": "self-reported confidence",
-      "direction": "increases",
-      "population": "",
-      "sentence": "In a five-day between-subjects study with elementary school students (N=38; ages 7–11), both the Control (curriculum only) and Experimental (curriculum + AHAlogy) groups improved in topic-specific STEAM knowledge and self-reported confidence."
-     },
-     {
-      "n": 6,
-      "status": "result",
-      "factor": "iq",
-      "outcome": "group differences in knowledge gains",
-      "direction": "no effect",
-      "population": "",
-      "sentence": "We found no evidence that IQ moderated group differences in knowledge gains, self-reported confidence, or divergent thinking, suggesting broadly accessible benefits."
-     },
-     {
-      "n": 7,
-      "status": "result",
-      "factor": "iq",
-      "outcome": "group differences in knowledge gains, self-reported confidence",
-      "direction": "no effect",
-      "population": "",
-      "sentence": "We found no evidence that IQ moderated group differences in knowledge gains, self-reported confidence, or divergent thinking, suggesting broadly accessible benefits."
-     }
-    ],
-    "session": "",
-    "when": null,
-    "room": ""
-   },
-   "out": {
-    "verdict": "depends",
-    "card": 1,
-    "highlight": "the Experimental group showed larger gains in fluency and flexibility",
-    "why_type": "shows_the_limit",
-    "why_slots": [
-     "originality did not significantly change"
-    ],
-    "ask_them": "Would a longer study show AHAlogy improving topic knowledge beyond the curriculum alone?"
+    "explanation": "For your question, this talk studies an LLM chatbot, ST-Buddy, built for an introductory Software Technology course, but it does not measure student learning. A formative evaluation with 32 students found good usability (SUS=77.81), perceived helpfulness particularly when tutors were unavailable, and response quality rated as relevant and understandable. These are student perceptions of support, not learning outcomes. So it speaks to whether students find a course-grounded tutor useful, not whether they learn more from it.",
+    "ask_them": "Did you measure learning outcomes, or only perceived helpfulness, and would you in a larger study?"
    }
   }
  ]

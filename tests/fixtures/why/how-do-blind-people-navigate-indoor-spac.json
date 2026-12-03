@@ -1,8 +1,129 @@
 {
  "model": "claude-sonnet-5-5",
- "version": "why-2026-12-02b",
+ "version": "why-2026-12-02c",
  "effort": "medium",
  "answers": [
+  {
+   "question": "How do blind people navigate indoor spaces with smartphones?",
+   "cand": {
+    "id": 229475,
+    "title": "The Pen: Episodic Cognitive Assistance via an Ear-Worn Interface",
+    "abstract": "Wearable AI is often designed as always-available, yet continuous availability can conflict with how people work and socialize, creating discomfort around privacy, disruption, and unclear system boundaries. This paper explores episodic use of wearable AI, where assistance is intentionally invoked for short periods of focused activity and set aside when no longer needed, with a form factor that reflects this paradigm of wearing and taking off a device between sessions. We present The Pen, an ear-worn device resembling a pen, for episodic, situated cognitive assistance. The device supports short, on-demand assistance sessions using voice and visual context, with clear start/end boundaries and local processing. We report findings from an exploratory study showing how layered activation boundaries shape users’ sense of agency, cognitive flow, and social comfort.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "result",
+      "factor": "layered activation boundaries",
+      "outcome": "users’ sense of agency",
+      "direction": "related",
+      "population": "",
+      "sentence": "We report findings from an exploratory study showing how layered activation boundaries shape users’ sense of agency, cognitive flow, and social comfort."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "layered activation boundaries",
+      "outcome": "cognitive flow",
+      "direction": "related",
+      "population": "",
+      "sentence": "We report findings from an exploratory study showing how layered activation boundaries shape users’ sense of agency, cognitive flow, and social comfort."
+     },
+     {
+      "n": 3,
+      "status": "result",
+      "factor": "layered activation boundaries",
+      "outcome": "social comfort",
+      "direction": "related",
+      "population": "",
+      "sentence": "We report findings from an exploratory study showing how layered activation boundaries shape users’ sense of agency, cognitive flow, and social comfort."
+     },
+     {
+      "n": 4,
+      "status": "claim",
+      "factor": "episodic use of wearable ai",
+      "outcome": "system boundaries",
+      "direction": "no effect",
+      "population": "",
+      "sentence": "Wearable AI is often designed as always-available, yet continuous availability can conflict with how people work and socialize, creating discomfort around privacy, disruption, and unclear system boundaries."
+     },
+     {
+      "n": 5,
+      "status": "claim",
+      "factor": "ear-worn device resembling a pen",
+      "outcome": "cognitive assistance",
+      "direction": "increases",
+      "population": "",
+      "sentence": "We present The Pen, an ear-worn device resembling a pen, for episodic, situated cognitive assistance."
+     }
+    ],
+    "session": "Student Research Competition: Posters",
+    "when": "Tue 14 ~18:30",
+    "room": "Banquet Hall"
+   },
+   "out": {
+    "verdict": "unrelated",
+    "card": 1,
+    "highlight": "layered activation boundaries shape users’ sense of agency",
+    "explanation": "This talk presents The Pen, an ear-worn device for short, on-demand wearable AI sessions, and reports an exploratory study of how layered activation boundaries affect agency, cognitive flow, and social comfort. It does not mention blind people, indoor navigation, or smartphones. For your question, it offers no evidence on how blind people find their way indoors.",
+    "ask_them": "Would episodic ear-worn assistance be usable for blind people navigating indoor spaces?"
+   }
+  },
+  {
+   "question": "How do blind people navigate indoor spaces with smartphones?",
+   "cand": {
+    "id": 223421,
+    "title": "Wearing Many Avatars: How Users Express, Shift and Perceive Identity Across Contexts in Social VR",
+    "abstract": "In Social Virtual Reality (VR), people use avatars to express identity. But how different social contexts influence the weighting of identity aspects people attribute to avatars, and the potential impact on avatar switching to their perception of identity consistency, remains unclear. To address this gap, our study employed a questionnaire-based survey with 100 participants. We found that people place greater emphasis on expressing their age, aesthetics and culture through avatars, relative to other identity aspects. Whereas attributes, such as one's physical disabilities and mental health, are consistently hidden. Education and social status are context-dependent. Beyond adjusting these components, users also employed complete avatar switching as a strategy for meeting social expectations and protecting privacy. Furthermore, although people perceived identity change when switching avatars, their core identity was considered stable. This study advances knowledge of identity practices in digital spaces, and offers insights for designing inclusive Social VR platforms that support multi-context identity expression.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "result",
+      "factor": "complete avatar switching",
+      "outcome": "meeting social expectations",
+      "direction": "related",
+      "population": "users",
+      "sentence": "Beyond adjusting these components, users also employed complete avatar switching as a strategy for meeting social expectations and protecting privacy."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "complete avatar switching",
+      "outcome": "protecting privacy",
+      "direction": "related",
+      "population": "users",
+      "sentence": "Beyond adjusting these components, users also employed complete avatar switching as a strategy for meeting social expectations and protecting privacy."
+     },
+     {
+      "n": 3,
+      "status": "prior",
+      "factor": "avatar switching",
+      "outcome": "perception of identity consistency",
+      "direction": "no effect",
+      "population": "people",
+      "sentence": "But how different social contexts influence the weighting of identity aspects people attribute to avatars, and the potential impact on avatar switching to their perception of identity consistency, remains unclear."
+     },
+     {
+      "n": 4,
+      "status": "result",
+      "factor": "avatar switching",
+      "outcome": "identity change",
+      "direction": "increases",
+      "population": "",
+      "sentence": "Furthermore, although people perceived identity change when switching avatars, their core identity was considered stable."
+     }
+    ],
+    "session": "Social VR",
+    "when": "Tue 14 ~13:27",
+    "room": "P1 - Room 122"
+   },
+   "out": {
+    "verdict": "unrelated",
+    "card": 1,
+    "highlight": "complete avatar switching as a strategy for meeting social expectations and protecting privacy",
+    "explanation": "This talk surveyed 100 participants about how they express and shift identity through avatars in Social VR. It looks at avatar choices across social contexts and perceived identity consistency. It says nothing about blind people, smartphones, or indoor navigation, so it does not bear on your question.",
+    "ask_them": "Did your survey include blind or low-vision users of Social VR?"
+   }
+  },
   {
    "question": "How do blind people navigate indoor spaces with smartphones?",
    "cand": {
@@ -64,138 +185,8 @@
     "verdict": "unrelated",
     "card": 1,
     "highlight": "linguistic patterns and stylistic attributes causally linked to rewards",
-    "why_type": "different_people",
-    "why_slots": [
-     "users' posts"
-    ],
-    "ask_them": "Does any of this work address accessibility for blind or visually impaired users?"
-   }
-  },
-  {
-   "question": "How do blind people navigate indoor spaces with smartphones?",
-   "cand": {
-    "id": 223086,
-    "title": "Eyes on the Finger: Investigating a Ring-Shaped Camera for Seamless Accessible Tactile Exploration",
-    "abstract": "Tactile exploration is essential for blind and low vision (BLV) individuals to understand objects and spaces. Yet little is known about how camera-based devices can support hand-centric exploration: tactilely examining exhibits while inquiring about and processing information. We investigate a finger-worn ring camera that captures images from the palm side while allowing tactile exploration, comparing it with hand-centered smartphones. We conducted a Wizard-of-Oz study with 11 BLV participants in a science museum.\r\nResults showed that the ring camera supported effective bimanual strategies: exploring with both hands, lifting the camera-worn hand while keeping the other as an anchor during inquiry, and resuming bimanual touch for information processing. In contrast, smartphones led to effortful, fragmented exploration. Building on these findings, we developed an interactive system and evaluated its reliability and practicality with 6 BLV participants. We contribute insights and design implications for wearable camera systems that augment tactile exploration in real-world settings.",
-    "cards": [
-     {
-      "n": 1,
-      "status": "result",
-      "factor": "ring camera",
-      "outcome": "bimanual strategies",
-      "direction": "related",
-      "population": "blv participants",
-      "sentence": "Results showed that the ring camera supported effective bimanual strategies: exploring with both hands, lifting the camera-worn hand while keeping the other as an anchor during inquiry, and resuming bimanual touch for information processing."
-     },
-     {
-      "n": 2,
-      "status": "result",
-      "factor": "smartphones",
-      "outcome": "exploration",
-      "direction": "related",
-      "population": "blv participants",
-      "sentence": "In contrast, smartphones led to effortful, fragmented exploration."
-     },
-     {
-      "n": 3,
-      "status": "result",
-      "factor": "interactive system",
-      "outcome": "reliability",
-      "direction": "related",
-      "population": "blv participants",
-      "sentence": "Building on these findings, we developed an interactive system and evaluated its reliability and practicality with 6 BLV participants."
-     },
-     {
-      "n": 4,
-      "status": "result",
-      "factor": "interactive system",
-      "outcome": "practicality",
-      "direction": "related",
-      "population": "blv participants",
-      "sentence": "Building on these findings, we developed an interactive system and evaluated its reliability and practicality with 6 BLV participants."
-     },
-     {
-      "n": 5,
-      "status": "prior",
-      "factor": "camera-based devices",
-      "outcome": "hand-centric exploration",
-      "direction": "related",
-      "population": "",
-      "sentence": "Yet little is known about how camera-based devices can support hand-centric exploration: tactilely examining exhibits while inquiring about and processing information."
-     }
-    ],
-    "session": "Reflecting on Haptics",
-    "when": "Thu 16 ~14:15",
-    "room": "P1 - Room 113"
-   },
-   "out": {
-    "verdict": "new_angle",
-    "card": 2,
-    "highlight": "smartphones led to effortful, fragmented exploration",
-    "why_type": "same_goal_new_method",
-    "why_slots": [
-     "a finger-worn ring camera"
-    ],
-    "ask_them": "Would the ring camera help blind people find their way through indoor spaces, not just explore exhibits?"
-   }
-  },
-  {
-   "question": "How do blind people navigate indoor spaces with smartphones?",
-   "cand": {
-    "id": 223421,
-    "title": "Wearing Many Avatars: How Users Express, Shift and Perceive Identity Across Contexts in Social VR",
-    "abstract": "In Social Virtual Reality (VR), people use avatars to express identity. But how different social contexts influence the weighting of identity aspects people attribute to avatars, and the potential impact on avatar switching to their perception of identity consistency, remains unclear. To address this gap, our study employed a questionnaire-based survey with 100 participants. We found that people place greater emphasis on expressing their age, aesthetics and culture through avatars, relative to other identity aspects. Whereas attributes, such as one's physical disabilities and mental health, are consistently hidden. Education and social status are context-dependent. Beyond adjusting these components, users also employed complete avatar switching as a strategy for meeting social expectations and protecting privacy. Furthermore, although people perceived identity change when switching avatars, their core identity was considered stable. This study advances knowledge of identity practices in digital spaces, and offers insights for designing inclusive Social VR platforms that support multi-context identity expression.",
-    "cards": [
-     {
-      "n": 1,
-      "status": "result",
-      "factor": "complete avatar switching",
-      "outcome": "meeting social expectations",
-      "direction": "related",
-      "population": "users",
-      "sentence": "Beyond adjusting these components, users also employed complete avatar switching as a strategy for meeting social expectations and protecting privacy."
-     },
-     {
-      "n": 2,
-      "status": "result",
-      "factor": "complete avatar switching",
-      "outcome": "protecting privacy",
-      "direction": "related",
-      "population": "users",
-      "sentence": "Beyond adjusting these components, users also employed complete avatar switching as a strategy for meeting social expectations and protecting privacy."
-     },
-     {
-      "n": 3,
-      "status": "prior",
-      "factor": "avatar switching",
-      "outcome": "perception of identity consistency",
-      "direction": "no effect",
-      "population": "people",
-      "sentence": "But how different social contexts influence the weighting of identity aspects people attribute to avatars, and the potential impact on avatar switching to their perception of identity consistency, remains unclear."
-     },
-     {
-      "n": 4,
-      "status": "result",
-      "factor": "avatar switching",
-      "outcome": "identity change",
-      "direction": "increases",
-      "population": "",
-      "sentence": "Furthermore, although people perceived identity change when switching avatars, their core identity was considered stable."
-     }
-    ],
-    "session": "Social VR",
-    "when": "Tue 14 ~13:27",
-    "room": "P1 - Room 122"
-   },
-   "out": {
-    "verdict": "unrelated",
-    "card": 1,
-    "highlight": "complete avatar switching as a strategy for meeting social expectations",
-    "why_type": "tests_your_question",
-    "why_slots": [
-     "100 participants"
-    ],
-    "ask_them": "Does any of this work address accessibility for blind or low-vision users in Social VR?"
+    "explanation": "This talk studies which features of Reddit posts earn likes and awards, using 11M posts from 100 subreddits. It does not involve blind people, smartphones, or indoor navigation, so it has no bearing on your question.",
+    "ask_them": "Does your reward analysis consider accessibility, such as posts written by or for blind users?"
    }
   },
   {
@@ -259,79 +250,73 @@
     "verdict": "new_angle",
     "card": 3,
     "highlight": "explore BLV people’s preferences for social navigation assistance",
-    "why_type": "same_goal_new_method",
-    "why_slots": [
-     "a wearable system"
-    ],
-    "ask_them": "Could SocialCue's social cues be combined with spatial indoor navigation on a smartphone?"
+    "explanation": "For your question, this talk covers a related but different problem. It looked at 'social wayfinding', meaning how blind and low vision people perceive and navigate interactions with other people, not how they find their way through indoor spaces. The authors built SocialCue, a wearable system, as a technology probe and ran a two-phase formative study to learn what BLV people want it to communicate. The abstract does not say it uses smartphones or tests indoor navigation, and evaluation is still planned, so it will not tell you how people navigate indoors with phones.",
+    "ask_them": "Would any SocialCue features work on a smartphone for people navigating indoor spaces?"
    }
   },
   {
    "question": "How do blind people navigate indoor spaces with smartphones?",
    "cand": {
-    "id": 229475,
-    "title": "The Pen: Episodic Cognitive Assistance via an Ear-Worn Interface",
-    "abstract": "Wearable AI is often designed as always-available, yet continuous availability can conflict with how people work and socialize, creating discomfort around privacy, disruption, and unclear system boundaries. This paper explores episodic use of wearable AI, where assistance is intentionally invoked for short periods of focused activity and set aside when no longer needed, with a form factor that reflects this paradigm of wearing and taking off a device between sessions. We present The Pen, an ear-worn device resembling a pen, for episodic, situated cognitive assistance. The device supports short, on-demand assistance sessions using voice and visual context, with clear start/end boundaries and local processing. We report findings from an exploratory study showing how layered activation boundaries shape users’ sense of agency, cognitive flow, and social comfort.",
+    "id": 223086,
+    "title": "Eyes on the Finger: Investigating a Ring-Shaped Camera for Seamless Accessible Tactile Exploration",
+    "abstract": "Tactile exploration is essential for blind and low vision (BLV) individuals to understand objects and spaces. Yet little is known about how camera-based devices can support hand-centric exploration: tactilely examining exhibits while inquiring about and processing information. We investigate a finger-worn ring camera that captures images from the palm side while allowing tactile exploration, comparing it with hand-centered smartphones. We conducted a Wizard-of-Oz study with 11 BLV participants in a science museum.\r\nResults showed that the ring camera supported effective bimanual strategies: exploring with both hands, lifting the camera-worn hand while keeping the other as an anchor during inquiry, and resuming bimanual touch for information processing. In contrast, smartphones led to effortful, fragmented exploration. Building on these findings, we developed an interactive system and evaluated its reliability and practicality with 6 BLV participants. We contribute insights and design implications for wearable camera systems that augment tactile exploration in real-world settings.",
     "cards": [
      {
       "n": 1,
       "status": "result",
-      "factor": "layered activation boundaries",
-      "outcome": "users’ sense of agency",
+      "factor": "ring camera",
+      "outcome": "bimanual strategies",
       "direction": "related",
-      "population": "",
-      "sentence": "We report findings from an exploratory study showing how layered activation boundaries shape users’ sense of agency, cognitive flow, and social comfort."
+      "population": "blv participants",
+      "sentence": "Results showed that the ring camera supported effective bimanual strategies: exploring with both hands, lifting the camera-worn hand while keeping the other as an anchor during inquiry, and resuming bimanual touch for information processing."
      },
      {
       "n": 2,
       "status": "result",
-      "factor": "layered activation boundaries",
-      "outcome": "cognitive flow",
+      "factor": "smartphones",
+      "outcome": "exploration",
       "direction": "related",
-      "population": "",
-      "sentence": "We report findings from an exploratory study showing how layered activation boundaries shape users’ sense of agency, cognitive flow, and social comfort."
+      "population": "blv participants",
+      "sentence": "In contrast, smartphones led to effortful, fragmented exploration."
      },
      {
       "n": 3,
       "status": "result",
-      "factor": "layered activation boundaries",
-      "outcome": "social comfort",
+      "factor": "interactive system",
+      "outcome": "reliability",
       "direction": "related",
-      "population": "",
-      "sentence": "We report findings from an exploratory study showing how layered activation boundaries shape users’ sense of agency, cognitive flow, and social comfort."
+      "population": "blv participants",
+      "sentence": "Building on these findings, we developed an interactive system and evaluated its reliability and practicality with 6 BLV participants."
      },
      {
       "n": 4,
-      "status": "claim",
-      "factor": "episodic use of wearable ai",
-      "outcome": "system boundaries",
-      "direction": "no effect",
-      "population": "",
-      "sentence": "Wearable AI is often designed as always-available, yet continuous availability can conflict with how people work and socialize, creating discomfort around privacy, disruption, and unclear system boundaries."
+      "status": "result",
+      "factor": "interactive system",
+      "outcome": "practicality",
+      "direction": "related",
+      "population": "blv participants",
+      "sentence": "Building on these findings, we developed an interactive system and evaluated its reliability and practicality with 6 BLV participants."
      },
      {
       "n": 5,
-      "status": "claim",
-      "factor": "ear-worn device resembling a pen",
-      "outcome": "cognitive assistance",
-      "direction": "increases",
+      "status": "prior",
+      "factor": "camera-based devices",
+      "outcome": "hand-centric exploration",
+      "direction": "related",
       "population": "",
-      "sentence": "We present The Pen, an ear-worn device resembling a pen, for episodic, situated cognitive assistance."
+      "sentence": "Yet little is known about how camera-based devices can support hand-centric exploration: tactilely examining exhibits while inquiring about and processing information."
      }
     ],
-    "session": "Student Research Competition: Posters",
-    "when": "Tue 14 ~18:30",
-    "room": "Banquet Hall"
+    "session": "Reflecting on Haptics",
+    "when": "Thu 16 ~14:15",
+    "room": "P1 - Room 113"
    },
    "out": {
-    "verdict": "unrelated",
-    "card": 1,
-    "highlight": "layered activation boundaries shape users’ sense of agency",
-    "why_type": "same_goal_new_method",
-    "why_slots": [
-     "an ear-worn device resembling a pen"
-    ],
-    "ask_them": "Have you tested The Pen with blind users for indoor navigation or wayfinding tasks?"
+    "verdict": "new_angle",
+    "card": 2,
+    "highlight": "smartphones led to effortful, fragmented exploration",
+    "explanation": "For your question, this talk is about the same broad subject but not about indoor navigation. The authors ran a Wizard-of-Oz study with 11 BLV participants in a science museum, comparing a finger-worn ring camera with hand-held smartphones for tactile exploration of exhibits. They found that smartphones led to effortful, fragmented exploration, while the ring camera supported bimanual strategies. This bears on how blind people use smartphone cameras while exploring a space by touch, not on wayfinding or route guidance. The limit for you is that the outcome is tactile exploration of exhibits, not getting from one place to another.",
+    "ask_them": "Would the ring camera help with wayfinding in indoor spaces, not just exhibit exploration?"
    }
   }
  ]

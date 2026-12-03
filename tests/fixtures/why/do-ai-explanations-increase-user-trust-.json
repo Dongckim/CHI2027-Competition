@@ -1,6 +1,6 @@
 {
  "model": "claude-sonnet-5-5",
- "version": "why-2026-12-02b",
+ "version": "why-2026-12-02c",
  "effort": "medium",
  "answers": [
   {
@@ -53,13 +53,214 @@
    },
    "out": {
     "verdict": "new_angle",
-    "card": 3,
-    "highlight": "can be helpful in calibrating urgency, guiding actionability",
-    "why_type": "different_people",
-    "why_slots": [
-     "older adults"
+    "card": 1,
+    "highlight": "explanations are often interpreted as interactive, multi-turn conversational exchanges with the AI",
+    "explanation": "This talk is about older adults' preferences for AI explanations, not whether explanations raise trust. The authors ran an exploratory Speed Dating study with 23 older adults and looked at how they responded to contextually grounded explanations in conversational AI. They found that explanations depend heavily on context, such as content, tone and framing. They also found that explanations are read as interactive, multi-turn exchanges and can help calibrate urgency and guide actionability. The abstract mentions trust only as prior work's motivation, so it gives no direct test of your question.",
+    "ask_them": "Did any older adults say an explanation made them trust or distrust the AI more?"
+   }
+  },
+  {
+   "question": "Do AI explanations increase user trust?",
+   "cand": {
+    "id": 230096,
+    "title": "Do AI Fact-Checkers Benefit from Providing Explanations? Effects on Trust and Adoption Based on Need for Cognition",
+    "abstract": "This study examines how AI fact-checkers that share the same veracity judgment but differ in whether they provide additional explanation shape user trust and adoption. We compare automated labeling, which attaches veracity judgments such as false or disputed, with debunking, which provides explanatory evidence alongside the veracity judgment. We test a moderated mediation model in which fact-checker type predicts functionality trust and human-like trust, which in turn predict adoption intention, and need for cognition moderates the effect of fact-checker type on trust. The results show that functionality trust, but not human-like trust, mediates the relationship between fact-checker type and adoption. Debunking increases functionality trust only among users high in need for cognition, with no differences among those low in need for cognition. These findings suggest that explanation serves as a conditional competence signal rather than a universal benefit.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "result",
+      "factor": "fact-checker type",
+      "outcome": "adoption",
+      "direction": "no effect",
+      "population": "",
+      "sentence": "The results show that functionality trust, but not human-like trust, mediates the relationship between fact-checker type and adoption."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "functionality trust",
+      "outcome": "adoption",
+      "direction": "increases",
+      "population": "",
+      "sentence": "The results show that functionality trust, but not human-like trust, mediates the relationship between fact-checker type and adoption."
+     },
+     {
+      "n": 3,
+      "status": "result",
+      "factor": "debunking",
+      "outcome": "functionality trust",
+      "direction": "increases",
+      "population": "users high in need for cognition",
+      "sentence": "Debunking increases functionality trust only among users high in need for cognition, with no differences among those low in need for cognition."
+     },
+     {
+      "n": 4,
+      "status": "result",
+      "factor": "debunking",
+      "outcome": "functionality trust",
+      "direction": "no effect",
+      "population": "users high in need for cognition",
+      "sentence": "Debunking increases functionality trust only among users high in need for cognition, with no differences among those low in need for cognition."
+     },
+     {
+      "n": 5,
+      "status": "result",
+      "factor": "fact-checker type",
+      "outcome": "functionality trust",
+      "direction": "increases",
+      "population": "",
+      "sentence": "We test a moderated mediation model in which fact-checker type predicts functionality trust and human-like trust, which in turn predict adoption intention, and need for cognition moderates the effect of fact-checker type on trust."
+     },
+     {
+      "n": 6,
+      "status": "result",
+      "factor": "fact-checker type",
+      "outcome": "human-like trust",
+      "direction": "increases",
+      "population": "",
+      "sentence": "We test a moderated mediation model in which fact-checker type predicts functionality trust and human-like trust, which in turn predict adoption intention, and need for cognition moderates the effect of fact-checker type on trust."
+     }
     ],
-    "ask_them": "Did the older adults say the explanations made them trust the AI more or less?"
+    "session": "Posters (Tuesday)",
+    "when": "Tue 14 ~16:15",
+    "room": "Area 1 + 2 + 3: posters"
+   },
+   "out": {
+    "verdict": "depends",
+    "card": 3,
+    "highlight": "Debunking increases functionality trust only among users high in need for cognition, with no differences among those low in need for cognition",
+    "explanation": "This study compared AI fact-checkers that give the same veracity judgment, either as a bare label or with explanatory evidence (debunking). For your question, the answer is yes only for some people: explanation raised functionality trust among users high in need for cognition. There were no differences among users low in need for cognition. The authors conclude that explanation works as a conditional competence signal rather than a universal benefit. The limit for you is that the finding covers trust in the fact-checker's functionality, and human-like trust was not the route to adoption.",
+    "ask_them": "Which cues could make explanations build trust for users low in need for cognition?"
+   }
+  },
+  {
+   "question": "Do AI explanations increase user trust?",
+   "cand": {
+    "id": 229979,
+    "title": "Understanding the Affordances of Control in AI Reasoning for Human-AI Decision-Making",
+    "abstract": "Chain-of-thought (CoT) explanations are increasingly used as user-facing transparency cues in LLM interfaces, yet their effects on human agency and reliance are poorly understood. We introduce editable CoT, a transparency mechanism that lets users edit the AI’s displayed reasoning. In a human--AI decision task, we compare three interfaces: no CoT, read-only CoT, and editable CoT. Editability significantly increases perceived power, control and satisfaction, but does not improve decision accuracy relative to a no-rationale baseline. In contrast, read-only CoT increases agreement with the AI and induces inappropriate reliance when the AI is wrong, reducing accuracy relative to editable CoT and trending below baseline. Mediation analyses suggest a psychological mechanism: editability raises perceived power, which in turn predicts higher confidence and greater over-reliance on incorrect advice, consistent with illusion of control. We contribute empirical evidence of this phenomenon and discuss implications for the design of explainable AI systems.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "result",
+      "factor": "editability",
+      "outcome": "perceived power",
+      "direction": "increases",
+      "population": "human--ai decision task",
+      "sentence": "Editability significantly increases perceived power, control and satisfaction, but does not improve decision accuracy relative to a no-rationale baseline."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "editability",
+      "outcome": "control",
+      "direction": "increases",
+      "population": "human--ai decision task",
+      "sentence": "Editability significantly increases perceived power, control and satisfaction, but does not improve decision accuracy relative to a no-rationale baseline."
+     },
+     {
+      "n": 3,
+      "status": "result",
+      "factor": "editability",
+      "outcome": "satisfaction",
+      "direction": "increases",
+      "population": "human--ai decision task",
+      "sentence": "Editability significantly increases perceived power, control and satisfaction, but does not improve decision accuracy relative to a no-rationale baseline."
+     },
+     {
+      "n": 4,
+      "status": "result",
+      "factor": "read-only cot",
+      "outcome": "accuracy",
+      "direction": "decreases",
+      "population": "human--ai decision task",
+      "sentence": "In contrast, read-only CoT increases agreement with the AI and induces inappropriate reliance when the AI is wrong, reducing accuracy relative to editable CoT and trending below baseline."
+     },
+     {
+      "n": 5,
+      "status": "result",
+      "factor": "perceived power",
+      "outcome": "confidence",
+      "direction": "increases",
+      "population": "",
+      "sentence": "Mediation analyses suggest a psychological mechanism: editability raises perceived power, which in turn predicts higher confidence and greater over-reliance on incorrect advice, consistent with illusion of control."
+     },
+     {
+      "n": 6,
+      "status": "result",
+      "factor": "perceived power",
+      "outcome": "over-reliance on incorrect advice",
+      "direction": "increases",
+      "population": "",
+      "sentence": "Mediation analyses suggest a psychological mechanism: editability raises perceived power, which in turn predicts higher confidence and greater over-reliance on incorrect advice, consistent with illusion of control."
+     }
+    ],
+    "session": "Posters (Monday)",
+    "when": "Mon 13 ~16:15",
+    "room": "Area 1 + 2 + 3: posters"
+   },
+   "out": {
+    "verdict": "new_angle",
+    "card": 4,
+    "highlight": "read-only CoT increases agreement with the AI and induces inappropriate reliance when the AI is wrong",
+    "explanation": "This talk tests chain-of-thought explanations in a human-AI decision task with three interfaces: no CoT, read-only CoT, and editable CoT. It does not measure trust directly. Instead it reports that read-only CoT increases agreement with the AI and induces inappropriate reliance when the AI is wrong, which is a behavioral reliance measure rather than a trust rating. Editable CoT raised perceived power, control and satisfaction, and that power predicted higher confidence and over-reliance on incorrect advice. For your question, it speaks to reliance and control, not stated trust, so it will not give you a clean yes or no on trust.",
+    "ask_them": "Did you measure trust directly, and did it differ between read-only and editable CoT?"
+   }
+  },
+  {
+   "question": "Do AI explanations increase user trust?",
+   "cand": {
+    "id": 222180,
+    "title": "Design and Multi-level Evaluation of MAP-X: a Medically Aligned, Patient-Centered AI Explanation System",
+    "abstract": "Health artificial intelligence (AI) is often developed in high-stakes, data-scarce contexts, where both clinical validity and patient comprehension are critical; however, rigorous, multi-level evaluation of explanations in real-world patient-facing settings remains challenging. To enhance patient understanding and trust, we propose a practical blueprint for designing and evaluating medically aligned, patient-centered explanation (MAP-X). We propose this blueprint through MAP-X, a system that employs a large language model (LLM) with retrieval-augmented generation (RAG) to translate clinical assessments into an understandable interface. We conducted a three-phase evaluation following a multi-level validation framework: a functional evaluation of faithfulness, a clinician evaluation of workflow suitability, and a patient evaluation of perceived understanding and trust. Our findings suggest that MAP-X may support clinical adoption. In the patient study, MAP-X showed higher reported trust and a positive trend in explanation satisfaction. Interviews suggested clearer understanding of assessment results. Overall, MAP-X produced clinically relevant explanations with reasonable faithfulness and usability. Clinician oversight remains necessary.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "result",
+      "factor": "map-x",
+      "outcome": "trust",
+      "direction": "increases",
+      "population": "patient",
+      "sentence": "In the patient study, MAP-X showed higher reported trust and a positive trend in explanation satisfaction."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "map-x",
+      "outcome": "explanation satisfaction",
+      "direction": "related",
+      "population": "patient",
+      "sentence": "In the patient study, MAP-X showed higher reported trust and a positive trend in explanation satisfaction."
+     },
+     {
+      "n": 3,
+      "status": "result",
+      "factor": "map-x",
+      "outcome": "understanding of assessment results",
+      "direction": "increases",
+      "population": "",
+      "sentence": "Interviews suggested clearer understanding of assessment results."
+     },
+     {
+      "n": 4,
+      "status": "result",
+      "factor": "map-x",
+      "outcome": "clinically relevant explanations",
+      "direction": "related",
+      "population": "",
+      "sentence": "Overall, MAP-X produced clinically relevant explanations with reasonable faithfulness and usability."
+     }
+    ],
+    "session": "AI Explanations and Decision Support in Healthcare",
+    "when": "Mon 13 ~13:39",
+    "room": "Auditorium"
+   },
+   "out": {
+    "verdict": "agrees",
+    "card": 1,
+    "highlight": "MAP-X showed higher reported trust",
+    "explanation": "For your question, this talk tests one specific AI explanation system, MAP-X, which uses an LLM with retrieval-augmented generation to turn clinical assessments into an understandable interface. In its patient study, MAP-X showed higher reported trust, which points toward explanations raising trust. The abstract also reports a positive trend in explanation satisfaction and interviews suggesting clearer understanding. The limit is that this is one system in a patient-facing health setting, and the trust measure is self-reported, so it may not carry over to other AI explanations or users. The authors also say clinician oversight remains necessary.",
+    "ask_them": "What did the patients' trust compare against, and did trust gains hold for all patient groups?"
    }
   },
   {
@@ -113,12 +314,9 @@
    "out": {
     "verdict": "new_angle",
     "card": 2,
-    "highlight": "uncertainty visualization generally reduces trust",
-    "why_type": "same_goal_new_method",
-    "why_slots": [
-     "uncertainty visualization"
-    ],
-    "ask_them": "Would showing uncertainty in AI explanations also lower trust the way it did in your maps?"
+    "highlight": "uncertainty visualization generally reduces trust, with greater reductions observed as uncertainty levels increase",
+    "explanation": "For your question, this talk is about the same outcome, trust, but not about AI explanations. The authors ran a between-subjects experiment (N = 161) on thematic maps and varied how much uncertainty was visualized (low, medium, high). They found that showing uncertainty generally reduced trust, and the reductions grew as uncertainty levels increased. Maps dominated by low uncertainty did not differ significantly in trust from maps with no uncertainty. It does not test AI explanations, so it speaks to trust and transparency only by analogy.",
+    "ask_them": "Would showing uncertainty in an AI system's explanations lower trust the way it did in maps?"
    }
   },
   {
@@ -200,224 +398,8 @@
     "verdict": "depends",
     "card": 1,
     "highlight": "correct rationales and certainty cues increased trust",
-    "why_type": "shows_the_limit",
-    "why_slots": [
-     "correct rationales and certainty cues"
-    ],
-    "ask_them": "Did incorrect rationales with certain framing raise trust, and how much did that miscalibrate it?"
-   }
-  },
-  {
-   "question": "Do AI explanations increase user trust?",
-   "cand": {
-    "id": 222180,
-    "title": "Design and Multi-level Evaluation of MAP-X: a Medically Aligned, Patient-Centered AI Explanation System",
-    "abstract": "Health artificial intelligence (AI) is often developed in high-stakes, data-scarce contexts, where both clinical validity and patient comprehension are critical; however, rigorous, multi-level evaluation of explanations in real-world patient-facing settings remains challenging. To enhance patient understanding and trust, we propose a practical blueprint for designing and evaluating medically aligned, patient-centered explanation (MAP-X). We propose this blueprint through MAP-X, a system that employs a large language model (LLM) with retrieval-augmented generation (RAG) to translate clinical assessments into an understandable interface. We conducted a three-phase evaluation following a multi-level validation framework: a functional evaluation of faithfulness, a clinician evaluation of workflow suitability, and a patient evaluation of perceived understanding and trust. Our findings suggest that MAP-X may support clinical adoption. In the patient study, MAP-X showed higher reported trust and a positive trend in explanation satisfaction. Interviews suggested clearer understanding of assessment results. Overall, MAP-X produced clinically relevant explanations with reasonable faithfulness and usability. Clinician oversight remains necessary.",
-    "cards": [
-     {
-      "n": 1,
-      "status": "result",
-      "factor": "map-x",
-      "outcome": "trust",
-      "direction": "increases",
-      "population": "patient",
-      "sentence": "In the patient study, MAP-X showed higher reported trust and a positive trend in explanation satisfaction."
-     },
-     {
-      "n": 2,
-      "status": "result",
-      "factor": "map-x",
-      "outcome": "explanation satisfaction",
-      "direction": "related",
-      "population": "patient",
-      "sentence": "In the patient study, MAP-X showed higher reported trust and a positive trend in explanation satisfaction."
-     },
-     {
-      "n": 3,
-      "status": "result",
-      "factor": "map-x",
-      "outcome": "understanding of assessment results",
-      "direction": "increases",
-      "population": "",
-      "sentence": "Interviews suggested clearer understanding of assessment results."
-     },
-     {
-      "n": 4,
-      "status": "result",
-      "factor": "map-x",
-      "outcome": "clinically relevant explanations",
-      "direction": "related",
-      "population": "",
-      "sentence": "Overall, MAP-X produced clinically relevant explanations with reasonable faithfulness and usability."
-     }
-    ],
-    "session": "AI Explanations and Decision Support in Healthcare",
-    "when": "Mon 13 ~13:39",
-    "room": "Auditorium"
-   },
-   "out": {
-    "verdict": "agrees",
-    "card": 1,
-    "highlight": "MAP-X showed higher reported trust",
-    "why_type": "same_goal_new_method",
-    "why_slots": [
-     "a large language model (LLM) with retrieval-augmented generation (RAG)"
-    ],
-    "ask_them": "Did the higher trust hold across patients with different health literacy, and compared with what baseline?"
-   }
-  },
-  {
-   "question": "Do AI explanations increase user trust?",
-   "cand": {
-    "id": 230096,
-    "title": "Do AI Fact-Checkers Benefit from Providing Explanations? Effects on Trust and Adoption Based on Need for Cognition",
-    "abstract": "This study examines how AI fact-checkers that share the same veracity judgment but differ in whether they provide additional explanation shape user trust and adoption. We compare automated labeling, which attaches veracity judgments such as false or disputed, with debunking, which provides explanatory evidence alongside the veracity judgment. We test a moderated mediation model in which fact-checker type predicts functionality trust and human-like trust, which in turn predict adoption intention, and need for cognition moderates the effect of fact-checker type on trust. The results show that functionality trust, but not human-like trust, mediates the relationship between fact-checker type and adoption. Debunking increases functionality trust only among users high in need for cognition, with no differences among those low in need for cognition. These findings suggest that explanation serves as a conditional competence signal rather than a universal benefit.",
-    "cards": [
-     {
-      "n": 1,
-      "status": "result",
-      "factor": "fact-checker type",
-      "outcome": "adoption",
-      "direction": "no effect",
-      "population": "",
-      "sentence": "The results show that functionality trust, but not human-like trust, mediates the relationship between fact-checker type and adoption."
-     },
-     {
-      "n": 2,
-      "status": "result",
-      "factor": "functionality trust",
-      "outcome": "adoption",
-      "direction": "increases",
-      "population": "",
-      "sentence": "The results show that functionality trust, but not human-like trust, mediates the relationship between fact-checker type and adoption."
-     },
-     {
-      "n": 3,
-      "status": "result",
-      "factor": "debunking",
-      "outcome": "functionality trust",
-      "direction": "increases",
-      "population": "users high in need for cognition",
-      "sentence": "Debunking increases functionality trust only among users high in need for cognition, with no differences among those low in need for cognition."
-     },
-     {
-      "n": 4,
-      "status": "result",
-      "factor": "debunking",
-      "outcome": "functionality trust",
-      "direction": "no effect",
-      "population": "users high in need for cognition",
-      "sentence": "Debunking increases functionality trust only among users high in need for cognition, with no differences among those low in need for cognition."
-     },
-     {
-      "n": 5,
-      "status": "result",
-      "factor": "fact-checker type",
-      "outcome": "functionality trust",
-      "direction": "increases",
-      "population": "",
-      "sentence": "We test a moderated mediation model in which fact-checker type predicts functionality trust and human-like trust, which in turn predict adoption intention, and need for cognition moderates the effect of fact-checker type on trust."
-     },
-     {
-      "n": 6,
-      "status": "result",
-      "factor": "fact-checker type",
-      "outcome": "human-like trust",
-      "direction": "increases",
-      "population": "",
-      "sentence": "We test a moderated mediation model in which fact-checker type predicts functionality trust and human-like trust, which in turn predict adoption intention, and need for cognition moderates the effect of fact-checker type on trust."
-     }
-    ],
-    "session": "Posters (Tuesday)",
-    "when": "Tue 14 ~16:15",
-    "room": "Area 1 + 2 + 3: posters"
-   },
-   "out": {
-    "verdict": "depends",
-    "card": 3,
-    "highlight": "Debunking increases functionality trust only among users high in need for cognition",
-    "why_type": "shows_the_limit",
-    "why_slots": [
-     "only among users high in need for cognition"
-    ],
-    "ask_them": "Does the trust effect for high need-for-cognition users hold with other kinds of explanations or tasks?"
-   }
-  },
-  {
-   "question": "Do AI explanations increase user trust?",
-   "cand": {
-    "id": 229979,
-    "title": "Understanding the Affordances of Control in AI Reasoning for Human-AI Decision-Making",
-    "abstract": "Chain-of-thought (CoT) explanations are increasingly used as user-facing transparency cues in LLM interfaces, yet their effects on human agency and reliance are poorly understood. We introduce editable CoT, a transparency mechanism that lets users edit the AI’s displayed reasoning. In a human--AI decision task, we compare three interfaces: no CoT, read-only CoT, and editable CoT. Editability significantly increases perceived power, control and satisfaction, but does not improve decision accuracy relative to a no-rationale baseline. In contrast, read-only CoT increases agreement with the AI and induces inappropriate reliance when the AI is wrong, reducing accuracy relative to editable CoT and trending below baseline. Mediation analyses suggest a psychological mechanism: editability raises perceived power, which in turn predicts higher confidence and greater over-reliance on incorrect advice, consistent with illusion of control. We contribute empirical evidence of this phenomenon and discuss implications for the design of explainable AI systems.",
-    "cards": [
-     {
-      "n": 1,
-      "status": "result",
-      "factor": "editability",
-      "outcome": "perceived power",
-      "direction": "increases",
-      "population": "human--ai decision task",
-      "sentence": "Editability significantly increases perceived power, control and satisfaction, but does not improve decision accuracy relative to a no-rationale baseline."
-     },
-     {
-      "n": 2,
-      "status": "result",
-      "factor": "editability",
-      "outcome": "control",
-      "direction": "increases",
-      "population": "human--ai decision task",
-      "sentence": "Editability significantly increases perceived power, control and satisfaction, but does not improve decision accuracy relative to a no-rationale baseline."
-     },
-     {
-      "n": 3,
-      "status": "result",
-      "factor": "editability",
-      "outcome": "satisfaction",
-      "direction": "increases",
-      "population": "human--ai decision task",
-      "sentence": "Editability significantly increases perceived power, control and satisfaction, but does not improve decision accuracy relative to a no-rationale baseline."
-     },
-     {
-      "n": 4,
-      "status": "result",
-      "factor": "read-only cot",
-      "outcome": "accuracy",
-      "direction": "decreases",
-      "population": "human--ai decision task",
-      "sentence": "In contrast, read-only CoT increases agreement with the AI and induces inappropriate reliance when the AI is wrong, reducing accuracy relative to editable CoT and trending below baseline."
-     },
-     {
-      "n": 5,
-      "status": "result",
-      "factor": "perceived power",
-      "outcome": "confidence",
-      "direction": "increases",
-      "population": "",
-      "sentence": "Mediation analyses suggest a psychological mechanism: editability raises perceived power, which in turn predicts higher confidence and greater over-reliance on incorrect advice, consistent with illusion of control."
-     },
-     {
-      "n": 6,
-      "status": "result",
-      "factor": "perceived power",
-      "outcome": "over-reliance on incorrect advice",
-      "direction": "increases",
-      "population": "",
-      "sentence": "Mediation analyses suggest a psychological mechanism: editability raises perceived power, which in turn predicts higher confidence and greater over-reliance on incorrect advice, consistent with illusion of control."
-     }
-    ],
-    "session": "Posters (Monday)",
-    "when": "Mon 13 ~16:15",
-    "room": "Area 1 + 2 + 3: posters"
-   },
-   "out": {
-    "verdict": "new_angle",
-    "card": 4,
-    "highlight": "read-only CoT increases agreement with the AI and induces inappropriate reliance when the AI is wrong",
-    "why_type": "same_goal_new_method",
-    "why_slots": [
-     "editable CoT"
-    ],
-    "ask_them": "Did read-only or editable CoT change self-reported trust in the AI, apart from reliance and agreement?"
+    "explanation": "For your question, this talk ran an online study (N=68) where LLM reasoning rationales were varied in format, correctness and certainty framing during factual verification tasks. Trust went up with correct rationales and certainty cues, but uncertainty cues reduced it, so explanations do not raise trust across the board. Presentation format made no significant difference, so what matters is the reliability and framing of the rationale rather than how it is shown. The authors also warn that poorly designed rationales can miscalibrate trust, and the study is limited to factual verification tasks.",
+    "ask_them": "How did trust change when rationales were incorrect, compared with having no rationale at all?"
    }
   },
   {
@@ -462,12 +444,9 @@
    "out": {
     "verdict": "new_angle",
     "card": 1,
-    "highlight": "abstract heatmaps risk reinforcing automation bias",
-    "why_type": "different_people",
-    "why_slots": [
-     "professional agronomists"
-    ],
-    "ask_them": "Did the agronomists report trusting the AI more or less after seeing each explanation type?"
+    "highlight": "abstract heatmaps risk reinforcing automation bias by obscuring the biological ground truth",
+    "explanation": "For your question, this talk studies explanations in a related way but does not measure trust. It was a qualitative case study with nine professional agronomists who evaluated feature-attribution and example-based explanations. The closest finding is that abstract heatmaps risk reinforcing automation bias, which hints at over-reliance but is not a trust measure. Example-based explanations appeared to support the experts' situated seeing instead. The limit is the small expert sample and observational evidence, so it cannot tell you whether explanations raise trust in general.",
+    "ask_them": "Did agronomists report trusting the AI more or less after seeing each explanation type?"
    }
   }
  ]

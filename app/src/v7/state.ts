@@ -3,6 +3,7 @@
 // presents. Nothing here leaves the phone. Heard talks and "not relevant" use the Arc fields that already exist (draft.js).
 import { update, useDevice, type DeviceState } from '../state/useDevice';
 import type { Theme } from '../engine/types';
+export type WhyOut = { verdict: string; card: number; highlight: string; explanation: string; ask_them: string; sentence: string; model: string };
 
 export type V7 = {
   current: string | null;            // the open question (Arc id)
@@ -18,9 +19,10 @@ export type V7 = {
   asked: string[];                   // ids of questions this phone posted to authors (37 "questions asked"; the server keeps no name)
   themes: Record<string, Theme[]>;   // Arc id → the library themes of a topic (model 12/02d), outside the Arc contract like wild
   anyway: Record<string, string>;
-  also: Record<string, string>;      // Arc id → a second neighbourhood (tribe id) the question is also close to; phone only, the Arc keeps one tribe    // "arcId|talk" → the angle ARC read for a talk put in another mix with Add anyway (15 shows only that tag)
+  also: Record<string, string>;
+  why: Record<string, Record<string, WhyOut>>; // Arc id → talk key → Claude's checked answer (stage C1); phone only, outside the contract      // Arc id → a second neighbourhood (tribe id) the question is also close to; phone only, the Arc keeps one tribe    // "arcId|talk" → the angle ARC read for a talk put in another mix with Add anyway (15 shows only that tag)
 };
-const EMPTY: V7 = { current: null, saved: [], day: [], choice: {}, skip: [], wild: {}, friends: [], consent: false, presenting: null, welcomed: false, asked: [], anyway: {}, themes: {}, also: {} };
+const EMPTY: V7 = { current: null, saved: [], day: [], choice: {}, skip: [], wild: {}, friends: [], consent: false, presenting: null, welcomed: false, asked: [], anyway: {}, themes: {}, also: {}, why: {} };
 
 export const v7Of = (s: DeviceState): V7 => ({ ...EMPTY, ...((s as DeviceState & { v7?: Partial<V7> }).v7 ?? {}) });
 export const useV7 = () => v7Of(useDevice());
@@ -36,6 +38,7 @@ export const setCurrent = (id: string | null) => setV7(() => ({ current: id }));
 export const setWild = (arcId: string, keys: string[]) => setV7(v => ({ wild: { ...v.wild, [arcId]: keys } }));
 export const setThemes = (arcId: string, themes: Theme[]) => setV7(v => ({ themes: { ...v.themes, [arcId]: themes } }));
 export const setAlso = (arcId: string, tribe: string) => setV7(v => ({ also: { ...v.also, [arcId]: tribe } }));
+export const setWhy = (arcId: string, key: string, out: WhyOut) => setV7(v => ({ why: { ...v.why, [arcId]: { ...v.why[arcId], [key]: out } } }));
 export const pairKey = (a: string, b: string) => [a, b].sort().join('|');
 /** Keep one of two overlapping talks: it goes to My day, the other is skipped. */
 export const choose = (pair: string, keep: string) => setV7(v => {
