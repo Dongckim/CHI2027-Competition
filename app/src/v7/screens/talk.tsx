@@ -6,7 +6,7 @@ import { Page, Card, Shelf, Empty, Eyebrow, Lead, Fine, Sheet, toast, useQuestio
 import { Back, GhostButton, PrimaryButton, LiveBadge, Tag, Field, Glyph, Segments, type Kind } from '../ui';
 import { useProgramme, abstractOf, longDay, DAYS, type Programme, type Talk } from '../programme';
 import { kindIn, WHAT } from '../mixes';
-import { useV7, setV7, toggleSaved, addToDay, removeFromDay, addPick, removePick, setCurrent, mineOf, toggleHidden } from '../state';
+import { useV7, setV7, toggleSaved, addToDay, removeFromDay, addPick, removePick, setCurrent, mineOf, otherPapersOf, toggleHidden } from '../state';
 import { ChooseOne, DayGrid, slotOf, useQuestionOf } from './byday';
 import { AfterChi } from './after';
 import { dayClashes } from '../overlap.js';
@@ -890,7 +890,9 @@ export function MyChi() {
     );
   };
   const week = list.filter(visible), nClash = DAYS.reduce((s, d) => s + clashes(d).length, 0);
-  const toSaved = () => { setSeg('after'); requestAnimationFrame(() => document.getElementById('saved')?.scrollIntoView({ block: 'start' })); };
+  const jump = (id: string) => () => { setSeg('after'); requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' })); };
+  const nPapers = otherPapersOf(v).length;
+  const LINK = "relative inline-flex min-h-[44px] shrink-0 items-center t-label-semibold text-v7-accent before:absolute before:-inset-y-[12px] before:inset-x-0 before:content-['']";
   return (
     <Page label="My CHI" tabs="mychi">
       <div className="rise flex items-center justify-between gap-[8px]">
@@ -912,10 +914,14 @@ export function MyChi() {
           <h2 className="rise text-[19px] leading-[1.2] font-extrabold">{longDay(today)}</h2>
           {dayView(today)}
         </> : seg === 'week' ? <>
-          <div className="rise flex items-center justify-between gap-[8px]">
+          <div className="rise flex flex-wrap items-center justify-between gap-x-[8px]">
             <p className="t-body-small text-v7-muted"><b className="text-v7-ink">{plural(week.length, 'talk')}</b> across {plural(new Set(week.map(t => t.day)).size, 'day')}{nClash ? <> · <b className="text-v7-ink">⚠ {plural(nClash, 'overlap')}</b></> : ''}</p>
-            {/* 사용자 결정 3: 「My CHI This week 요약 줄 오른쪽에 "♡ Saved N ›" 지름길」 */}
-            <button type="button" onClick={toSaved} className="relative inline-flex min-h-[44px] shrink-0 items-center t-label-semibold text-v7-accent before:absolute before:-inset-y-[12px] before:inset-x-0 before:content-['']">♡ Saved {v.saved.length} ›</button>
+            {/* 사용자 결정 3: 「My CHI This week 요약 줄 오른쪽에 "♡ Saved N ›" 지름길」, and beside it the same shortcut to the author's
+                other papers (사용자 12/03 「"♡ Saved N ›"과 나란히 "Your papers N ›" 링크 … 이미 있는 지름길 패턴을 그대로」) */}
+            <span className="ml-auto flex gap-[16px]">
+              <button type="button" onClick={jump('saved')} className={LINK}>♡ Saved {v.saved.length} ›</button>
+              {nPapers > 0 && <button type="button" onClick={jump('papers')} className={LINK}>Your papers {nPapers} ›</button>}
+            </span>
           </div>
           <DayGrid label="Days of CHI in your day" day={day} onDay={setDay} count={d => on(d).filter(visible).length} clashes={d => clashes(d).length}
             dots={d => on(d).filter(visible).map(t => ({ key: t.key, color: 'var(--v7-ink)', filled: true }))} />

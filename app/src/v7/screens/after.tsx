@@ -103,7 +103,7 @@ export function AfterChi({ just, now }: { just: string[]; now: number }) {
         </div>
       ) : nAsked ? <Fine>{plural(nAsked, 'question')} asked before this list kept the talk.</Fine> : <Empty>Questions you ask the authors show here.</Empty>}
       {others.length > 0 && <>
-        <Shelf title={`Your other papers (${others.length})`} />
+        <Shelf title={`Your other papers (${others.length})`} id="papers" />
         <div>{byDate(p, others).map(k => <TalkItem key={k} k={k} />)}</div>
       </>}
     </>
