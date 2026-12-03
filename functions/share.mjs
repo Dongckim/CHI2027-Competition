@@ -4,7 +4,7 @@
 // #/r/<payload> (18). Stateless and silent: nothing is stored or logged; the payload is checked, never trusted.
 // The preview picture is og:image = /api/og?d=<payload>&v=5 (functions/og.mjs; v = the card design: it is cached a year, so a new design gets a new address).
 import { readFileSync } from 'node:fs';
-import { decodeLink, angleCounts, dayRange, countsText } from '../app/src/arc/link.js';
+import { decodeLink, angleCounts, dayRange, countsText, sharedTalkCount } from '../app/src/arc/link.js';
 import { isTopic } from '../app/src/arc/topic.js';
 
 // The build-time talk index og.mjs also reads (app/scripts/copy-static.mjs): day per talk. Missing → no day.
@@ -21,7 +21,7 @@ export function describe(n, edition, talks = TALKS, q = '') {
   const c = angleCounts(n);
   const day = talks?.edition === edition ? dayRange(n.map(([id]) => talks.papers[String(id)]?.[0])) : null;
   // a topic asks nothing, so "0 agree · 0 it depends" would read as a verdict (UX review 12/02)
-  if (isTopic(q)) return [`${n.length} CHI talk${n.length === 1 ? '' : 's'} on this topic`, day].filter(Boolean).join(' · ');
+  if (isTopic(q)) { const k = sharedTalkCount(n); return [`${k} CHI talk${k === 1 ? '' : 's'} on this topic`, day].filter(Boolean).join(' · '); }
   return [`CHI talks that agree, depend or reframe this question · ${countsText(c)}`, day].filter(Boolean).join(' · ');
 }
 

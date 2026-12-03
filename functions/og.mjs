@@ -7,7 +7,7 @@
 import { readFile } from 'node:fs/promises';
 import satori from 'satori';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
-import { decodeLink, angleCounts, dayRange, BAR } from '../app/src/arc/link.js';
+import { decodeLink, angleCounts, dayRange, BAR, sharedTalkCount } from '../app/src/arc/link.js';
 import { TRIBE } from '../app/src/arc/tribes.js';
 import { isTopic } from '../app/src/arc/topic.js';
 
@@ -46,9 +46,10 @@ const DRAWABLE = /^[\u0000-ɏḀ-ỿ -⁯₠-₿←-⇿]*$/;
 
 /** "5 talks · 4 rooms + demos · Mon 13–Thu 16 · CHI 2026" from the talk index. */
 export function talksLine(n, data) {
-  const talks = `${n.length} talk${n.length === 1 ? '' : 's'}`;
+  const ids = [...new Set(n.map(([id]) => String(id)))], seen = sharedTalkCount(n, id => !data || !!data.papers[id]); // what the receiver sees
+  const talks = `${seen} talk${seen === 1 ? '' : 's'}`;
   if (!data) return talks;
-  const known = n.map(([id]) => data.papers[String(id)]).filter(Boolean);
+  const known = ids.map(id => data.papers[id]).filter(Boolean);
   const rooms = new Set(known.filter(k => !k[2]).map(k => k[1])).size, demos = known.some(k => k[2]);
   return [talks, `${rooms} room${rooms === 1 ? '' : 's'}${demos ? ' + demos' : ''}`, dayRange(known.map(k => k[0])), `CHI ${data.year}`].filter(Boolean).join(' · ');
 }
@@ -92,7 +93,7 @@ export async function ogPng(payload) {
         // wildcards and picks join the three when there are some; with five the row is set a little smaller to fit
         h('div', { display: 'flex', flexWrap: 'wrap', columnGap: c.W && c.P ? 20 : c.W || c.P ? 28 : 40, rowGap: 6, fontSize: c.W && c.P ? 27 : c.W || c.P ? 33 : 38, fontWeight: 600 }, [count('S', c.S, 'agree'), count('T', c.T, 'it depends'), count('R', c.R, c.R === 1 ? 'new angle' : 'new angles'),
           ...(c.W ? [count('W', c.W, c.W === 1 ? 'wildcard' : 'wildcards')] : []), ...(c.P ? [count('P', c.P, c.P === 1 ? 'pick' : 'picks')] : [])])])
-        : d.ok ? h('div', { display: 'flex', fontSize: 38, fontWeight: 600, color: INK }, `${d.link.n.length} CHI talks on this topic`) : h('div', { display: 'flex' }, ''),
+        : d.ok ? h('div', { display: 'flex', fontSize: 38, fontWeight: 600, color: INK }, `${sharedTalkCount(d.link.n)} CHI talks on this topic`) : h('div', { display: 'flex' }, ''),
       // bottom: talks line and the site
       h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 24, paddingTop: 18, borderTop: `3px solid ${LINE}` }, [
         // the edition is already on top; the talks count is said above for a topic

@@ -119,7 +119,7 @@ function Screen({ route }: { route: string }) {
     case 'find': return <S.FindPaper />;
     case 'papers': return <S.Papers person={a} />;
     case 'confirm': return <S.ConfirmPaper paper={a} />;
-    case 'when': return <S.When />;
+    case 'when': return <S.When edit={a === 'edit'} />;
     case 'building': return <S.Building />;
     case 'hood': return <S.Hood id={a} />;
     case 'search': return <S.Search />;

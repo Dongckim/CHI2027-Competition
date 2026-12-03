@@ -103,6 +103,10 @@ export function receivedArc(link, ctx) {
   return { arc, missing, wild, picks };
 }
 
+/** How many talks someone who opens the link sees: each talk once (one can sit under two angles), only those in their
+ *  programme (`has`). The card, the chat preview and the received screen all say this number (사용자 12/03 「공유 카드 숫자 = 받는 사람이 열었을 때 보이는 개수」). */
+/** @param {Array<Array<unknown>>} n @param {(id: string) => boolean} [has] */
+export const sharedTalkCount = (n, has = () => true) => new Set(n.map(x => String(x[0])).filter(has)).size;
 /** Counts per angle, for the link preview text (↑ n · ↻ n · ⊣ n). */
 export const angleCounts = n => ({ S: n.filter(x => x[1] === 'S').length, R: n.filter(x => x[1] === 'R').length, T: n.filter(x => x[1] === 'T').length, W: n.filter(x => x[1] === 'W').length, P: n.filter(x => x[1] === 'P').length });
 /** The bar's parts in order, for Home, the share preview and the OG picture: agree · depends · new angle · wildcard · picks. */

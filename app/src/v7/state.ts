@@ -1,7 +1,7 @@
 // What v7 keeps on this phone (DeviceState `v7`, beside the Arc list in IndexedDB): which question is open, Saved (♡),
 // My day, overlaps sorted, the wildcards found for each question, consent for live translation, and the paper the person
 // presents. Nothing here leaves the phone. Heard talks and "not relevant" use the Arc fields that already exist (draft.js).
-import { update, useDevice, type DeviceState } from '../state/useDevice';
+import { update, useDevice, currentState, type DeviceState } from '../state/useDevice';
 import type { Theme } from '../engine/types';
 export type WhyOut = { verdict: string; card: number; highlight: string; explanation: string; ask_them: string; sentence: string; model: string };
 
@@ -31,14 +31,17 @@ export type V7 = {
   me: string | null;                 // the author picked at "I have a paper at CHI" (person key)
   mine: string[];                    // every paper of that author at CHI; only the ones picked at 07r are "Your talk" and in your day
   paperOf: Record<string, string>;   // question id → the paper it was started from (07p → 07r)
+  whenSet: boolean;                  // 09 When are you at CHI answered once: later questions skip it (사용자 12/03 「처음 한 번만」)
   askedOn: Record<string, { talk: string; text: string; at: number }>; // question id → the talk it was posted to, its words, when (After CHI)
   fromPaper: string | null;          // the paper of the question being made now; moved into paperOf when it is saved // Arc id → mix id → talks you put in that mix that ARC reads as off the question (shown there, not counted)   // Arc id → talk keys added from Search: the "My picks" mix of that question (phone only) // Arc id → talk key → Claude's checked answer (stage C1); phone only, outside the contract      // Arc id → a second neighbourhood (tribe id) the question is also close to; phone only, the Arc keeps one tribe    // "arcId|talk" → the angle ARC read for a talk put in another mix with Add anyway (15 shows only that tag)
 };
 const EMPTY: V7 = { current: null, saved: [], day: [], choice: {}, skip: [], wild: {}, friends: [], consent: false, presenting: null, welcomed: false, asked: [], anyway: {}, themes: {}, also: {}, why: {}, picks: {}, added: {},
-  hidden: [], origin: {}, view: {}, recent: [], me: null, mine: [], paperOf: {}, fromPaper: null, askedOn: {} };
+  hidden: [], origin: {}, view: {}, recent: [], me: null, mine: [], paperOf: {}, fromPaper: null, askedOn: {}, whenSet: false };
 
 export const v7Of = (s: DeviceState): V7 => ({ ...EMPTY, ...((s as DeviceState & { v7?: Partial<V7> }).v7 ?? {}) });
 export const useV7 = () => v7Of(useDevice());
+/** Where a new question goes next: When the first time, then straight to building (the days are shared by every question). */
+export const makePath = () => (v7Of(currentState()).whenSet ? 'building' : 'when');
 export const setV7 = (change: (v: V7) => Partial<V7>) => update(s => ({ ...s, v7: { ...v7Of(s), ...change(v7Of(s)) } }));
 
 const without = (list: string[], keys: string[]) => list.filter(k => !keys.includes(k));
