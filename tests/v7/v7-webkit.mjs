@@ -40,7 +40,7 @@ try {
   R.check('01 opens', await text('Bring one question'));
   await wide('01');
   // 02 guide by touch: contents, a chapter, Continue (swipe between pages is not checked here)
-  await tap('New to CHI? 1 min tour');
+  await tap('Two short guides');
   R.check('02 guide by touch', await text('Get the most out of CHI'));
   await wide('02');
   await tap('How ARC works'); R.check('02a chapter', await text('Start with one question.'));

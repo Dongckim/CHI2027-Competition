@@ -188,7 +188,7 @@ try {
   await send('Page.navigate', { url: `${BASE}#/v7/welcome` });
   await has('Bring one question');
   // 02 guide (사용자 12/03): contents → How ARC works (10 pages) → Back to guides → CHI 101 (6 pages) → 05
-  await press('New to CHI? 1 min tour'); check('02 guide contents', await has('Get the most out of CHI'));
+  await press('Two short guides'); check('02 guide contents', await has('Get the most out of CHI'));
   await layout('02');
   await press('How ARC works'); check('02a How ARC works 1', await has('Start with one question.'));
   await layout('02a');

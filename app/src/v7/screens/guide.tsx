@@ -1,4 +1,4 @@
-// 02 Guide ("New to CHI? 1 min tour"): two short guides, Apple-onboarding style — a contents page with two tiles, then a
+// 02 Guide ("Two short guides"): two short guides, Apple-onboarding style — a contents page with two tiles, then a
 // chapter as full-screen pages: one picture, one title, one line, Continue (사용자 12/03 「new to CHI 1min tour에 … 붙일까 …
 // 애플 느낌 나게 깔끔하게 통합」, from the user's artifact "ARC New to CHI"). Built from the app's own parts and tokens. Example
 // talks, times, rooms and the quote are real CHI 2026 programme entries (the artifact's were made up).
@@ -106,10 +106,20 @@ const ARC: P[] = [
       <div className="t-fine border-y border-v7-line bg-v7-app py-[10px] text-center font-bold">English ⇄ 한국어 · Tap to talk</div>
       <div className="px-[20px] py-[18px] text-[18px] leading-[1.35]">Could you say more about the second study?</div>
     </div>) },
-  { h: 'Share in a tap.', p: 'Send a question as a link or QR. Friends can keep it, pick a few talks, or make it theirs.', vis: (
-    <div className="w-full max-w-[320px] overflow-hidden rounded-[22px] shadow-[0_0_0_1px_var(--v7-line)]">
-      <div className="bg-v7-accent px-[18px] py-[16px] text-white"><span className="text-[12px] font-bold tracking-[0.08em]">ARC · AI &amp; AGENTS</span><b className="mt-[6px] block text-[20px] leading-[1.2]">Do AI explanations increase user trust?</b></div>
-      <div className="t-fine bg-v7-card px-[16px] py-[12px] text-v7-muted">CHI talks that agree, depend or reframe this question · arc2027.com</div>
+  { h: 'Share in a tap.', p: 'Send a question as a link. The chat shows the card, and friends can keep it, pick a few talks, or make it theirs.', vis: (
+    <div className="flex w-full max-w-[320px] flex-col gap-[8px]">
+      <div className="g-in self-start rounded-[18px] rounded-bl-[6px] bg-[#e9ebef] px-[14px] py-[9px] t-body-small">Any good talks on AI trust?</div>
+      <div className="g-up w-[260px] self-end overflow-hidden rounded-[18px] rounded-br-[6px] bg-[#e9ebef] shadow-[0_0_0_1px_var(--v7-line)]">
+        <div className="flex flex-col gap-[8px] bg-v7-card pb-[12px]">
+          <div className="h-[5px] bg-v7-accent" />
+          <div className="flex items-center justify-between px-[12px]"><span className="text-[13px] font-semibold tracking-[0.06em] text-v7-accent">ARC</span><span className="text-[12px] font-semibold text-v7-muted">CHI 2026</span></div>
+          <b className="px-[12px] text-[17px] leading-[1.2] font-semibold tracking-[-0.01em]">Do AI explanations increase user trust?</b>
+          <div className="mx-[12px] flex h-[8px] gap-[3px] overflow-hidden rounded-full">{(['agree', 'depends', 'angle'] as Kind[]).map((k, j) => <span key={k} style={{ flex: [4, 1, 3][j], background: KIND[k].color }} />)}</div>
+          <span className="px-[12px] text-[12px] font-semibold">4 agree · 1 it depends · 3 new angles</span>
+        </div>
+        <div className="px-[12px] py-[8px]"><span className="t-label-semibold block text-[13px] leading-[1.25]">Do AI explanations increase user trust?</span><span className="text-[12px] text-v7-muted">arc2027.com</span></div>
+      </div>
+      <span className="g-up self-end text-[12px] text-v7-muted">Delivered</span>
     </div>) },
   { h: 'Yours, on your phone.', p: 'No account. Here’s what stays, what’s sent, and what’s public.', vis: (
     <div className="grid w-full max-w-[320px] gap-[10px]">

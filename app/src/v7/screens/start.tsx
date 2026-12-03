@@ -65,7 +65,7 @@ export function Welcome() {
       <div className="flex flex-col items-center gap-[12px]">
         <PrimaryButton className="rise" onClick={() => go('ask')}>Get started</PrimaryButton>
         <SecondaryButton className="rise" onClick={() => go('find')}>I have a paper at CHI</SecondaryButton>
-        <PillButton className="rise" onClick={() => go('tour/0')}>New to CHI? 1 min tour</PillButton>
+        <PillButton className="rise" onClick={() => go('tour/0')}>Two short guides</PillButton>
       </div>
       <Credit />
     </Page>

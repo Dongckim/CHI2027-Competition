@@ -37,7 +37,7 @@ function Gallery() {
         <div className="flex flex-wrap items-center gap-[10px]">
           <PrimaryButton size="small">Add to my day</PrimaryButton>
           <GhostButton>Ask a question</GhostButton>
-          <PillButton>New to CHI? 1 min tour</PillButton>
+          <PillButton>Two short guides</PillButton>
         </div>
         <div className="flex items-center gap-[16px]"><Back onClick={() => {}} /><TextLink onClick={() => {}}>All talks</TextLink></div>
       </div>
