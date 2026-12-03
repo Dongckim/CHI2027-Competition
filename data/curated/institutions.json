@@ -39,5 +39,43 @@
     "https://ror.org/05a28rw58": [
       "ETH"
     ]
+  },
+  "_note_display": "display: shown institution key -> other feed institution keys that are the same place (typos, other spellings, its own labs and schools). The app shows them as one in Search and on the institution page; the feed and data/build are unchanged. Separate campuses, hospitals and partner centres stay apart. Needs human review (사용자 12/03 「표시만 합침」).",
+  "display": {
+    "inst:ror-05apxxy63": [
+      "inst:school-of-computing-kaist",
+      "inst:korea-advanced-institution-of-science-and-technology-kaist"
+    ],
+    "inst:ror-042nb2s44": [
+      "inst:ror-01e85r662",
+      "inst:ror-0253jyq40"
+    ],
+    "inst:ror-00q4vv597": [
+      "inst:hkust"
+    ],
+    "inst:ror-050h0vm43": [
+      "inst:hkust-guangzhou"
+    ],
+    "inst:ror-00a2xv884": [
+      "inst:college-of-computer-science-and-technology-zhejiang-university",
+      "inst:department-of-information-resources-management-school-of-public-affairs-zhejiang-university",
+      "inst:state-key-lab-of-cad-cg-zhejiang-university"
+    ],
+    "inst:ror-01tgyzw49": [
+      "inst:national-university-singapore"
+    ],
+    "inst:ror-04h9pn542": [
+      "inst:seoul-national-university-college-of-medicine"
+    ],
+    "inst:ror-00f54p054": [
+      "inst:stanford-universtiy"
+    ],
+    "inst:ror-02bfwt286": [
+      "inst:monash-unversity"
+    ],
+    "inst:ror-02jx3x895": [
+      "inst:ucl-interaction-centre",
+      "inst:university-college-of-london"
+    ]
   }
 }

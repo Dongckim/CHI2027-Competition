@@ -4,9 +4,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Page, Card, Shelf, Empty, Eyebrow, Lead, Fine, Sheet, toast, useQuestion, useMyDay, isLive, TalkItem, Credit, BottomAction } from '../shell';
 import { Back, GhostButton, PrimaryButton, LiveBadge, Tag, Field, Glyph, Segments, type Kind } from '../ui';
-import { useProgramme, abstractOf, longDay, DAYS, type Programme, type Talk } from '../programme';
+import { useProgramme, abstractOf, longDay, shortDay, DAYS, type Programme, type Talk } from '../programme';
 import { kindIn, WHAT } from '../mixes';
-import { useV7, setV7, toggleSaved, addToDay, removeFromDay, addPick, removePick, setCurrent, mineOf, otherPapersOf, toggleHidden } from '../state';
+import { makePath, useV7, setV7, toggleSaved, addToDay, removeFromDay, addPick, removePick, setCurrent, mineOf, otherPapersOf, toggleHidden } from '../state';
 import { ChooseOne, DayGrid, slotOf, useQuestionOf } from './byday';
 import { AfterChi } from './after';
 import { dayClashes } from '../overlap.js';
@@ -18,7 +18,7 @@ import { useDevice, update, LANGUAGES } from '../../state/useDevice';
 import { useOnline } from '../../data/offline';
 import { loadAbstracts, loadDebut, loadPeople, loadInstitutions } from '../../data/load';
 import { DayStrip } from './share';
-import { heardOf, toggleHeard, votedOf, addVoted, setQuery } from '../../arc/draft.js';
+import { heardOf, toggleHeard, votedOf, addVoted, setQuery, arcOf, whenDays } from '../../arc/draft.js';
 import { useQaToken, listQuestions, ask, vote, flag, remove, type Question } from '../../arc/qa';
 import { closeQuestion, closeText } from '../../arc/talk.js';
 import { questionOf } from '../../arc/topic.js';
@@ -29,6 +29,7 @@ import { useArcs } from '../../arc/store';
 import { engineFor, type TribeId, type Arc } from '../../engine';
 import { streamWhy, streamPerson } from '../../arc/why-client.js';
 import { setWhy, type WhyOut } from '../state';
+import curatedOrgs from '../../../../data/curated/institutions.json';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -283,6 +284,7 @@ export function TalkView({ k }: { k: string }) {
           {live && <span className="inline-flex items-center gap-[6px]"><LiveBadge /><span className="t-label-meta text-v7-live">{t.room}</span></span>}
           {kind && <Tag kind={kind} />}
         </div>}
+        {mineOf(v).includes(k) && <Eyebrow>Your talk</Eyebrow>}
         <h1 className="t-title-paper [text-wrap:pretty]">{t.title}</h1>
         <p className="t-fine text-v7-muted">
           {[t.when, t.room, walk != null ? `${walk} min walk` : null].filter(Boolean).join(' · ')}
@@ -333,18 +335,18 @@ export function TalkView({ k }: { k: string }) {
 
       <Card>
         <CardTitle>After the talk</CardTitle>
-        {t.first && tribe && <p className="t-body">Want to talk to {t.first}? Show your shape at the front so you find each other.</p>}
+        {t.first && tribe && !mineOf(v).includes(k) && <p className="t-body">Want to talk to {t.first}? Show your shape at the front so you find each other.</p>}
         <div className="flex flex-wrap gap-[8px] pt-[2px]">
           {tribe && <GhostButton onClick={() => push(`${talkPath(k)}/find`)}>Find each other</GhostButton>}
           <GhostButton data-v7-wrap onClick={translate}>Talk with live translation</GhostButton>
-          {started && <GhostButton aria-pressed={heard} onClick={() => update(s => toggleHeard(s, k))}>{heard ? '✓ Heard' : 'I heard it'}</GhostButton>}
+          {started && <GhostButton aria-pressed={heard} onClick={() => { update(s => toggleHeard(s, k)); toast(heard ? 'Not marked as heard' : 'Marked as heard. It’s in After CHI', () => update(s => toggleHeard(s, k))); }}>{heard ? '✓ Heard' : 'I heard it'}</GhostButton>}
         </div>
       </Card>
 
       {similar.length > 0 && <><Shelf title="Similar, same day" />{similar.map(x => <TalkItem key={x} k={x} kind={kind} />)}</>}
 
       <div className="rise">
-        <GhostButton data-v7-wrap onClick={() => { update(s => setQuery(s, questionOf(t.title) ?? t.title)); push('when'); }}>Make mixes from this talk</GhostButton>
+        <GhostButton data-v7-wrap onClick={() => { update(s => setQuery(s, questionOf(t.title) ?? t.title)); push(makePath()); }}>Make mixes from this talk</GhostButton>
       </div>
       <Credit />
       {/* Add to my day and Save stay at hand at the bottom, over the mini player (사용자 결정 「"Add to my day"·"Save"를 화면 아래 고정 막대로」) */}
@@ -593,14 +595,24 @@ type Hit = { kind: 'person' | 'talk' | 'org' | 'session'; key: string; score: nu
 // matches start at a word: "lee" finds Lee, not sleep (sample 12/03)
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const wordStart = (hay: string, s: string) => new RegExp(`(^|[^\\p{L}\\p{N}])${esc(s)}`, 'u').test(hay);
-const scoreOf = (hay: string, s: string) => (hay === s ? 3 : hay.startsWith(s) ? 2 : wordStart(hay, s) ? 1.5 : 0);
+// several words: each must start a word, in any order ("voice older adults" finds "Voice Assistants … Older Adults")
+const scoreOf = (hay: string, s: string) => {
+  if (hay === s) return 3; if (hay.startsWith(s)) return 2; if (wordStart(hay, s)) return 1.5;
+  const w = s.split(/\s+/).filter(Boolean);
+  return w.length > 1 && w.every(x => wordStart(hay, x)) ? 1 : 0;
+};
+/** A session's first talk by time (the feed lists them in its own order). */
+const firstOf = (p: Programme, keys: string[]) => keys.map(k => p.talk(k)).filter((t): t is Talk => !!t && t.start != null).sort((a, b) => a.start! - b.start!)[0];
 type Directory = {
-  people: { key: string; name: string; low: string; aff: string; talks: string[] }[];
+  people: { key: string; name: string; low: string; aff: string; talks: string[]; orgs: string[] }[];
   orgs: { key: string; name: string; low: string; talks: string[] }[];
   aliases: Record<string, string[]>;
   sessions: { key: string; name: string; low: string; talks: string[] }[];
 };
 let directory: Promise<Directory> | null = null;
+// one institution under several feed names (KAIST, "School of Computing, KAIST"…): shown as one, the feed untouched (사용자 12/03 「표시만 합침」)
+const SAME_ORG: Record<string, string> = Object.fromEntries(Object.entries((curatedOrgs as { display?: Record<string, string[]> }).display ?? {}).flatMap(([main, l]) => l.map(k => [k, main])));
+const orgOf = (k: string) => SAME_ORG[k] ?? k;
 /** People, institutions and sessions with their talks, built once from the feed files the app already has. */
 function directoryOf(p: Programme): Promise<Directory> {
   return (directory ??= Promise.all([loadPeople(), loadInstitutions()]).then(([people, inst]) => {
@@ -611,13 +623,14 @@ function directoryOf(p: Programme): Promise<Directory> {
     }
     const byOrg = new Map<string, Set<string>>();
     const ppl = Object.entries(people).filter(([key]) => byAuthor.has(key)).map(([key, x]) => {
-      for (const a of x.affiliations) { const set = byOrg.get(a.institutionKey) ?? byOrg.set(a.institutionKey, new Set()).get(a.institutionKey)!; byAuthor.get(key)!.forEach(t => set.add(t)); }
-      return { key, name: x.name, low: x.name.toLowerCase(), aff: [...new Set(x.affiliations.map(a => a.institution))].join(' · '), talks: byAuthor.get(key)! };
+      for (const a of x.affiliations) { const o = orgOf(a.institutionKey); const set = byOrg.get(o) ?? byOrg.set(o, new Set()).get(o)!; byAuthor.get(key)!.forEach(t => set.add(t)); }
+      return { key, name: x.name, low: x.name.toLowerCase(), aff: [...new Set(x.affiliations.map(a => a.institution))].join(' · '), talks: byAuthor.get(key)!, orgs: [...new Set(x.affiliations.map(a => orgOf(a.institutionKey)))] };
     });
     const orgs = inst.institutions.filter(o => byOrg.has(o.key)).map(o => ({ key: o.key, name: o.name, low: o.name.toLowerCase(), talks: [...byOrg.get(o.key)!] }));
     const sessions = ((p.schedule.sessions ?? []) as { key: string; name: string }[]).filter(x => bySession.has(x.key))
       .map(x => ({ key: x.key, name: x.name, low: x.name.toLowerCase(), talks: bySession.get(x.key)! }));
-    return { people: ppl, orgs, aliases: inst.lookup, sessions };
+    const aliases = Object.fromEntries(Object.entries(inst.lookup).map(([n, l]) => [n, [...new Set(l.map(orgOf))]]));
+    return { people: ppl, orgs, aliases, sessions };
   }).catch(e => { directory = null; throw e; }));
 }
 export const useDirectory = (p: Programme | null) => {
@@ -724,7 +737,7 @@ export function Search() {
     if (h.kind === 'talk') return <PickRow key={h.key} k={h.key} kind={kind(h.key)} />;
     if (h.kind === 'person') { const x = person(h.key)!; return <ResultRow key={h.key} lead={initialsOf(x.name)} title={x.name} sub={[x.aff, plural(x.talks.length, 'talk')].filter(Boolean).join(' · ')} onOpen={() => push(`person/${encodeURIComponent(h.key)}`)} />; }
     if (h.kind === 'org') { const x = org(h.key)!; return <ResultRow key={h.key} lead={initialsOf(x.name.replace(/\b(of|and|the|for|at|de|des|für)\b/gi, ''))} title={x.name} sub={`${plural(x.talks.length, 'talk')} at CHI`} onOpen={() => push(`org/${encodeURIComponent(h.key)}`)} />; }
-    const x = session(h.key)!, t = p?.talk(x.talks[0]);
+    const x = session(h.key)!, t = p ? firstOf(p, x.talks) : undefined;
     return <ResultRow key={h.key} lead={<Glyph kind="theme" size={18} />} title={x.name} sub={[t?.when, t?.room, plural(x.talks.length, 'talk')].filter(Boolean).join(' · ')} onOpen={() => push(`session/${encodeURIComponent(h.key)}`)} />;
   };
   const SECTIONS: [Hit['kind'], string, Hit[]][] = [['person', 'People', found.people], ['talk', 'Talks', found.talks], ['org', 'Institutions', found.orgs], ['session', 'Sessions', found.sessions]];
@@ -742,15 +755,15 @@ export function Search() {
       {!p ? <p role="status" className="t-body text-v7-muted">Loading…</p> : s ? (
         <>
           <p role="status" className="t-fine text-v7-muted">
-            {all.length ? SECTIONS.filter(([, , l]) => l.length).map(([, name, l]) => `${l.length} ${name.toLowerCase()}`).join(' · ') : ''}
+            {all.length ? SECTIONS.filter(([, , l]) => l.length).map(([, name, l]) => (l.length === 1 ? `1 ${({ People: 'person', Talks: 'talk', Institutions: 'institution', Sessions: 'session' } as Record<string, string>)[name]}` : `${l.length} ${name.toLowerCase()}`)).join(' · ') : ''}
             {abs === 'loading' ? `${all.length ? ' · ' : ''}searching abstracts…` : abs === 'failed' ? ' · abstracts need a connection' : ''}
           </p>
           {!all.length && abs !== 'loading' && <Empty>Nothing at CHI matches “{text.trim()}”.</Empty>}
           {ordered.filter(([, , l]) => l.length).map(([k, name, l]) => {
-            const n = open === k ? SHOWN : k === 'talk' ? 5 : 3;
+            const n = open === k ? l.length : k === 'talk' ? 5 : 3; // Show all is all of them (it stopped at 60)
             return (
               <section key={k} aria-label={name} className="rise flex flex-col">
-                <div className="flex items-baseline justify-between pt-[10px]"><Shelf title={name} />{l.length > n && <TextLinkButton onClick={() => setOpen(k)}>Show all {l.length > SHOWN ? `${SHOWN}+` : l.length}</TextLinkButton>}</div>
+                <div className="flex items-baseline justify-between pt-[10px]"><Shelf title={name} />{l.length > n && <TextLinkButton onClick={() => setOpen(k)}>Show all {l.length}</TextLinkButton>}</div>
                 <div>{l.slice(0, n).map(row)}</div>
               </section>
             );
@@ -758,7 +771,7 @@ export function Search() {
         </>
       ) : (
         <>
-          <Empty>Search every CHI talk, person, institution and session. ♡ keeps a talk in My CHI; + puts it in a question's My picks.</Empty>
+          <Empty>Search every CHI talk, person, institution and session. + Add puts a talk in your day; ⋯ saves it for later or puts it in a question’s My picks.</Empty>
           <Shelf title="Browse neighbourhoods" />
           <ul aria-label="Neighbourhoods" tabIndex={0} className="v7-rail rise -mx-[18px] flex gap-[10px] px-[18px] pb-[4px]">
             {TRIBES.map(tr => (
@@ -807,7 +820,7 @@ export function OrgView({ id }: { id: string }) {
   if (!p || !d) return <Loading label="Institution" />;
   const o = d.orgs.find(x => x.key === id);
   if (!o) return <Missing label="Institution" />;
-  const people = d.people.filter(x => x.talks.some(t => o.talks.includes(t)) && x.aff.includes(o.name)).length;
+  const people = d.people.filter(x => x.orgs.includes(o.key)).length; // by key: "KAIST" authors were missed when the name was spelled otherwise
   return <ListPage label="Institution" eyebrow="Institution" title={o.name} sub={`${plural(o.talks.length, 'talk')} · ${plural(people, 'author')} at CHI`} keys={o.talks} />;
 }
 export function SessionView({ id }: { id: string }) {
@@ -816,7 +829,7 @@ export function SessionView({ id }: { id: string }) {
   const x = d.sessions.find(s => s.key === id);
   if (!x) return <Missing label="Session" />;
   const raw = ((p.schedule.sessions ?? []) as { key: string; chairs?: string[] }[]).find(s => s.key === id);
-  const t = p.talk(x.talks[0]);
+  const t = firstOf(p, x.talks);
   const chairs = (raw?.chairs ?? []).map(c => c.split(' · ')[0]).join(', ');
   return <ListPage label="Session" eyebrow="Session" title={x.name} sub={[t?.when, t?.room, chairs && `Chair ${chairs}`].filter(Boolean).join(' · ')} keys={x.talks} />;
 }
@@ -850,9 +863,10 @@ export function PasteLink() {
 
 // ── 27 / 28 My CHI: your talk, your day in order with the walks between, Saved, and questions friends sent ──
 type MySeg = 'today' | 'week' | 'after';
+let justSeen: { j: { ids: string[]; note: string; at: number }; seen: number } | null = null; // a second mount right after landing (the tab remounts) still sees it
 let lastMySeg: MySeg | null = null, lastMyDay: string | null = null; // kept across Back (the tab remounts)
 export function MyChi() {
-  const p = useProgramme(), v = useV7(), arcs = useArcs();
+  const p = useProgramme(), v = useV7(), arcs = useArcs(), dev7 = useDevice();
   const { list, next, live, now } = useMyDay(p);
   const qOf = useQuestionOf(v);
   const over = p ? isOver(now, { days: DAYS, timeZone: p.tz }) : false;
@@ -863,17 +877,19 @@ export function MyChi() {
   const qs = (arcs ?? []).filter(a => a.source === 'mine' || friends.includes(a));
   // what just arrived (a friend's question added, your ARC brought over): shown once, marked, then forgotten
   const [just] = useState<{ ids: string[]; note: string } | null>(() => {
-    try { const j = JSON.parse(sessionStorage.getItem('arc.justAdded') ?? 'null'); sessionStorage.removeItem('arc.justAdded'); return j && Date.now() - j.at < 60000 ? j : null; } catch { return null; }
+    try { const j = JSON.parse(sessionStorage.getItem('arc.justAdded') ?? 'null'); sessionStorage.removeItem('arc.justAdded'); if (j) justSeen = { j, seen: Date.now() }; const x = j ?? (justSeen && Date.now() - justSeen.seen < 3000 ? justSeen.j : null); return x && Date.now() - x.at < 60000 ? x : null; } catch { return null; }
   });
   const [seg, setSegS] = useState<MySeg>(just ? 'after' : lastMySeg ?? (over ? 'after' : 'today'));
   const today = p ? (localDay(now, p.tz) as string) : DAYS[0];
-  const [day, setDayS] = useState(lastMyDay ?? (DAYS.includes(today) ? today : DAYS[0]));
+  // the day follows today once the programme is in (it opened on Monday when chosen before)
+  const [dayS, setDayS] = useState<string | null>(lastMyDay);
+  const day = dayS ?? (DAYS.includes(today) ? today : DAYS[0]);
   const setDay = (d: string) => { lastMyDay = d; setDayS(d); };
   const own = mineOf(v);
   // a hidden question hides its rows here, never its overlaps (사용자 결정 「Overlaps are always checked across every question.」)
   const visible = (t: Talk) => { if (own.includes(t.key)) return true; const a = qOf(t.key); return !a || !v.hidden.includes(a.id); };
   const on = (d: string) => list.filter(t => t.day === d);
-  const clashes = (d: string) => dayClashes(on(d).map(slotOf), v.choice);
+  const clashes = (d: string) => dayClashes(on(d).filter(t => !(t.end != null && t.end <= now)).map(slotOf), v.choice); // over: nothing left to choose
   const nameOf = (k: string) => { if (own.includes(k)) return null; const a = qOf(k); return a ? (a.query.length > 32 ? `${a.query.slice(0, 31)}…` : a.query) : null; };
   const shownQ = qs.filter(a => !v.hidden.includes(a.id)).length;
   const dayView = (d: string) => {
@@ -892,12 +908,14 @@ export function MyChi() {
   const week = list.filter(visible), nClash = DAYS.reduce((s, d) => s + clashes(d).length, 0);
   const jump = (id: string) => () => { setSeg('after'); requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' })); };
   const nPapers = otherPapersOf(v).length;
+  const atDays = whenDays((arcOf(dev7).draft as { when: string }).when, DAYS) as string[];
+  const atLine = !atDays.length ? 'All week' : atDays.map(d => shortDay(d)).join(', ');
   const LINK = "relative inline-flex min-h-[44px] shrink-0 items-center t-label-semibold text-v7-accent before:absolute before:-inset-y-[12px] before:inset-x-0 before:content-['']";
   return (
     <Page label="My CHI" tabs="mychi">
       <div className="rise flex items-center justify-between gap-[8px]">
         <h1 className="t-title-page">My CHI</h1>
-        {qs.length > 0 && <GhostButton onClick={() => setQsOpen(true)}>Questions {shownQ}/{qs.length}</GhostButton>}
+        {qs.length > 0 && <GhostButton onClick={() => setQsOpen(true)}>{shownQ === qs.length ? 'All questions' : `${shownQ} of ${plural(qs.length, 'question')}`}</GhostButton>}
       </div>
       {just && (
         <div role="status" className="rise flex flex-col gap-[6px] rounded-[14px] bg-v7-ink px-[14px] py-[12px] text-white">
@@ -922,6 +940,11 @@ export function MyChi() {
               <button type="button" onClick={jump('saved')} className={LINK}>♡ Saved {v.saved.length} ›</button>
               {nPapers > 0 && <button type="button" onClick={jump('papers')} className={LINK}>Your papers {nPapers} ›</button>}
             </span>
+          </div>
+          {/* the days asked once in 09, changed here (사용자 12/03 「My CHI에서 수정 가능」) */}
+          <div className="rise flex flex-wrap items-center justify-between gap-x-[8px]">
+            <p className="t-body-small text-v7-muted">You&rsquo;re at CHI: <b className="text-v7-ink">{atLine}</b></p>
+            <button type="button" onClick={() => push('when/edit')} className={LINK}>Change days ›</button>
           </div>
           <DayGrid label="Days of CHI in your day" day={day} onDay={setDay} count={d => on(d).filter(visible).length} clashes={d => clashes(d).length}
             dots={d => on(d).filter(visible).map(t => ({ key: t.key, color: 'var(--v7-ink)', filled: true }))} />

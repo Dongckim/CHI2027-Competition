@@ -99,6 +99,10 @@ export const shortDay = (day: string) => new Intl.DateTimeFormat('en', { timeZon
 export const dateNum = (day: string) => Number(day.slice(8));
 export const initials = (name: string | null) => (name ?? '').split(/\s+/).filter(Boolean).map(w => w[0]).filter(c => /\p{Lu}/u.test(c)).slice(0, 2).join('') || '·';
 
+/** "CHI talks": every talk with a time in the programme. The one number for the whole programme on every screen (사용자 12/03
+ *  「"talks" = 시간 배정된 발표 전체」). */
+const chiCount = new WeakMap<Programme, number>();
+export const chiTalks = (p: Programme) => { let n = chiCount.get(p); if (n == null) { n = p.keys().filter(k => p.talk(k)?.start != null).length; chiCount.set(p, n); } return n; };
 /** The conference days a set of talks falls on, in order, with how many on each: [{ day, label: 'Mon 13', n: 3 }]. Talks with no slot are left out. */
 export function daysOf(p: Programme | null, keys: string[]) {
   if (!p) return [];

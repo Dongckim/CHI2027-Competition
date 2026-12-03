@@ -14,6 +14,10 @@ const listeners = new Set<() => void>();
 // loaded screen has its height, so positions are kept per depth and set again once the page is tall enough (≤ 1 s).
 history.scrollRestoration = 'manual';
 const scrolls = new Map<number, number>();
+// each tab's own screen keeps where it was, as in an iOS tab bar: Search → My CHI → Search is back at the same result
+const ROOTS = new Set(['home', 'search', 'mychi']);
+const tabScroll = new Map<string, number>();
+const keepTab = () => { if (ROOTS.has(route)) tabScroll.set(route, window.scrollY); };
 // Kept trying until the page is tall enough (a list that loads, results that come back) or the person scrolls themselves,
 // not for a fixed second: on a phone a screen can take longer than that to grow (사용자 12/03 「다시 백하면 스크롤이 초기화」).
 let stopRestore: (() => void) | null = null;
@@ -43,7 +47,7 @@ addEventListener('popstate', e => { uaMoved = (e as PopStateEvent & { hasUAVisua
 function apply(next: string, dir: Dir) {
   // the new screen starts at its top; scrolling inside the swap keeps the old screen where it was in the snapshot (a push
   // from far down a list no longer shows the old screen jumping up first). Back keeps the browser's own scroll restore.
-  const swap = () => { route = next; listeners.forEach(l => l()); if (dir !== 'pop') { stopRestore?.(); window.scrollTo(0, 0); } else restore(scrolls.get(depth) ?? 0); };
+  const swap = () => { route = next; listeners.forEach(l => l()); if (dir === 'pop') restore(scrolls.get(depth) ?? 0); else if (dir === 'tab' && tabScroll.has(next)) restore(tabScroll.get(next)!); else { stopRestore?.(); window.scrollTo(0, 0); } };
   type VT = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> };
   const doc = document as Document & { startViewTransition?: (cb: () => void) => VT };
   const byGesture = uaMoved; uaMoved = false;
@@ -64,6 +68,7 @@ addEventListener('hashchange', () => {
   // Back started at the top; 사용자 12/03)
   if (st === undefined) history.replaceState({ ...(history.state ?? {}), v7: 0 }, '');
   const dir: Dir = pendingDir ?? (st === undefined ? 'tab' : d < depth ? 'pop' : 'push');
+  keepTab();
   pendingDir = null;
   depth = d;
   apply(read(), dir);

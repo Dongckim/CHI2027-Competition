@@ -66,3 +66,11 @@ test('link: wildcards and picks travel beside the Arc, never as its nodes', () =
   assert.deepEqual(r.picks, ['chi2026:900003']);
   assert.equal(decodeLink(encodeLink(arc)).ok, true, 'a link without them reads as before');
 });
+
+// 사용자 12/03 「공유 카드 숫자 = 받는 사람이 열었을 때 보이는 개수」: each talk once, only those the receiver has
+test('shared talk count: each talk once, only known ones', async () => {
+  const { sharedTalkCount } = await import('../../app/src/arc/link.js');
+  const n = [['1', 'S'], ['2', 'R'], ['1', 'W'], ['3', 'P']];
+  assert.equal(sharedTalkCount(n), 3);
+  assert.equal(sharedTalkCount(n, id => id !== '3'), 2);
+});

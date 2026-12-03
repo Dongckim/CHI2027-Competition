@@ -119,7 +119,7 @@ function Screen({ route }: { route: string }) {
     case 'find': return <S.FindPaper />;
     case 'papers': return <S.Papers person={a} />;
     case 'confirm': return <S.ConfirmPaper paper={a} />;
-    case 'when': return <S.When />;
+    case 'when': return <S.When edit={a === 'edit'} />;
     case 'building': return <S.Building />;
     case 'hood': return <S.Hood id={a} />;
     case 'search': return <S.Search />;
@@ -141,7 +141,7 @@ export function V7App() {
   const route = useV7Route();
   const v = useV7();
   const p = useProgramme();
-  const { next } = useMyDay(p);
+  const { next, list } = useMyDay(p);
   const head = route.split('/')[0];
   useEscapeKakao(route);
   useCarryInAddress(route);
@@ -160,7 +160,7 @@ export function V7App() {
   // Skip ahead (mini player): outside CHI the demo clock moves to the end of the talk; during CHI the talk leaves My day
   const skip = () => {
     if (!next) return;
-    if (isDemo()) { setDemoNow(next.end!); toast('Talk over. Showing the next one'); return; }
+    if (isDemo()) { setDemoNow(next.end!); toast(list.some(t => t.key !== next.key && t.start! >= next.end!) ? 'Demo clock moved to the end of this talk. Showing the next one' : 'Demo clock moved to the end of this talk. Nothing else in your day'); return; }
     removeFromDay([next.key]); toast('Skipped. It left your day', () => addToDay([next.key]));
   };
   return (

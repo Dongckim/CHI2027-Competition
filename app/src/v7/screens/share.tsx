@@ -4,7 +4,7 @@
 // not have, so it is not offered.
 import { useEffect, useMemo, useState } from 'react';
 import { encode } from 'uqr';
-import { encodeLink, decodeLink, receivedArc, angleCounts, dayRange, countsText, BAR, MAX_NODES } from '../../arc/link.js';
+import { encodeLink, decodeLink, receivedArc, angleCounts, dayRange, countsText, sharedTalkCount, BAR, MAX_NODES } from '../../arc/link.js';
 import { TRIBE } from '../../arc/tribes.js';
 import { labelOf } from '../../arc/label.js';
 import { isTopic } from '../../arc/topic.js';
@@ -19,7 +19,7 @@ import { abstractFileDay } from '../../explore/format';
 import { now as nowMs } from '../../clock.js';
 import { PrimaryButton, SecondaryButton, GhostButton, Back, TextLink, Field } from '../ui';
 import { Page, Eyebrow, Lead, Fine, Sheet, FullOverlay, toast, TalkItem } from '../shell';
-import { setV7, addToDay, setWild, useV7 } from '../state';
+import { makePath, setV7, addToDay, setWild, useV7 } from '../state';
 import { push, back } from '../nav';
 import { kindOfNode } from '../mixes';
 import { useProgramme, shortDay, dateNum, daysOf, type Programme } from '../programme';
@@ -126,14 +126,17 @@ function chatText(arc: Arc, p: Programme | null, extra: Extra = {}) {
   const n = arc.nodes.slice(0, MAX_NODES);
   const d = decodeLink(encodeLink(arc, extra)); // counted from the link itself, as the share page and the picture count it
   const c = d.ok ? angleCounts(d.link.n) : angleCounts(n.map(x => [x.key, x.angle]));
-  const talks = p ? n.map(x => p.talk(x.key)).filter(t => t?.day) : [];
+  const all = d.ok ? d.link.n.map(x => `${arc.edition}:${x[0]}`) : n.map(x => x.key); // the Arc, its wildcards and picks, as the receiver gets them
+  const seen = sharedTalkCount(all.map(k => [k]), (k: string) => !p || !!p.talk(k));
+  const talks = p ? [...new Set(all)].map(k => p.talk(k)).filter(t => t?.day) : [];
   const first = dayRange(talks.map(t => (t!.day ? `${shortDay(t!.day)} ${dateNum(t!.day)}` : null))); // the days' span, as the og picture
   const rooms = new Set(talks.filter(t => t!.kind !== 'Interactive Demos').map(t => t!.roomKey)).size, demos = talks.some(t => t!.kind === 'Interactive Demos');
   return {
-    desc: [isTopic(arc.query) ? `${n.length} CHI talk${n.length === 1 ? '' : 's'} on this topic`
+    seen,
+    desc: [isTopic(arc.query) ? `${seen} CHI talk${seen === 1 ? '' : 's'} on this topic`
       : `CHI talks that agree, depend or reframe this question · ${countsText(c)}`, first].filter(Boolean).join(' · '),
     counts: isTopic(arc.query) ? null : c,
-    line: [`${n.length} talk${n.length === 1 ? "" : "s"}`, p ? `${rooms} room${rooms === 1 ? "" : "s"}${demos ? ' + demos' : ''}` : null, first, `CHI ${arc.edition.replace(/\D/g, '')}`].filter(Boolean).join(' · '),
+    line: [`${seen} talk${seen === 1 ? "" : "s"}`, p ? `${rooms} room${rooms === 1 ? "" : "s"}${demos ? ' + demos' : ''}` : null, first, `CHI ${arc.edition.replace(/\D/g, '')}`].filter(Boolean).join(' · '),
   };
 }
 // the picture's own fixed colours (functions/og.mjs COLOR): it is the same in dark mode
@@ -158,7 +161,7 @@ function ChatPreview({ arc, compact, extra }: { arc: Arc; compact?: boolean; ext
         {t.counts && (
           <AnswerBar c={t.counts} />
         )}
-        <span className="t-fine">{t.counts ? countsText(t.counts) : `${arc.nodes.length} CHI talks on this topic`}</span>
+        <span className="t-fine">{t.counts ? countsText(t.counts) : `${chatText(arc, p).seen} CHI talks on this topic`}</span>
         <span className="t-fine text-[#5a6070]">{t.line}</span>
       </div>
       <div className="flex flex-col gap-[2px] px-[12px] py-[10px]">
@@ -241,7 +244,7 @@ function AlreadyHave({ arc }: { arc: Arc }) {
   return (
     <Sheet open={open} onClose={() => setOpen(false)} label="Already in your ARC">
       <h2 className="text-[17px] leading-[1.25] font-extrabold">Already in your ARC</h2>
-      <p className="t-body text-v7-muted break-words">&ldquo;{arc.query}&rdquo; is already in your questions (Home and My CHI → After CHI), with the same {arc.nodes.length} talks.</p>
+      <p className="t-body text-v7-muted break-words">&ldquo;{arc.query}&rdquo; is already in your questions (Home and My CHI → After CHI), with the same talks.</p>
       <div className="flex flex-wrap gap-[8px] pt-[4px]">
         <PrimaryButton size="small" onClick={() => { setOpen(false); landInMyChi([arc.id], 'Already in your questions'); }}>Open in My CHI</PrimaryButton>
         <GhostButton onClick={() => setOpen(false)}>Look again</GhostButton>
@@ -292,6 +295,7 @@ export function Received({ payload }: { payload: string }) {
         landInMyChi([arc.id], 'Added to your questions · it’s on Home too');
       };
       const none = !arc.nodes.length;
+      const allKeys = [...new Set([...arc.nodes.map(x => x.key), ...side.wild, ...side.picks])], seen = allKeys.length; // what this screen lists: the card said the same (sharedTalkCount)
       const c = !isTopic(arc.query) && !none ? side.counts : null;
       return (
         <Page label="Shared question">
@@ -299,8 +303,8 @@ export function Received({ payload }: { payload: string }) {
           <div className="rise flex flex-col gap-[4px] pt-[6px]">
             <Eyebrow>A friend shared a question</Eyebrow>
             <h1 className="t-title-page break-words">{arc.query}</h1>
-            <Fine>{[`${arc.nodes.length} talk${arc.nodes.length === 1 ? '' : 's'}`, tribeName(arc.tribe)].filter(Boolean).join(' · ')}</Fine>
-            <div className="pt-[4px]"><DayStrip keys={arc.nodes.map(n => n.key)} /></div>
+            <Fine>{[`${seen} talk${seen === 1 ? '' : 's'}`, tribeName(arc.tribe)].filter(Boolean).join(' · ')}</Fine>
+            <div className="pt-[4px]"><DayStrip keys={allKeys} /></div>
             {/* the same counts the chat preview promised (UX review 12/02: the page dropped them) */}
             {c && <div className="flex flex-col gap-[6px] pt-[4px]"><AnswerBar c={c} height={8} /><p className="t-body-small">{countsText(c)}</p></div>}
             {missing > 0 && <Fine>{missing} {missing === 1 ? 'talk is' : 'talks are'} not in this programme and were left out.</Fine>}
@@ -315,7 +319,7 @@ export function Received({ payload }: { payload: string }) {
             </div>
             <TextLink onClick={() => push(`r/${payload}/yours`)}>Make it mine</TextLink>
             {/* three ways in, told apart in one line (review 12/02: "no explanation of the difference") */}
-            <Fine>Add keeps all {arc.nodes.length} talks. Pick some keeps the ones you choose. Make it mine lets you change the question and builds your own mixes.</Fine>
+            <Fine>Add keeps all {seen} talks. Pick some keeps the ones you choose. Make it mine lets you change the question and builds your own mixes.</Fine>
           </div>
           {/* what ARC is, for a friend who has never seen it: under the shared question, not above it (UX review 12/02: the
               first thing on the screen was the explainer, not what was sent) */}
@@ -366,7 +370,7 @@ export function Yours({ payload }: { payload: string }) {
   return (
     <WithReceived payload={payload} label="Make it yours">{arc => {
       const q = text ?? arc.query;
-      const go = () => { const t = q.trim().slice(0, QUERY_MAX); if (!t) return; update(s => setQuery(s, t)); push('when'); };
+      const go = () => { const t = q.trim().slice(0, QUERY_MAX); if (!t) return; update(s => setQuery(s, t)); push(makePath()); };
       return (
         <Page label="Make it yours">
           <div className="rise"><Back onClick={() => back(`r/${payload}`)} /></div>

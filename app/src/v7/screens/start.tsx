@@ -1,7 +1,7 @@
 // Start flow (01–11): welcome, the CHI tour, the question (or a paper), days and kinds, building, the neighbourhood.
 // Logic ported from the old screens (screens/arc/Ask, Paper, When, Building): the same draft (arc/draft.js), engine and store.
 import { useEffect, useMemo, useState } from 'react';
-import { update, useDevice } from '../../state/useDevice';
+import { update, useDevice, currentState } from '../../state/useDevice';
 import { arcOf, setQuery, setPaperStart, setWhen, toggleWhat, buildOptions, whenDays, walkOf } from '../../arc/draft.js';
 import { engine, topicHelp, type Arc } from '../../engine';
 import type { Theme } from '../../engine/types';
@@ -12,11 +12,11 @@ import { TRIBE_ICON } from '../../arc/tribeIcons';
 import { warm, useWarm, useWarmRatio } from '../../arc/live';
 import { saveArc, useArcs } from '../../arc/store';
 import { loadSchedule, loadPeople } from '../../data/load';
-import { Page, Eyebrow, Lead, Fine, Card, CountUp, Credit, BottomAction } from '../shell';
+import { Page, Eyebrow, Lead, Fine, Card, CountUp, Credit, BottomAction, toast } from '../shell';
 import { PrimaryButton, SecondaryButton, PillButton, Back, Chip, Field, Option, Glyph } from '../ui';
 import { push, replace, back } from '../nav';
-import { setV7, setCurrent, setWild, setThemes, setAlso, useV7 } from '../state';
-import { useProgramme, DAYS, shortDay } from '../programme';
+import { setV7, setCurrent, setWild, setThemes, setAlso, useV7, v7Of, makePath } from '../state';
+import { useProgramme, chiTalks, DAYS, shortDay } from '../programme';
 
 const BIG = 'text-[30px] leading-[1.12] font-bold tracking-[-0.01em]'; // prototype .t-big
 const MID = 't-title-page'; // one page-title size everywhere (was prototype .t-mid 25 px)
@@ -122,8 +122,10 @@ function useAuthors(want = true) {
 }
 // The author picked on 06/07, so 08 can leave out all of their talks (08's route carries only the paper).
 // shortcut: lost on a reload of 08 (then only that paper is left out); put the person in the route if that matters.
-let pickedAuthor: Author | null = null;
-const openAuthor = (a: Author) => { pickedAuthor = a; push(a.papers.length === 1 ? `confirm/${encodeURIComponent(a.papers[0])}` : `papers/${encodeURIComponent(a.key)}`); };
+// kept in the tab's session so a reload of 08 still knows every paper of theirs (it kept only the one paper)
+let pickedAuthor: Author | null = (() => { try { return JSON.parse(sessionStorage.getItem('arc.pickedAuthor') ?? 'null'); } catch { return null; } })();
+const pick = (a: Author) => { pickedAuthor = a; try { sessionStorage.setItem('arc.pickedAuthor', JSON.stringify(a)); } catch { /* private mode */ } };
+const openAuthor = (a: Author) => { pick(a); push(a.papers.length === 1 ? `confirm/${encodeURIComponent(a.papers[0])}` : `papers/${encodeURIComponent(a.key)}`); };
 const paperCount = (n: number) => `${n} paper${n === 1 ? '' : 's'} at CHI`;
 
 // ── 05 / 05b / 05c Ask ──
@@ -179,7 +181,7 @@ export function Ask() {
   const ready = hasWords(d);
   const set = (text: string) => update(s => setQuery(s, text.replace(/\n/g, ' ')));
   const asTopic = topic && !named.length ? topic : null; // a name is not a topic: the paper option above is the offer
-  const next = () => { if (!ready || none) return; if (asTopic) set(asTopic); push('when'); };
+  const next = () => { if (!ready || none) return; if (asTopic) set(asTopic); push(makePath()); };
   const label = !ready || !asTopic ? 'Next' : `Explore “${asTopic.length > 24 ? `${asTopic.slice(0, 22)}…` : asTopic}”`;
 
   return (
@@ -299,7 +301,7 @@ export function Papers({ person }: { person: string }) {
               );
             })}
           </div>
-          <BottomAction><PrimaryButton disabled={!chosen} onClick={() => { pickedAuthor = a; push(`confirm/${encodeURIComponent(chosen!)}`); }}>Continue</PrimaryButton></BottomAction>
+          <BottomAction><PrimaryButton disabled={!chosen} onClick={() => { pick(a); push(`confirm/${encodeURIComponent(chosen!)}`); }}>Continue</PrimaryButton></BottomAction>
         </>}
     </Page>
   );
@@ -331,7 +333,7 @@ export function ConfirmPaper({ paper }: { paper: string }) {
     // (사용자 12/03 「07r에서 고른 논문만 My CHI에 자동 추가 … 다른 논문은 After CHI에 "Your other papers (N)" … 자동 추가 X」)
     setV7(v => ({ presenting: paper, me: pickedAuthor?.key ?? v.me, mine: [...new Set([...v.mine, ...mine])], fromPaper: paper,
       day: v.day.includes(paper) ? v.day : [...v.day, paper] }));
-    push('when');
+    push(makePath());
   };
   return (
     <Page label="Your paper" className="pb-0">
@@ -361,7 +363,8 @@ export function ConfirmPaper({ paper }: { paper: string }) {
 
 // ── 09 When are you at CHI? ──
 const KINDS = [['talks', 'Talks'], ['posters', 'Posters'], ['demos', 'Demos']] as const;
-export function When() {
+/** 09. Asked once and shared by every question (사용자 12/03 「처음 한 번만, 모든 질문에 공통, My CHI에서 수정 가능」); `edit` = opened from My CHI. */
+export function When({ edit = false }: { edit?: boolean }) {
   const { draft } = arcOf(useDevice());
   const [none, setNone] = useState(false); // no day picked: draft.when has no "none" ('' / all = every day), so it lives here
   const chosen = none ? [] : (whenDays(draft.when, DAYS) as string[]).length ? whenDays(draft.when, DAYS) as string[] : DAYS;
@@ -376,7 +379,7 @@ export function When() {
       <div className="rise"><Back /></div>
       <div className="rise flex flex-col gap-[8px] pt-[8px]">
         <h1 className={MID}>When are you at CHI?</h1>
-        <Lead>ARC only picks talks you can go to.</Lead>
+        <Lead>{edit ? 'Your next questions pick talks on these days. Mixes you already have stay as they are.' : 'ARC only picks talks you can go to. You can change this later in My CHI.'}</Lead>
       </div>
       <div className="rise flex flex-col gap-[10px]" role="group" aria-labelledby="w-days">
         <Eyebrow><span id="w-days">Days</span></Eyebrow>
@@ -397,7 +400,7 @@ export function When() {
           Claude (Anthropic)… It isn't stored.」, the middle (what for) 해석(확인 전) */}
       <Fine className="rise">ARC builds your mixes on this phone. When you write your own question, it&rsquo;s sent to Claude (Anthropic) to explain why each talk fits. It isn&rsquo;t stored.</Fine>
       <BottomAction>
-        <PrimaryButton disabled={!ok} why={!chosen.length ? 'Pick at least one day to continue' : 'Pick at least one kind of talk to continue'} onClick={() => replace('building')}>Make my mixes</PrimaryButton>
+        <PrimaryButton disabled={!ok} why={!chosen.length ? 'Pick at least one day to continue' : 'Pick at least one kind of talk to continue'} onClick={() => { setV7(() => ({ whenSet: true })); if (edit) { toast('Saved. New questions use these days'); back('mychi'); } else replace('building'); }}>{edit ? 'Save' : 'Make my mixes'}</PrimaryButton>
       </BottomAction>
     </Page>
   );
@@ -421,8 +424,7 @@ export function Building() {
   const [attempt, setAttempt] = useState(0);
   const warmState = useWarm(), ratio = useWarmRatio();
   const opts = useMemo(() => ({ ...buildOptions(draft, whenDays(draft.when, DAYS)), walk }) as Parameters<typeof engine.buildArc>[1] & { days: string[]; types: string[] }, [draft, walk]);
-  // the real count: talks of the chosen kinds on the chosen days
-  const count = useMemo(() => (p ? p.keys().filter(k => { const t = p.talk(k); return !!t && opts.types.includes(t.kind) && (!opts.days.length || (!!t.day && opts.days.includes(t.day))); }).length : null), [p, opts]);
+  const count = p ? chiTalks(p) : null; // the same "CHI talks" as Home
   const steps = topic
     ? ['Finding talks about this topic', 'Grouping them into themes', 'Finding the questions CHI is asking', 'Adding wildcards']
     : [count != null ? `Reading ${count.toLocaleString('en')} CHI talks` : 'Reading CHI talks', 'Finding talks that agree', 'Finding where it depends', 'Looking for new angles and wildcards'];
@@ -473,7 +475,7 @@ export function Building() {
   return (
     <Page label="Making your mixes">
       <Style />
-      <div className="rise"><Back onClick={() => replace('when', 'pop')} /></div>
+      <div className="rise"><Back onClick={() => (v7Of(currentState()).whenSet ? back() : replace('when', 'pop'))} /></div>
       <div className="rise flex flex-col gap-[8px] pt-[8px]">
         <Eyebrow>{topic ? 'Exploring a topic' : 'Making your mixes'}</Eyebrow>
         <h1 className={MID}>“{query}”</h1>
@@ -516,6 +518,10 @@ function Shape({ src, size, color, className, style }: { src: string; size: numb
   const mask = `url(${src}) center / contain no-repeat`;
   return <span aria-hidden="true" className={`block ${className ?? ''}`} style={{ width: size, height: size, background: color, WebkitMask: mask, mask, ...style }} />;
 }
+const toMixes = (id: string) => {
+  try { sessionStorage.setItem('v7.reveal', id); } catch { /* private mode: Home just shows the mixes */ }
+  replace('home');
+};
 export function Hood({ id }: { id: string }) {
   const arcs = useArcs();
   const arc = arcs?.find(a => a.id === id);
@@ -538,6 +544,8 @@ export function Hood({ id }: { id: string }) {
       <Style />
       {/* label, shape and name read as one group in the middle (사용자 결정 「11 라벨·모양·이름 한 덩어리로 가운데」) */}
       {tribe && arc && <>
+        {/* each question gets its own neighbourhood, so the screen stays; Skip leaves before the shape has played (사용자 12/03 「질문마다 내용이 달라지면 남기고 Skip 추가」) */}
+        <div className="flex justify-end"><button type="button" onClick={() => toMixes(arc.id)} className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-[4px] t-label-semibold text-v7-accent">Skip</button></div>
         <div className="flex flex-1 flex-col items-center justify-center gap-[14px]" style={vars}>
           <Eyebrow className="rise">Your neighbourhood</Eyebrow>
           <div className="nh-stage" key={run}>
@@ -560,10 +568,7 @@ export function Hood({ id }: { id: string }) {
             <Lead className="rise">People with questions like yours get this shape too.<br />Spot it on badges and screens to find them.</Lead>
           </div>
         </div>
-        <BottomAction><PrimaryButton onClick={() => {
-          try { sessionStorage.setItem('v7.reveal', arc.id); } catch { /* private mode: Home just shows the mixes */ }
-          replace('home');
-        }}>See my mixes</PrimaryButton></BottomAction>
+        <BottomAction><PrimaryButton onClick={() => toMixes(arc.id)}>See my mixes</PrimaryButton></BottomAction>
       </>}
     </Page>
   );

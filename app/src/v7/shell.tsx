@@ -40,7 +40,7 @@ export const Credit = () => <p className="t-fine mt-auto pt-[16px] text-v7-muted
 // ── Page ──
 // Screens opened from a tab keep the tab bar and the mini player under them (prototype inApp); the tab they came from stays lit.
 // Find each other and live translation are full-screen moments, so they have none.
-const IN_APP = /^(q|mix|r)\/|^talk\/[^/]+(\/ask)?$/;
+const IN_APP = /^(q|mix|r|person|org|session)\/|^talk\/[^/]+(\/ask)?$/; // person, org, session: from Search, keep the tab bar
 let lastTab: TabId = 'home';
 /** A screen. Children marked `rise` come in one after another (prototype .rise, 45 ms apart; still with reduced motion). */
 export function Page({ children, className, label, tabs, bg, bare }: { children: ReactNode; className?: string; label: string; tabs?: TabId; bg?: string; bare?: boolean }) {
@@ -53,7 +53,9 @@ export function Page({ children, className, label, tabs, bg, bare }: { children:
   const main = (
     <main ref={ref} aria-label={label} className={cx('v7-page flex flex-1 flex-col gap-[12px] px-[18px] pt-[max(var(--safe-top),14px)] pb-[28px]', className)} style={bg ? { background: bg } : undefined}>
       {!bare && <AppBar className={tabs ? '-mb-[10px]' : undefined} />}
-      {children}
+      {/* under a tab the content takes at least the screen, so the credit starts below it: a page that loads or fills in (Home
+          after Loading…, search results) no longer pushes the credit down in view (CLS 0.16 / 0.05 → 0; 사용자 12/03 「자리 미리 확보」) */}
+      {tabs ? <div className="flex min-h-[100dvh] flex-col gap-[12px]">{children}</div> : children}
       {tabs && <Credit />}
     </main>
   );
@@ -132,7 +134,8 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     addEventListener('keydown', key);
     document.body.style.overflow = 'hidden';
-    return () => { removeEventListener('keydown', key); document.body.style.overflow = ''; before?.focus?.(); };
+    const root = document.getElementById('root'); root?.setAttribute('inert', ''); // Tab stays in the sheet (aria-modal alone does not)
+    return () => { removeEventListener('keydown', key); document.body.style.overflow = ''; root?.removeAttribute('inert'); before?.focus?.(); };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!shown) return null;
   return createPortal(
@@ -190,11 +193,11 @@ export function Toaster() {
   const shown = t ?? leaving;
   return (
     // above the tab bar or the safe area (not both: the tab bar already pads it) and above a pinned action bar
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 z-40 mx-auto max-w-[480px] px-[8px]" style={{ bottom: 'calc(max(var(--v7-chrome, 0px), var(--safe-bottom)) + var(--v7-action, 0px) + 10px)' }}>
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 z-[60] mx-auto max-w-[480px] px-[8px]" style={{ bottom: 'calc(max(var(--v7-chrome, 0px), var(--safe-bottom)) + var(--v7-action, 0px) + 10px)' }}>
       {shown && (
         <div key={shown.id} role="status" className={cx('v7-toast t-body-small flex items-center gap-[10px] rounded-[12px] bg-v7-ink px-[14px] text-v7-app shadow-[0_12px_34px_rgba(20,25,40,.14)]', t ? 'pointer-events-auto' : 'v7-toast-out')}>
           <span className="min-w-0 flex-1 py-[11px]">{shown.text}</span>
-          {shown.undo && <button type="button" className="t-label-small min-h-[44px] min-w-[44px] shrink-0 text-[#aebcff]" onClick={() => { shown.undo!(); toastNow = null; emitToast(); }}>Undo</button>}
+          {shown.undo && <button type="button" className="t-label-small min-h-[44px] min-w-[44px] shrink-0 text-[#aebcff]" onFocus={() => clearTimeout(toastTimer)} onBlur={() => { clearTimeout(toastTimer); toastTimer = window.setTimeout(() => { toastNow = null; emitToast(); }, 4200); }} onClick={() => { shown.undo!(); toastNow = null; emitToast(); }}>Undo</button>}
         </div>
       )}
     </div>
@@ -219,7 +222,7 @@ export type Question = { arc: Arc; mixes: Mix[]; wild: string[]; mode: 'question
 /** An Arc by id (or the current one) with its mixes. Wildcards are asked of the Arc's own engine once and kept here. */
 export function useQuestion(id?: string | null): Question | null | undefined {
   const arcs = useArcs(), v = useV7(), p = useProgramme();
-  const arc = arcs ? arcs.find(a => a.id === (id ?? v.current)) ?? (id ? null : arcs.find(a => a.source === 'mine') ?? null) : undefined;
+  const arc = arcs ? arcs.find(a => a.id === (id ?? v.current)) ?? (id ? null : arcs.find(a => a.source === 'mine') ?? arcs.find(a => v.friends.includes(a.id)) ?? null) : undefined;
   const wild = arc ? v.wild[arc.id] : undefined;
   useEffect(() => {
     if (!arc || wild || arc.source !== 'mine') return;
@@ -261,8 +264,20 @@ export const placeLine = (t: Talk, walk: number | null) => [t.when, t.room, walk
 // ── Tab chrome: mini player (the next talk in My day) and the tab bar ──
 const ChromeCtx = createContext<{ skip: () => void } | null>(null);
 export const ChromeProvider = ChromeCtx.Provider;
+/** The person's text size against the default: iOS Dynamic Type through -apple-system-body (17 px at 100%), elsewhere the
+ *  root font size the browser setting gives (16 px at 100%). */
+function textScale() {
+  const root = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+  if (!CSS.supports('font', '-apple-system-body')) return root;
+  const el = document.createElement('span'); el.style.font = '-apple-system-body'; el.style.position = 'absolute'; el.style.visibility = 'hidden';
+  document.body.appendChild(el); const apple = parseFloat(getComputedStyle(el).fontSize) / 17; el.remove();
+  return Math.max(root, apple);
+}
+const useBigText = () => { const [big, setBig] = useState(() => textScale() >= 1.5); useEffect(() => { const f = () => setBig(textScale() >= 1.5); addEventListener('resize', f); addEventListener('focus', f); return () => { removeEventListener('resize', f); removeEventListener('focus', f); }; }, []); return big; };
 function TabChrome({ active }: { active: TabId }) {
-  const p = useProgramme(), { next, live, walkTo } = useMyDay(p), ctx = useContext(ChromeCtx);
+  const p = useProgramme(), { next, live, walkTo } = useMyDay(p), ctx = useContext(ChromeCtx), own = mineOf(useV7());
+  // at 150% text or more the mini player goes, the tab bar stays: it took a third of the screen (사용자 12/03 「글자 150% 이상이면 미니 플레이어 숨김」)
+  const big = useBigText();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const set = () => document.documentElement.style.setProperty('--v7-chrome', `${ref.current?.offsetHeight ?? 0}px`);
@@ -271,11 +286,11 @@ function TabChrome({ active }: { active: TabId }) {
   });
   return (
     <div ref={ref} className="v7-chrome sticky bottom-0 z-30">
-      {next && (
+      {next && !big && (
         <MiniPlayer live={live} title={next.title}
           line={live ? `LIVE NOW · ${next.room}` : `Up next · ${placeLine(next, walkTo(next))}`}
           onOpen={() => push(`talk/${encodeURIComponent(next.key)}`)}
-          action={live ? 'Ask' : 'Skip ahead ›'}
+          action={live ? 'Ask' : own.includes(next.key) ? '' : 'Skip ahead ›'}
           onAction={() => (live ? push(`talk/${encodeURIComponent(next.key)}/ask`) : ctx?.skip())} />
       )}
       <TabBar active={active} />
@@ -301,6 +316,7 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: 
     addToDay([k], from ?? v.current);
     const day = v.day.map(x => p.talk(x)).filter((x): x is Talk => !!x).map(slotOf);
     const c = clashWith(slotOf(t), day), ct = c && p.talk(c.key);
+    if (t.end != null && t.end <= now) { toast('Added. This talk has already ended', () => removeFromDay([k])); return; }
     toast(ct ? `Added. It overlaps ${ct.title.length > 40 ? `${ct.title.slice(0, 39)}…` : ct.title} (${ct.when?.split(' ').pop()})` : 'Added to your day', () => removeFromDay([k]));
   };
   const close = (run: () => void) => () => { setOpen(false); run(); };
@@ -314,7 +330,7 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: 
         <h2 className="text-[17px] leading-[1.25] font-extrabold break-words">{t.title}</h2>
         <div className="flex flex-col">
           <SheetLine onClick={close(() => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved for later. It’s in After CHI', () => toggleSaved(k)); })}
-            label={saved ? '♥ Saved for later' : 'Save for later'} sub={saved ? 'Tap to take it out of Saved' : 'Keep it without a time. Saved lives in After CHI'} />
+            label={saved ? '♥ Saved for later' : 'Save for later'} sub={saved ? 'Tap to take it out of Saved' : 'Keep it without a time. Find saved talks in After CHI'} />
           <SheetLine onClick={close(() => push(`talk/${encodeURIComponent(k)}`))} label="Open talk" />
           {more?.map(m => <SheetLine key={m.label} onClick={close(m.run)} label={m.label} sub={m.sub} danger={m.danger} />)}
         </div>

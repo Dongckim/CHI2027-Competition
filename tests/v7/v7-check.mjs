@@ -264,7 +264,7 @@ try {
   const addLabel = await ev(`document.querySelector('main button[aria-pressed="false"] .sr-only')?.parentElement?.innerText ?? null`);
   await ev(`document.querySelector('main button[aria-pressed="false"] .sr-only')?.parentElement?.click()`);
   check('26 + Add puts a talk in your day, then reads ✓ Added', /Add/.test(addLabel ?? '')
-    && await waitFor(`/Added to your day|It overlaps/.test(document.body.innerText) && !!document.querySelector('main button[aria-pressed="true"] .sr-only')`, 4000) != null);
+    && await waitFor(`/Added to your day|It overlaps|already ended/.test(document.body.innerText) && !!document.querySelector('main button[aria-pressed="true"] .sr-only')`, 4000) != null);
   // Back to the search keeps the results and where you were (사용자 12/03 「다시 백하면 스크롤이 초기화」)
   await ev('window.scrollTo(0, 700)'); await sleep(300);
   const sy0 = await ev('scrollY');
@@ -360,12 +360,12 @@ try {
   await press('This week'); await has('across', 4000);
   if (clash) {
     await ev(`[...document.querySelectorAll('[aria-label="Days of CHI in your day"] button')].find(b => b.innerText.includes('⚠'))?.click()`);
-    await press('Questions');
+    await ev(`[...document.querySelectorAll('main button')].find(b => /questions$/.test(b.innerText.trim()))?.click()`); await sleep(400); // "All questions" / "1 of 2 questions" (사용자 12/03)
     await ev(`document.querySelectorAll('[role=dialog] input[type=checkbox]').forEach(c => c.checked && c.click())`);
     check('27 Questions sheet says overlaps are always checked', await has('Overlaps are always checked across every question.'));
     await ev(`document.querySelector('button.v7-scrim')?.click()`); await sleep(500);
     check('27 hidden questions still show their overlap', await waitFor(`!!document.querySelector('[aria-label="Choose one talk"]')`, 3000) != null);
-    await press('Questions');
+    await ev(`[...document.querySelectorAll('main button')].find(b => /questions$/.test(b.innerText.trim()))?.click()`); await sleep(400); // "All questions" / "1 of 2 questions" (사용자 12/03)
     await ev(`document.querySelectorAll('[role=dialog] input[type=checkbox]').forEach(c => !c.checked && c.click())`);
     await ev(`document.querySelector('button.v7-scrim')?.click()`); await sleep(500);
   }
