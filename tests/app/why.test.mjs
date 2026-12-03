@@ -119,3 +119,23 @@ test('why fixtures: every saved real answer still passes the checks (tests/why/s
     for (const a of JSON.parse(readFileSync(new URL(f, dir), 'utf8')).answers) assert.ok(checkWhy(a.out, a.cand, a.cand.abstract).ok, `${f}: ${a.cand.title}`);
   }
 });
+
+test('why person: one call for all their talks, streamed, checked against their own abstracts', async () => {
+  const { checkPerson } = await import('../../app/src/arc/why.js');
+  const other = { ...cand, id: 7, title: 'Another talk of theirs', abstract: 'We built a tool used by 18 nurses. Results show nurses preferred short explanations.', cards: [{ n: 1, status: 'result', factor: '', outcome: '', direction: '', population: '', sentence: 'Results show nurses preferred short explanations.' }] };
+  const ans = { talk: 1, card: 2, highlight: 'only for experts', explanation: 'Across 240 clinicians and 18 nurses, their work asks who explanations help.', ask_them: 'Would the 12% hold for nurses?' };
+  const ab = c => c.abstract;
+  assert.equal(checkPerson(ans, [cand, other], ab).ok, true, 'numbers may come from any of their abstracts');
+  assert.equal(checkPerson({ ...ans, talk: 99 }, [cand, other], ab).ok, false, 'not one of their talks');
+  assert.equal(checkPerson({ ...ans, explanation: 'They studied 500 doctors.' }, [cand, other], ab).ok, false, 'an invented number');
+  const seen = [];
+  const client = { messages: { stream: body => { seen.push(body); const text = JSON.stringify(ans); const parts = text.match(/.{1,9}/gs);
+    return { async *[Symbol.asyncIterator]() { for (const t of parts) yield { type: 'content_block_delta', delta: { type: 'text_delta', text: t } }; },
+      finalMessage: async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { input_tokens: 1, output_tokens: 1 } }) }; } } };
+  const r = await handle(req({ question: 'q?', person: { name: 'A. Person', affiliation: 'Somewhere' }, talks: [cand, other] }), ON, { client, store: memoryStore(), log: () => {} });
+  const out = await lines(r);
+  assert.equal(seen.length, 1, 'one call for the person');
+  assert.match(seen[0].messages[0].content, /<person>\nName: A. Person/);
+  assert.equal(out.filter(l => l.id === 'person' && 'delta' in l).map(l => l.delta).join(''), ans.explanation);
+  assert.equal(out.find(l => l.id === 'person' && 'ok' in l).ok, true);
+});
