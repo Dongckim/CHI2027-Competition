@@ -4,6 +4,7 @@
 import { loadAngles } from '../../../recsys/src/web/load.mjs';
 import { Tokenizer } from '../../../recsys/src/web/vendor/tokenizers.min.mjs';
 import { isTopic } from '../arc/topic.js';
+import { whyCandidate } from './why-input.js';
 import { toArc, toTopicArc, toTopics, toTribe, toNode, angleKey, daysOf, formatsOf, engineNow, idsOf, judgeKeys, weak, keyWords, titleHas, alsoTribe } from './ondevice-map.js';
 
 let eng = null, ctx = null;
@@ -85,6 +86,11 @@ const ops = {
     if (id == null) return [];
     const res = await eng.handle({ screen: 'mine', paper: id });
     return (res.questions ?? []).map(q => (typeof q === 'string' ? q : q.question)).filter(Boolean);
+  },
+  // /api/why's input for one talk, built where the engine lives (stage C1)
+  whyInput({ key }) {
+    const [id] = idsOf([key], ctx.edition);
+    return id == null ? null : whyCandidate(eng, id);
   },
   judge({ query, keys }) {
     return judgeKeys(eng, query, keys, ctx.edition, abstractOf);
