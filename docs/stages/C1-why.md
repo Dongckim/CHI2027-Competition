@@ -122,3 +122,9 @@ POST /api/why   X-ARC-Device: <폰 토큰>   { question, talks: [후보 ≤20] }
 - 막대: 홈도 공유 미리보기·OG처럼 세 각도만(`BAR_KINDS`). 와일드카드는 링크에 없어 공유 쪽이 그릴 수 없음. 범례의 "3 wildcards"는 그대로
 - 믹스 안 + Add talks: ARC가 "질문과 관련 없음"으로 읽은 발표에도 "Add anyway" → 그 믹스 안에 "You added this…" 줄로(폰에만 v7.added, 개수·막대·링크에는 안 셈 — 계약은 근거 문장이 있어야 해서 Arc에 넣지 않음). ⋯로 빼기
 - v7-check +2: 공유 막대 = 홈 막대, Search → 발표 → Back 스크롤·결과 유지 (187/187)
+
+## ⑬ + 가 어디로 가는지 (12/03, fix/add-destination)
+사용자 결정 「♡ = My CHI, + = 질문 고르는 창(질문 하나면 바로 넣고 토스트에 질문 이름)」, 「저자로 찾거나 기관으로 찾거나 그래도 되어야하는데 다른건 다 지금 어디로 가는지 모르겠어서」
+- 발표 줄 하나(`PickRow`)를 Search·저자 페이지(전에는 + 없음)·기관·세션 모두에서 씀
+- + : 질문이 하나면 바로 그 질문의 My picks, 토스트 "Added to My picks · <질문>". 둘 이상이면 "Add to My picks" 시트(홈에 열린 질문이 위, 질문마다 My picks 수, 다시 누르면 뺌). 질문이 없으면 + 없음(♡만)
+- Search 빈 화면 안내: "♡ keeps a talk in My CHI; + puts it in a question's My picks."
