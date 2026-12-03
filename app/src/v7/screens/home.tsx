@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useArcs, saveArc } from '../../arc/store';
 import { engineFor, topicHelp, type Arc, type ArcNode } from '../../engine';
-import { useNow } from '../../clock.js';
+import { useNow, realNow } from '../../clock.js';
 import { heardOf, hideTalk, unhideTalk, hiddenOf, setQuery } from '../../arc/draft.js';
 import { update, useDevice } from '../../state/useDevice';
 import { isOver } from '../../arc/period.js';
@@ -192,7 +192,9 @@ export function Home() {
       </Page>
     );
   }
-  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: p.tz }).format(now));
+  // the greeting follows the phone's own clock, not the demo clock (fixed at Tue 10:00 outside CHI, so it always said
+  // morning; 사용자 12/03 「Good Morning 도 시간 맞춰서 바꿔뜨게」); at CHI the phone's time is the venue's
+  const hour = new Date(realNow()).getHours();
   const greet = over ? 'CHI is over' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const mine = (arcs ?? []).filter(a => a.source === 'mine');
   return (
@@ -256,7 +258,9 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
   const upcoming = talks.filter(t => t.start != null && t.start >= now).sort((a, b) => a.start! - b.start!);
   const soon = upcoming.filter(t => t.day === upcoming[0]?.day);
   const soonTitle = upcoming[0] && upcoming[0].day !== localDay(now, p?.tz ?? 'UTC') ? `Next: ${upcoming[0].weekday}` : 'Starting soon';
-  const people = [...new Map(upcoming.filter(t => t.first).map(t => [t.first!, t])).values()].slice(0, 8);
+  // each first author once, with their programme key (people.json) so the face opens their page (stage C2)
+  const authorOf = (k: string) => ((p.schedule.index.papers.get(k) as { authors?: string[] } | undefined)?.authors ?? [])[0] ?? null;
+  const people = [...new Map(upcoming.filter(t => t.first && authorOf(t.key)).map(t => [authorOf(t.key)!, t])).entries()].slice(0, 8).map(([person, t]) => ({ ...t, person }));
   const types = q.arc.filters?.types ?? [], fdays = q.arc.filters?.days ?? [];
   const total = useMemo(() => p.keys().filter(k => { const t = p.talk(k); return t && (!types.length || types.includes(t.kind)) && (!fdays.length || (t.day && fdays.includes(t.day))); }).length, [p, q.arc.id]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
@@ -290,7 +294,7 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
                 {people.map(t => {
                   const k = kindIn(q.arc, q.wild, t.key);
                   return (
-                    <button key={t.key} type="button" onClick={() => toast(`${t.first} presents ${t.when}${t.room ? ` in ${t.room}` : ''}`)}
+                    <button key={t.key} type="button" onClick={() => push(`person/${encodeURIComponent(t.person)}`)}
                       className="flex w-[92px] shrink-0 flex-col items-center gap-[2px] text-center">
                       <span aria-hidden="true" className="mb-[4px] grid size-[56px] place-items-center rounded-full text-[14px] font-extrabold text-white" style={{ background: k ? KIND[k].color : 'var(--v7-ink)' }}>{initials(t.first)}</span>
                       <span className="t-label-small line-clamp-2 min-h-[2.4em]">{t.first}</span>
