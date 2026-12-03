@@ -1,0 +1,442 @@
+{
+ "model": "claude-sonnet-5-5",
+ "version": "why-2026-12-02b",
+ "effort": "medium",
+ "answers": [
+  {
+   "question": "Do avatars increase presence in VR?",
+   "cand": {
+    "id": 223421,
+    "title": "Wearing Many Avatars: How Users Express, Shift and Perceive Identity Across Contexts in Social VR",
+    "abstract": "In Social Virtual Reality (VR), people use avatars to express identity. But how different social contexts influence the weighting of identity aspects people attribute to avatars, and the potential impact on avatar switching to their perception of identity consistency, remains unclear. To address this gap, our study employed a questionnaire-based survey with 100 participants. We found that people place greater emphasis on expressing their age, aesthetics and culture through avatars, relative to other identity aspects. Whereas attributes, such as one's physical disabilities and mental health, are consistently hidden. Education and social status are context-dependent. Beyond adjusting these components, users also employed complete avatar switching as a strategy for meeting social expectations and protecting privacy. Furthermore, although people perceived identity change when switching avatars, their core identity was considered stable. This study advances knowledge of identity practices in digital spaces, and offers insights for designing inclusive Social VR platforms that support multi-context identity expression.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "result",
+      "factor": "complete avatar switching",
+      "outcome": "meeting social expectations",
+      "direction": "related",
+      "population": "users",
+      "sentence": "Beyond adjusting these components, users also employed complete avatar switching as a strategy for meeting social expectations and protecting privacy."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "complete avatar switching",
+      "outcome": "protecting privacy",
+      "direction": "related",
+      "population": "users",
+      "sentence": "Beyond adjusting these components, users also employed complete avatar switching as a strategy for meeting social expectations and protecting privacy."
+     },
+     {
+      "n": 3,
+      "status": "prior",
+      "factor": "avatar switching",
+      "outcome": "perception of identity consistency",
+      "direction": "no effect",
+      "population": "people",
+      "sentence": "But how different social contexts influence the weighting of identity aspects people attribute to avatars, and the potential impact on avatar switching to their perception of identity consistency, remains unclear."
+     },
+     {
+      "n": 4,
+      "status": "result",
+      "factor": "avatar switching",
+      "outcome": "identity change",
+      "direction": "increases",
+      "population": "",
+      "sentence": "Furthermore, although people perceived identity change when switching avatars, their core identity was considered stable."
+     }
+    ],
+    "session": "Social VR",
+    "when": "Tue 14 ~13:27",
+    "room": "P1 - Room 122"
+   },
+   "out": {
+    "verdict": "unrelated",
+    "card": 4,
+    "highlight": "people perceived identity change when switching avatars",
+    "why_type": "same_goal_new_method",
+    "why_slots": [
+     "questionnaire-based survey"
+    ],
+    "ask_them": "Did you measure presence or embodiment at all when people switched between avatars?"
+   }
+  },
+  {
+   "question": "Do avatars increase presence in VR?",
+   "cand": {
+    "id": 222311,
+    "title": "Capability at a Glance: Design Guidelines for Intuitive Avatars Communicating Augmented Actions in Virtual Reality",
+    "abstract": "Virtual Reality (VR) enables users to engage with capabilities beyond human limitations, but it is not always obvious how to trigger these capabilities. Taking the lens of Affordance, we believe avatar design is the key to solving this issue, which ideally should communicate its capabilities and how to activate them. To understand the current practice, we selected eight capabilities across four categories and invited twelve professional designers to design avatars that communicate the capabilities and their corresponding interactions. From the resulting designs, we formed 16 guidelines to provide general and category-specific recommendations. Then, we validated these guidelines by letting two groups of twelve participants design avatars with and without guidelines. Participants rated the guidelines’ clarity and usefulness highly. External judges confirmed that avatars designed with the guidelines were more intuitive in conveying the capabilities and interaction methods. Finally, we demonstrated the applicability of the guidelines in avatar design for four VR applications.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "result",
+      "factor": "guidelines",
+      "outcome": "intuitive in conveying the capabilities",
+      "direction": "increases",
+      "population": "avatars",
+      "sentence": "External judges confirmed that avatars designed with the guidelines were more intuitive in conveying the capabilities and interaction methods."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "guidelines",
+      "outcome": "interaction methods",
+      "direction": "increases",
+      "population": "avatars",
+      "sentence": "External judges confirmed that avatars designed with the guidelines were more intuitive in conveying the capabilities and interaction methods."
+     },
+     {
+      "n": 3,
+      "status": "result",
+      "factor": "guidelines",
+      "outcome": "clarity",
+      "direction": "increases",
+      "population": "participants",
+      "sentence": "Participants rated the guidelines’ clarity and usefulness highly."
+     },
+     {
+      "n": 4,
+      "status": "result",
+      "factor": "guidelines",
+      "outcome": "usefulness",
+      "direction": "increases",
+      "population": "participants",
+      "sentence": "Participants rated the guidelines’ clarity and usefulness highly."
+     },
+     {
+      "n": 5,
+      "status": "result",
+      "factor": "guidelines",
+      "outcome": "avatar design",
+      "direction": "related",
+      "population": "two groups of twelve participants",
+      "sentence": "Taking the lens of Affordance, we believe avatar design is the key to solving this issue, which ideally should communicate its capabilities and how to activate them."
+     },
+     {
+      "n": 6,
+      "status": "prior",
+      "factor": "avatar design",
+      "outcome": "communicate the capabilities",
+      "direction": "related",
+      "population": "professional designers",
+      "sentence": "To understand the current practice, we selected eight capabilities across four categories and invited twelve professional designers to design avatars that communicate the capabilities and their corresponding interactions."
+     },
+     {
+      "n": 7,
+      "status": "prior",
+      "factor": "avatar design",
+      "outcome": "interactions",
+      "direction": "related",
+      "population": "professional designers",
+      "sentence": "To understand the current practice, we selected eight capabilities across four categories and invited twelve professional designers to design avatars that communicate the capabilities and their corresponding interactions."
+     },
+     {
+      "n": 8,
+      "status": "result",
+      "factor": "guidelines",
+      "outcome": "applicability",
+      "direction": "increases",
+      "population": "",
+      "sentence": "Finally, we demonstrated the applicability of the guidelines in avatar design for four VR applications."
+     }
+    ],
+    "session": "Collaborative/Shared XR",
+    "when": "Mon 13 ~13:51",
+    "room": "P1 - Room 134"
+   },
+   "out": {
+    "verdict": "new_angle",
+    "card": 1,
+    "highlight": "avatars designed with the guidelines were more intuitive in conveying the capabilities and interaction methods",
+    "why_type": "same_goal_new_method",
+    "why_slots": [
+     "16 guidelines"
+    ],
+    "ask_them": "Do avatars designed with these guidelines also change users' sense of presence in VR?"
+   }
+  },
+  {
+   "question": "Do avatars increase presence in VR?",
+   "cand": {
+    "id": 222528,
+    "title": "Escape From Human: An Interview Study of Social VR Players Practicing Self-Expression Through Avatars that Self-Identify as “Non-Human”",
+    "abstract": "In social virtual reality (VR) platforms, players can embody \"non-human\" avatars, which are representations whose appearance or skeletal structure diverge from typical human characteristics. This capability fosters the emergence of distinctive cultures of social interaction. This paper reports on interviews with users who employ such avatars, investigating (1) motivations for their adoption, (2) their impact on social interactions, and (3) challenges encountered when employing them in social contexts.\r\nOur findings reveal that users adopt \"non-human\" avatars both to escape the expectations and norms associated with the human body—thereby enabling more relaxed social communication—and to gain access to new forms of embodied experience and creative self-expression.\r\nThe study also provides empirical evidence and discussion on the cultures of social interaction mediated by alternative embodiments, changes in bodily perception resulting from prolonged use, functional and social challenges related to avatar use, and the design strategies and etiquette practices developed to overcome them.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "result",
+      "factor": "non-human\" avatars",
+      "outcome": "relaxed social communication",
+      "direction": "related",
+      "population": "users",
+      "sentence": "Our findings reveal that users adopt \"non-human\" avatars both to escape the expectations and norms associated with the human body—thereby enabling more relaxed social communication—and to gain access to new forms of embodied experience and creative self-expression."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "non-human\" avatars",
+      "outcome": "creative self-expression",
+      "direction": "related",
+      "population": "users",
+      "sentence": "Our findings reveal that users adopt \"non-human\" avatars both to escape the expectations and norms associated with the human body—thereby enabling more relaxed social communication—and to gain access to new forms of embodied experience and creative self-expression."
+     },
+     {
+      "n": 3,
+      "status": "result",
+      "factor": "avatar use",
+      "outcome": "functional",
+      "direction": "related",
+      "population": "users",
+      "sentence": "The study also provides empirical evidence and discussion on the cultures of social interaction mediated by alternative embodiments, changes in bodily perception resulting from prolonged use, functional and social challenges related to avatar use, and the design strategies and etiquette practices developed to overcome them."
+     },
+     {
+      "n": 4,
+      "status": "result",
+      "factor": "avatar use",
+      "outcome": "social challenges",
+      "direction": "related",
+      "population": "users",
+      "sentence": "The study also provides empirical evidence and discussion on the cultures of social interaction mediated by alternative embodiments, changes in bodily perception resulting from prolonged use, functional and social challenges related to avatar use, and the design strategies and etiquette practices developed to overcome them."
+     }
+    ],
+    "session": "Social VR",
+    "when": "Tue 14 ~13:51",
+    "room": "P1 - Room 122"
+   },
+   "out": {
+    "verdict": "new_angle",
+    "card": 1,
+    "highlight": "enabling more relaxed social communication",
+    "why_type": "different_people",
+    "why_slots": [
+     "users"
+    ],
+    "ask_them": "Did participants say non-human avatars made them feel more present in VR than human avatars?"
+   }
+  },
+  {
+   "question": "Do avatars increase presence in VR?",
+   "cand": {
+    "id": 229649,
+    "title": "Investigating Personalised Avatars with Face Tracking in Social VR",
+    "abstract": "Social VR applications are becoming increasingly popular. With the emergence of more powerful VR headsets, face tracking and the personalisation of users’ avatars has become possible. However, it is unknown to what extend this added complexity impacts social interactions in VR, and whether these changes are similar for all users. In this paper we investigate the effects of face-tracked avatar personalisation on embodiment, by conducting an experiment involving a semi-structured interview in social VR. We found that the use of personalised face-tracked avatars resulted in a higher sense of embodiment and intrinsic motivation. We also found correlations between the extraversion personality trait and embodiment, as well as correlations between embodiment subscales and agreeableness, conscientiousness, and openness. Our results highlight the importance of personalisation in social VR, and will enable developers and researchers to create more effective and engaging social VR applications.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "result",
+      "factor": "personalised face-tracked avatars",
+      "outcome": "sense of embodiment",
+      "direction": "increases",
+      "population": "users",
+      "sentence": "We found that the use of personalised face-tracked avatars resulted in a higher sense of embodiment and intrinsic motivation."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "personalised face-tracked avatars",
+      "outcome": "intrinsic motivation",
+      "direction": "increases",
+      "population": "users",
+      "sentence": "We found that the use of personalised face-tracked avatars resulted in a higher sense of embodiment and intrinsic motivation."
+     },
+     {
+      "n": 3,
+      "status": "result",
+      "factor": "extraversion personality trait",
+      "outcome": "embodiment",
+      "direction": "related",
+      "population": "users",
+      "sentence": "We also found correlations between the extraversion personality trait and embodiment, as well as correlations between embodiment subscales and agreeableness, conscientiousness, and openness."
+     },
+     {
+      "n": 4,
+      "status": "result",
+      "factor": "embodiment subscales",
+      "outcome": "agreeableness",
+      "direction": "related",
+      "population": "users",
+      "sentence": "We also found correlations between the extraversion personality trait and embodiment, as well as correlations between embodiment subscales and agreeableness, conscientiousness, and openness."
+     },
+     {
+      "n": 5,
+      "status": "result",
+      "factor": "embodiment subscales",
+      "outcome": "conscientiousness",
+      "direction": "related",
+      "population": "",
+      "sentence": "We also found correlations between the extraversion personality trait and embodiment, as well as correlations between embodiment subscales and agreeableness, conscientiousness, and openness."
+     },
+     {
+      "n": 6,
+      "status": "result",
+      "factor": "embodiment subscales",
+      "outcome": "openness",
+      "direction": "related",
+      "population": "",
+      "sentence": "We also found correlations between the extraversion personality trait and embodiment, as well as correlations between embodiment subscales and agreeableness, conscientiousness, and openness."
+     }
+    ],
+    "session": "Posters (Thursday)",
+    "when": "Thu 16 ~16:15",
+    "room": "Area 1 + 2 + 3: posters"
+   },
+   "out": {
+    "verdict": "new_angle",
+    "card": 1,
+    "highlight": "personalised face-tracked avatars resulted in a higher sense of embodiment",
+    "why_type": "same_goal_new_method",
+    "why_slots": [
+     "face-tracked avatar personalisation"
+    ],
+    "ask_them": "Does the higher embodiment from personalised face-tracked avatars also raise the feeling of presence in VR?"
+   }
+  },
+  {
+   "question": "Do avatars increase presence in VR?",
+   "cand": {
+    "id": 229895,
+    "title": "Exploring the Time Course of the Proteus Effect: Effects of Avatar Age and Embodiment Time on Walking in Virtual Reality",
+    "abstract": "Avatar appearance can influence users' behaviour within Virtual Reality (VR), a phenomenon known as the Proteus effect. Prior work suggests that walking behavior after VR exposure is affected by the previously embodied avatar's apparent age. However, little is known about how such effects unfold during ongoing avatar embodiment in VR. We conducted a study where 32 full-body tracked participants embodied young- and old-looking avatars and repeatedly completed a walking route in VR. Results show that participants walked significantly slower when embodying old-looking avatars. Presence and body ownership increased over time. Interestingly, embodiment duration did not significantly affect the magnitude of the Proteus effect on walking speed, with descriptive differences remaining largely stable. These results suggest that the behavioral impact of avatar age persists without substantial change over a 15 to 20-minute VR session. Our findings contribute to a deeper understanding of avatar age as a design parameter in VR.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "result",
+      "factor": "old-looking avatars",
+      "outcome": "walking speed",
+      "direction": "decreases",
+      "population": "participants",
+      "sentence": "Interestingly, embodiment duration did not significantly affect the magnitude of the Proteus effect on walking speed, with descriptive differences remaining largely stable."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "embodiment duration",
+      "outcome": "presence",
+      "direction": "increases",
+      "population": "",
+      "sentence": "Presence and body ownership increased over time."
+     },
+     {
+      "n": 3,
+      "status": "result",
+      "factor": "embodiment duration",
+      "outcome": "body ownership",
+      "direction": "increases",
+      "population": "",
+      "sentence": "Presence and body ownership increased over time."
+     },
+     {
+      "n": 4,
+      "status": "result",
+      "factor": "embodiment duration",
+      "outcome": "magnitude of the proteus effect on walking speed",
+      "direction": "no effect",
+      "population": "participants",
+      "sentence": "Interestingly, embodiment duration did not significantly affect the magnitude of the Proteus effect on walking speed, with descriptive differences remaining largely stable."
+     },
+     {
+      "n": 5,
+      "status": "prior",
+      "factor": "avatar's apparent age",
+      "outcome": "walking behavior after vr exposure",
+      "direction": "related",
+      "population": "",
+      "sentence": "Prior work suggests that walking behavior after VR exposure is affected by the previously embodied avatar's apparent age."
+     }
+    ],
+    "session": "Posters (Tuesday)",
+    "when": "Tue 14 ~16:15",
+    "room": "Area 1 + 2 + 3: posters"
+   },
+   "out": {
+    "verdict": "new_angle",
+    "card": 2,
+    "highlight": "Presence and body ownership increased over time.",
+    "why_type": "same_goal_new_method",
+    "why_slots": [
+     "young- and old-looking avatars"
+    ],
+    "ask_them": "Did presence differ between young- and old-looking avatars, or compared with no avatar at all?"
+   }
+  },
+  {
+   "question": "Do avatars increase presence in VR?",
+   "cand": {
+    "id": 222447,
+    "title": "Usage Matters: The Role of Frequency, Duration, and Experience in Presence Formation in Social Virtual Reality",
+    "abstract": "The sense of presence is central to immersive experiences in Virtual Reality (VR), and particularly salient in socially rich platforms like social VR. While prior studies have explored various aspects related to presence, less is known about how ongoing usage behaviors shape presence in everyday engagement. To address this gap, we examine whether usage intensity, captured through frequency of use, session duration, and years of VR experience, predicts presence in social VR. A survey of 295 users assessed overall, social, spatial, and self-presence using validated scales. Results show that both frequency and duration consistently predict higher presence across all dimensions, with interaction effects indicating that frequent and extended sessions synergistically amplify the experience of “being there.” These effects were stable across age and gender. Our findings extend presence research beyond the laboratory by identifying behavioral predictors in social VR and offer insights for building inclusive environments that reliably foster presence.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "result",
+      "factor": "frequency",
+      "outcome": "presence",
+      "direction": "increases",
+      "population": "",
+      "sentence": "Results show that both frequency and duration consistently predict higher presence across all dimensions, with interaction effects indicating that frequent and extended sessions synergistically amplify the experience of “being there.” These effects were stable across age and gender."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "duration",
+      "outcome": "presence",
+      "direction": "increases",
+      "population": "",
+      "sentence": "Results show that both frequency and duration consistently predict higher presence across all dimensions, with interaction effects indicating that frequent and extended sessions synergistically amplify the experience of “being there.” These effects were stable across age and gender."
+     },
+     {
+      "n": 3,
+      "status": "result",
+      "factor": "frequent",
+      "outcome": "experience of “being there",
+      "direction": "increases",
+      "population": "",
+      "sentence": "Results show that both frequency and duration consistently predict higher presence across all dimensions, with interaction effects indicating that frequent and extended sessions synergistically amplify the experience of “being there.” These effects were stable across age and gender."
+     },
+     {
+      "n": 4,
+      "status": "result",
+      "factor": "extended sessions",
+      "outcome": "experience of “being there",
+      "direction": "increases",
+      "population": "",
+      "sentence": "Results show that both frequency and duration consistently predict higher presence across all dimensions, with interaction effects indicating that frequent and extended sessions synergistically amplify the experience of “being there.” These effects were stable across age and gender."
+     },
+     {
+      "n": 5,
+      "status": "aim",
+      "factor": "usage intensity",
+      "outcome": "presence in social vr",
+      "direction": "related",
+      "population": "",
+      "sentence": "To address this gap, we examine whether usage intensity, captured through frequency of use, session duration, and years of VR experience, predicts presence in social VR."
+     },
+     {
+      "n": 6,
+      "status": "prior",
+      "factor": "ongoing usage behaviors",
+      "outcome": "presence in everyday engagement",
+      "direction": "related",
+      "population": "",
+      "sentence": "While prior studies have explored various aspects related to presence, less is known about how ongoing usage behaviors shape presence in everyday engagement."
+     }
+    ],
+    "session": "Social VR",
+    "when": "Tue 14 ~14:15",
+    "room": "P1 - Room 122"
+   },
+   "out": {
+    "verdict": "new_angle",
+    "card": 1,
+    "highlight": "both frequency and duration consistently predict higher presence",
+    "why_type": "shows_the_limit",
+    "why_slots": [
+     "frequency and duration"
+    ],
+    "ask_them": "Did you test whether avatar type or customization affects presence in social VR?"
+   }
+  }
+ ]
+}

@@ -49,6 +49,7 @@ export function memoryStore() {
         case 'SET': kv.set(k, a[1]); return 'OK';
         case 'DEL': { let n = 0; for (const x of a) { live(x, now); if (kv.delete(x) | sets.delete(x)) n++; ttl.delete(x); } return n; }
         case 'INCR': { const v = Number(kv.get(k) ?? 0) + 1; kv.set(k, String(v)); return v; }
+        case 'INCRBY': { const v = Number(kv.get(k) ?? 0) + Number(a[1]); kv.set(k, String(v)); return v; } // why.mjs day counters
         case 'EXPIRE': ttl.set(k, now() + a[1] * 1000); return 1;
         case 'EXPIREAT': ttl.set(k, a[1] * 1000); return 1;
         case 'TTL': return !kv.has(k) && !sets.has(k) ? -2 : ttl.has(k) ? Math.ceil((ttl.get(k) - now()) / 1000) : -1;
