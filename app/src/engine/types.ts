@@ -42,7 +42,8 @@ export interface Engine {
   init(onProgress: (p: Progress) => void): Promise<void>;
   // runnerUp: the second tribe, first in 11's Change list (user 11/21). The ondevice engine gives it; added after Arc
   // 0.1.0 was shared, outside the Arc contract: Wonjune to confirm.
-  tribeOf(query: string): Promise<{ tribe: TribeId; confidence: number; runnerUp?: TribeId }>;
+  // matching: CHI talks that use the words; offTopic: the engine thinks CHI may not cover it (ondevice only)
+  tribeOf(query: string): Promise<{ tribe: TribeId; confidence: number; runnerUp?: TribeId; matching?: number; offTopic?: boolean }>;
   angleTopics(query: string): Promise<Record<Angle, AngleTopic[]>>; // 08: 3–5 per angle
   // walk: 09 "How you walk" (calm, step_free); the mock engine ignores it
   // mine (07r, Figma 11/25 "Is this your paper?"): the person's own talks, never stops of their Arc. 원준 확인 필요

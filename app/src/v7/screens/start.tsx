@@ -155,6 +155,18 @@ export function Ask() {
     return () => { live = false; clearTimeout(t); };
   }, [topic]);
   const shown = help && help.topic === topic ? help : null;
+  // how much of CHI the words reach, before building (user 12/02 「Chicago bears … 빈 페이지 말고 … 다시 입력해라」): none → can't go
+  // on, a few or off-topic → asked to rephrase but allowed. The engine's own count and warning; the mock gives neither.
+  const [reach, setReach] = useState<{ text: string; matching?: number; offTopic?: boolean } | null>(null);
+  useEffect(() => {
+    if (!hasWords(d)) return;
+    let live = true;
+    const t = setTimeout(() => engine.tribeOf(d).then(r => { if (live) setReach({ text: d, matching: r.matching, offTopic: r.offTopic }); }, () => {}), 600);
+    return () => { live = false; clearTimeout(t); };
+  }, [d]);
+  const r = reach?.text === d ? reach : null;
+  const none = r?.matching === 0;
+  const few = !none && r != null && (r.offTopic || (r.matching != null && r.matching < FEW));
   // a CHI author's name typed here offers the paper flow: the engine would read the name as a question (old 07)
   const { list: authors } = useAuthors(fold(d).length >= 2);
   const named = useMemo(() => {
@@ -167,7 +179,7 @@ export function Ask() {
   const ready = hasWords(d);
   const set = (text: string) => update(s => setQuery(s, text.replace(/\n/g, ' ')));
   const asTopic = topic && !named.length ? topic : null; // a name is not a topic: the paper option above is the offer
-  const next = () => { if (!ready) return; if (asTopic) set(asTopic); push('when'); };
+  const next = () => { if (!ready || none) return; if (asTopic) set(asTopic); push('when'); };
   const label = !ready || !asTopic ? 'Next' : `Explore “${asTopic.length > 24 ? `${asTopic.slice(0, 22)}…` : asTopic}”`;
 
   return (
@@ -195,7 +207,7 @@ export function Ask() {
         ) : topic && !named.length ? (
           <Card className="gap-[8px] px-[14px] pt-[12px] pb-[10px]">
             <Eyebrow>Explore a topic</Eyebrow>
-            <button type="button" onClick={next} className="flex w-full flex-col items-start gap-[4px] rounded-[12px] border border-v7-line bg-v7-card px-[14px] py-[12px] text-left">
+            <button type="button" onClick={next} disabled={none} className="flex w-full flex-col disabled:opacity-60 items-start gap-[4px] rounded-[12px] border border-v7-line bg-v7-card px-[14px] py-[12px] text-left">
               <Glyph kind="theme" size={16} />
               <span className="t-body font-semibold">“{topic}”</span>
               {shown && shown.count > 0 && <span className="t-fine text-v7-muted">About {shown.count.toLocaleString('en')} talks, grouped into themes</span>}
@@ -204,12 +216,17 @@ export function Ask() {
               <Eyebrow className="pt-[4px]">Or ask a question</Eyebrow>
               {shown.questions.map(x => <Option key={x} title={x} onClick={() => set(x)} />)}
             </>}
-            {shown && shown.count === 0 && <Fine>No talk at CHI uses this word. Try another word or a question.</Fine>}
           </Card>
         ) : null}
+        {(none || few) && !named.length && (
+          <div role="status" className="flex flex-col gap-[2px] rounded-[12px] border-2 border-v7-accent px-[14px] py-[10px]" style={{ background: 'color-mix(in srgb, var(--v7-accent) 7%, var(--v7-card))' }}>
+            <span className="t-body font-semibold">{none ? 'Nothing at CHI matches this' : `Only ${r!.matching ? `${r!.matching} CHI talk${r!.matching === 1 ? ' matches' : 's match'}` : 'a few CHI talks match'} this`}</span>
+            <span className="t-body-small text-v7-muted">{none ? 'Try another word, or a question about people and technology.' : 'Try a broader word, or ask it as a question: “Does X increase Y?”'}</span>
+          </div>
+        )}
       </div>
       <BottomAction>
-        <PrimaryButton disabled={!ready} why="Type a word or question to continue" onClick={next}>{label}</PrimaryButton>
+        <PrimaryButton disabled={!ready || none} why={none ? 'Change the words to continue' : 'Type a word or question to continue'} onClick={next}>{label}</PrimaryButton>
         <SecondaryButton onClick={() => push('find')}>I have a paper at CHI</SecondaryButton>
       </BottomAction>
     </Page>
@@ -383,6 +400,7 @@ export function When() {
 
 // ── 10 / 10b Building ──
 const MIN_MS = 3300, STALL_MS = 30000, SETUP_MS = 90000;
+const FEW = 5; // fewer CHI talks than this use the words: ask for a broader one (the engine warns under 5 too, WARN_MATCH)
 const CHECK = <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 5.2 4.1 7.3 8 3" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 export function Building() {
   const device = useDevice(), { draft } = arcOf(device), walk = walkOf(device) as string[];
@@ -390,6 +408,9 @@ export function Building() {
   const p = useProgramme();
   const [step, setStep] = useState(0);
   const [failed, setFailed] = useState(false);
+  // no talk came back (e.g. "VR Actually Helps blinds": the engine could not read it, and every talk it padded with was too weak to
+  // show): nothing is saved, the person changes the words here instead of landing on an empty page (user 12/02)
+  const [empty, setEmpty] = useState(false);
   // why the engine is not ready: no connection, or the phone could not set it up (the download finished, then it stopped)
   const [stuck, setStuck] = useState<false | 'net' | 'start'>(false);
   const [attempt, setAttempt] = useState(0);
@@ -424,6 +445,7 @@ export function Building() {
       if (!live) return;
       await new Promise(r => setTimeout(r, Math.max(0, MIN_MS - (Date.now() - started))));
       if (!live) return; // Back during 10 cancels: nothing saved
+      if (!arc.nodes.length && !themes?.length) { clearInterval(tick); setEmpty(true); return; }
       await saveArc(arc);
       if (themes?.length) setThemes(arc.id, themes); // a topic: the library's themes (model 12/02d)
       if (wild) setWild(arc.id, wild.filter(k => !arc.nodes.some(n => n.key === k)));
@@ -436,7 +458,7 @@ export function Building() {
   }, [attempt]); // eslint-disable-line react-hooks/exhaustive-deps
   const retry = () => { setStuck(false); setFailed(false); setAttempt(a => a + 1); };
   const setup = stuck && warmState !== 'ready';
-  const status = setup ? (stuck === 'net' ? 'Connect to the internet to finish setting up ARC.' : 'ARC could not finish setting up on this phone. Try again.')
+  const status = empty ? null : setup ? (stuck === 'net' ? 'Connect to the internet to finish setting up ARC.' : 'ARC could not finish setting up on this phone. Try again.')
     : failed ? 'Could not make your mixes. Check the connection and try again.'
     : warmState !== 'ready' ? (downloaded ? 'Setting up ARC on this phone…' : `Getting ARC ready… ${Math.round(ratio * 100)}%`) : null;
   return (
@@ -449,7 +471,7 @@ export function Building() {
       </div>
       <ul className="rise py-[6px]" aria-label="Progress">
         {steps.map((s, i) => {
-          const st = i < step ? 'done' : i === step && !failed && !setup ? 'doing' : '';
+          const st = i < step ? 'done' : i === step && !failed && !setup && !empty ? 'doing' : '';
           return (
             <li key={i} className={`flex items-center gap-[10px] py-[9px] text-[14px] transition-colors ${st ? `s7-${st}` : ''} ${st === 'done' ? 'text-v7-ink' : 'text-v7-muted'}`}>
               <span className="s7-dot">{CHECK}</span>{s}<span className="sr-only">{st === 'done' ? ', done' : st === 'doing' ? ', in progress' : ''}</span>
@@ -458,6 +480,13 @@ export function Building() {
         })}
       </ul>
       <p role="status" className="t-body text-v7-muted">{status}</p>
+      {empty && (
+        <div role="status" className="flex flex-col gap-[2px] rounded-[12px] border-2 border-v7-accent px-[14px] py-[10px]" style={{ background: 'color-mix(in srgb, var(--v7-accent) 7%, var(--v7-card))' }}>
+          <span className="t-body font-semibold">ARC found no CHI talks for this</span>
+          <span className="t-body-small text-v7-muted">Try other words, or ask it as a question: “Does X increase Y?”</span>
+        </div>
+      )}
+      {empty && <PrimaryButton onClick={() => replace('ask', 'pop')}>Change my words</PrimaryButton>}
       {(setup || failed) && <PrimaryButton onClick={retry}>Try again</PrimaryButton>}
     </Page>
   );
