@@ -128,3 +128,10 @@ POST /api/why   X-ARC-Device: <폰 토큰>   { question, talks: [후보 ≤20] }
 - 발표 줄 하나(`PickRow`)를 Search·저자 페이지(전에는 + 없음)·기관·세션 모두에서 씀
 - + : 질문이 하나면 바로 그 질문의 My picks, 토스트 "Added to My picks · <질문>". 둘 이상이면 "Add to My picks" 시트(홈에 열린 질문이 위, 질문마다 My picks 수, 다시 누르면 뺌). 질문이 없으면 + 없음(♡만)
 - Search 빈 화면 안내: "♡ keeps a talk in My CHI; + puts it in a question's My picks."
+
+## ⑭ 인앱 브라우저에서 빠져나가기 + 넘겨주기 (12/03, stage/C5-handoff)
+사용자 「카톡 브라우저와 safari … 메인 브라우저에 저장이 안되는 문제」 → 「계정이 없는 서비스는 보통 3번(빠져나가기) + 4번(넘겨주기) 조합 이거로 진행」
+- 감지(`app/src/arc/handoff.js`): KakaoTalk·Instagram·Facebook·LINE·NAVER·Daum 인앱 브라우저(User-Agent)
+- 빠져나가기: 카카오톡이면 방문마다 한 번 `kakaotalk://web/openExternal?url=<move 링크>`로 폰 브라우저에 넘김. 그 밖의 인앱이면 맨 위 안내 "Open ARC in Safari/Chrome": Android는 Chrome intent로 바로, iPhone은 주소를 move 링크로 바꾸고 "⋯ → Open in Safari" 안내(앱이 Safari를 강제로 열 수 없음), Copy link
+- 넘겨주기: `#/v7/move/<data>` = 질문(Arc 전체)·v7 목록(Saved·My day·My picks 등, Claude 캐시는 뺌)·들은 발표를 JSON → deflate → base64url. #뒤라 서버로 안 감. 받는 쪽 "Bring your ARC here?"에서 확인 후 합침(있던 것은 안 지움, 옮겨 온 질문이 열림). My CHI 맨 아래 "Move ARC to another browser"(다른 폰에도 됨)
+- 확인: Instagram(iPhone) UA → 안내 → 주소가 move 링크(1,825자) → 새 브라우저에서 열기 → Bring it here → 질문이 홈에. 카카오톡 UA → 한 번 시도(플래그). 실제 카카오톡·인스타그램 앱에서는 확인 안 함(실기기 필요)

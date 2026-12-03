@@ -813,6 +813,10 @@ export function MyChi() {
       <Shelf title="Saved" />
       {v.saved.length ? <div>{v.saved.map(k => <TalkItem key={k} k={k} kind={kind(k)} />)}</div>
         : <Empty>Tap ♡ on any talk to keep it, even if it isn't in a mix.</Empty>}
+      {/* the same move link as an app's browser uses (app/src/v7/handoff.tsx), for a new browser or another phone */}
+      <div className="rise pt-[8px]">
+        <GhostButton data-v7-wrap onClick={async () => { try { const { moveLink } = await import('../handoff'); await navigator.clipboard.writeText(await moveLink()); toast('Link copied. Open it in the other browser to bring your ARC.'); } catch { toast("Couldn't copy here."); } }}>Move ARC to another browser</GhostButton>
+      </div>
       {friends.length > 0 && <>
         <Shelf title="From friends" />
         {friends.map(a => (

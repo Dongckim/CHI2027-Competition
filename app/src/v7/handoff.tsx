@@ -1,0 +1,103 @@
+// Leaving an in-app browser, and bringing ARC along (stage C5; app/src/arc/handoff.js has the rules). Three pieces:
+// - KakaoTalk: once per visit, ask KakaoTalk to open this page in the phone's browser, carrying this ARC in a move link
+// - other in-app browsers: a note at the top with the one step that works there (Chrome on Android; ⋯ → Safari on iPhone)
+// - #/v7/move/<data>: the phone's browser shows what came and adds it, after asking
+import { useEffect, useState } from 'react';
+import { inAppOf, isAndroid, phoneBrowser, kakaoExternal, chromeIntent, bundleOf, encodeMove, decodeMove, mergeV7 } from '../arc/handoff.js';
+import { loadArcs, saveArc } from '../arc/store';
+import { heardOf, toggleHeard } from '../arc/draft.js';
+import { update, useDevice, currentState } from '../state/useDevice';
+import { useV7, setV7, v7Of, type V7 } from './state';
+import type { Arc } from '../engine';
+import { replace } from './nav';
+import { Page, Eyebrow, Lead, Fine, Card, toast } from './shell';
+import { PrimaryButton, GhostButton } from './ui';
+
+/** The move link for what this browser holds now (questions, lists, heard talks). */
+export async function moveLink(): Promise<string> {
+  const state = currentState();
+  const arcs = (await loadArcs()).filter(a => a.source === 'mine' || a.source === 'received');
+  const v7 = v7Of(state), heard = heardOf(state) as Set<string>;
+  const nothing = !arcs.length && !v7.saved.length && !v7.day.length;
+  return `${location.origin}/${nothing ? '#/v7/home' : `#/v7/move/${await encodeMove(bundleOf(arcs, v7, heard))}`}`;
+}
+
+/** KakaoTalk only, once per visit: hand the page (and this ARC) to the phone's browser. */
+export function useEscapeKakao(route: string) {
+  useEffect(() => {
+    if (inAppOf()?.id !== 'kakao' || route.startsWith('move')) return;
+    try { if (sessionStorage.getItem('arc.escaped')) return; sessionStorage.setItem('arc.escaped', '1'); } catch { return; }
+    void moveLink().then(url => { location.href = kakaoExternal(url); });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** The note at the top inside an app's browser. */
+export function InAppBar() {
+  const app = inAppOf();
+  const [gone, setGone] = useState(() => { try { return sessionStorage.getItem('arc.inappBar') === 'off'; } catch { return false; } });
+  const [steps, setSteps] = useState(false);
+  if (!app || gone) return null;
+  const browser = phoneBrowser();
+  const go = async () => {
+    const url = await moveLink();
+    if (app.id === 'kakao') { location.href = kakaoExternal(url); return; }
+    if (isAndroid()) { location.href = chromeIntent(url); return; }
+    // iPhone: no app can be made to open Safari; the address becomes the move link, so "Open in Safari" carries it
+    history.replaceState(history.state, '', url);
+    setSteps(true);
+  };
+  const copy = async () => { try { await navigator.clipboard.writeText(await moveLink()); toast(`Link copied. Paste it in ${browser}.`); } catch { toast(`Couldn't copy here. Use ⋯ → Open in ${browser}.`); } };
+  return (
+    <div role="region" aria-label={`Open ARC in ${browser}`} className="mx-auto max-w-[430px] px-[18px] pt-[calc(env(safe-area-inset-top)+8px)]">
+      <div className="flex flex-col gap-[8px] rounded-[14px] border border-v7-line bg-v7-card px-[14px] py-[12px]" style={{ boxShadow: '0 6px 18px rgba(20,22,27,0.10)' }}>
+        <div className="flex items-start justify-between gap-[10px]">
+          <span className="t-label-semibold">Open ARC in {browser}</span>
+          <button type="button" aria-label="Close" onClick={() => { setGone(true); try { sessionStorage.setItem('arc.inappBar', 'off'); } catch { /* no storage */ } }} className="relative -m-[6px] grid size-[32px] place-items-center text-v7-muted before:absolute before:-inset-[6px] before:content-['']">✕</button>
+        </div>
+        <span className="t-body-small text-v7-muted">{app.name}&rsquo;s browser keeps its own storage. In {browser}, your questions and saved talks stay on this phone.</span>
+        {steps
+          ? <span className="t-body-small font-semibold">Now tap ⋯ at the top right, then &ldquo;Open in {browser}&rdquo;. Your ARC comes along.</span>
+          : <div className="flex flex-wrap gap-[8px]"><PrimaryButton size="small" onClick={() => void go()}>Open in {browser}</PrimaryButton><GhostButton onClick={() => void copy()}>Copy link</GhostButton></div>}
+      </div>
+    </div>
+  );
+}
+
+type Bundle = { v: 1; arcs: Arc[]; v7: Partial<V7>; heard: string[] };
+/** #/v7/move/<data>: what came from the other browser, added after a yes. */
+export function MoveIn({ data }: { data: string }) {
+  const v = useV7(), dev = useDevice();
+  const [b, setB] = useState<Bundle | 'bad' | null>(null);
+  useEffect(() => { void decodeMove(data).then(x => setB((x as Bundle | null) ?? 'bad')); }, [data]);
+  if (b === null) return <Page label="Bring your ARC"><p role="status" className="t-body text-v7-muted">Reading…</p></Page>;
+  if (b === 'bad') return <Page label="Bring your ARC"><Eyebrow>Bring your ARC</Eyebrow><Lead>This link is incomplete. Copy it again from the other browser.</Lead><PrimaryButton onClick={() => replace('home')}>Go to Home</PrimaryButton></Page>;
+  const questions = b.arcs.filter(a => a.source === 'mine').length;
+  const what = [questions && `${questions} question${questions === 1 ? '' : 's'}`, b.v7.saved?.length && `${b.v7.saved.length} saved`, b.v7.day?.length && `${b.v7.day.length} in your day`].filter(Boolean).join(' · ');
+  const bring = async () => {
+    for (const a of b.arcs) await saveArc(a);
+    setV7(here => mergeV7(here, b.v7) as Partial<V7>);
+    const have = heardOf(dev) as Set<string>;
+    update(s => b.heard.filter(k => !have.has(k)).reduce((st, k) => toggleHeard(st, k) as typeof s, s));
+    try { sessionStorage.setItem('arc.escaped', '1'); } catch { /* no storage */ }
+    replace('home');
+    toast('Your ARC is here');
+  };
+  void v;
+  return (
+    <Page label="Bring your ARC">
+      <div className="flex flex-col gap-[10px] pt-[24px]">
+        <Eyebrow>From your other browser</Eyebrow>
+        <h1 className="t-title-page">Bring your ARC here?</h1>
+        <Lead>{what || 'Your ARC'} will be added to this browser. Nothing you have here is removed.</Lead>
+      </div>
+      <Card>
+        {b.arcs.filter(a => a.source === 'mine').slice(0, 4).map(a => <span key={a.id} className="t-label-semibold">{a.query}</span>)}
+        <Fine>It came in the link itself: no account, nothing stored on a server.</Fine>
+      </Card>
+      <div className="flex flex-col gap-[8px]">
+        <PrimaryButton onClick={() => void bring()}>Bring it here</PrimaryButton>
+        <GhostButton onClick={() => replace('home')}>Not now</GhostButton>
+      </div>
+    </Page>
+  );
+}

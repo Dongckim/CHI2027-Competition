@@ -7,6 +7,7 @@ import { useArcs } from '../arc/store';
 import { useV7, addToDay, removeFromDay } from './state';
 import { useProgramme } from './programme';
 import { ChromeProvider, Toaster, toast, useMyDay } from './shell';
+import { InAppBar, MoveIn, useEscapeKakao } from './handoff';
 import { isDemo, setDemoNow } from '../clock.js';
 import {
   Back, Chip, Field, GhostButton, Glyph, IconButton, KIND, LiveBadge, MiniPlayer, MixTile, Option, PendingTile, PillButton,
@@ -106,7 +107,7 @@ const S = {
 };
 const TITLES: Record<string, string> = { welcome: 'Welcome', tour: 'What is CHI?', ask: 'Ask', find: 'Find your paper', papers: 'Which paper', confirm: 'Your paper',
   when: 'When are you at CHI', building: 'Making your mixes', hood: 'Your neighbourhood', home: 'Home', search: 'Search', mychi: 'My CHI', q: 'All talks',
-  mix: 'Mix', talk: 'Talk', person: 'Person', org: 'Institution', session: 'Session', present: 'Your talk', r: 'Shared question', ui: 'Components' };
+  mix: 'Mix', talk: 'Talk', person: 'Person', move: 'Bring your ARC', org: 'Institution', session: 'Session', present: 'Your talk', r: 'Shared question', ui: 'Components' };
 
 function Screen({ route }: { route: string }) {
   const [head, a, b] = route.split('/').map(x => decodeURIComponent(x ?? ''));
@@ -126,6 +127,7 @@ function Screen({ route }: { route: string }) {
     case 'q': return <S.AllTalks id={a} />;
     case 'mix': return <S.MixView id={a} mix={b} />;
     case 'talk': return b === 'ask' ? <S.AskAuthors k={a} /> : b === 'find' ? <S.FindEach k={a} /> : b === 'translate' ? <S.Translate k={a} /> : <S.TalkView k={a} />;
+    case 'move': return <MoveIn data={a} />;
     case 'person': return <S.PersonView id={a} />;
     case 'org': return <S.OrgView id={a} />;
     case 'session': return <S.SessionView id={a} />;
@@ -141,6 +143,7 @@ export function V7App() {
   const p = useProgramme();
   const { next } = useMyDay(p);
   const head = route.split('/')[0];
+  useEscapeKakao(route);
   // opening the app: the first time 01, afterwards Home (also for someone with questions from the earlier ARC screens)
   const arcs = useArcs();
   useEffect(() => { if (!route && arcs) replace(v.welcomed || arcs.length ? 'home' : 'welcome'); }, [route, v.welcomed, arcs]);
@@ -160,6 +163,7 @@ export function V7App() {
   };
   return (
     <div className="v7 min-h-dvh">
+      {head !== 'move' && <InAppBar />}
       <ChromeProvider value={{ skip }}>
         <Suspense fallback={<div className="min-h-dvh" />}>{route && <Screen route={route} />}</Suspense>
       </ChromeProvider>
