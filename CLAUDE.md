@@ -191,3 +191,6 @@ CHI 2027 Digital Experience Competition 출품작. 모바일 웹, 로그인 없�
 - B5 모델 12/02d · 12종족 (2026-12-02, stage/B5-12-tribes): 원준 #137–#147 merge, Arc 0.3.0 `tribe` 12개(design → creativity, 예전 것 읽을 때 바꿈), 엔진 종족은 id로, 모델 zip 맨 위 폴더 벗김
 - 주제 모드 = 라이브러리 코너 테마, 질문 관점 = 엔진 `mix.tag`, 답 문장 1개 이하 정직하게, 공유 버튼 13·13b + 시트 안 미리보기 + Send link, 20에 관점 개수. v7-check(모델) 176/176, qa:auto 10/10
 - 남은 것: Vercel MODEL 값 교체 뒤 머지, 새 모양 4개 디자이너, 모델 약점 원준(docs/handoff/wonjune.md 끝) (docs/stages/B5-12-tribes.md)
+- D1 정보 구조 (2026-12-03, stage/D1-ia, #180·#181·PR 3): 질문 = Home(By mix | By day, 칩 줄, + New 시트), 시간 약속 = My CHI(Today/This week, Questions 시트, Choose one → Saved), 관심·기록 = After CHI(숫자·What you explored·Heard·Saved·Asked at talks)
+- overlap.js 실제 시간 겹침(같은 방 아님), + Add·⋯ 줄, 저자의 모든 발표 자동 내 일정. v7-check 216/216, qa:auto 10/10, npm test 201
+- 남은 것: main 머지는 사용자 OK 뒤(제출 후), ✓ Answered 기준 확인 필요, 실기기 (docs/stages/D1-ia.md, designer.md §42)

@@ -241,9 +241,9 @@ function AlreadyHave({ arc }: { arc: Arc }) {
   return (
     <Sheet open={open} onClose={() => setOpen(false)} label="Already in your ARC">
       <h2 className="text-[17px] leading-[1.25] font-extrabold">Already in your ARC</h2>
-      <p className="t-body text-v7-muted break-words">&ldquo;{arc.query}&rdquo; is in My CHI under From friends, with the same {arc.nodes.length} talks.</p>
+      <p className="t-body text-v7-muted break-words">&ldquo;{arc.query}&rdquo; is already in your questions (Home and My CHI → After CHI), with the same {arc.nodes.length} talks.</p>
       <div className="flex flex-wrap gap-[8px] pt-[4px]">
-        <PrimaryButton size="small" onClick={() => { setOpen(false); landInMyChi([arc.id], 'Already in From friends'); }}>Open in My CHI</PrimaryButton>
+        <PrimaryButton size="small" onClick={() => { setOpen(false); landInMyChi([arc.id], 'Already in your questions'); }}>Open in My CHI</PrimaryButton>
         <GhostButton onClick={() => setOpen(false)}>Look again</GhostButton>
       </div>
     </Sheet>
@@ -289,7 +289,7 @@ export function Received({ payload }: { payload: string }) {
         update(setOnboarded);
         setV7(v => ({ friends: v.friends.includes(arc.id) ? v.friends : [...v.friends, arc.id], ...(side.picks.length ? { picks: { ...v.picks, [arc.id]: side.picks } } : {}) }));
         if (side.wild.length) setWild(arc.id, side.wild); // the friend's wildcards and picks come with it, as their bar showed
-        landInMyChi([arc.id], 'Added to From friends');
+        landInMyChi([arc.id], 'Added to your questions · it’s on Home too');
       };
       const none = !arc.nodes.length;
       const c = !isTopic(arc.query) && !none ? side.counts : null;

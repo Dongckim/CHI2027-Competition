@@ -475,55 +475,6 @@ function QuestionRail({ current }: { current: string }) {
   );
 }
 
-// ── 37 After CHI ──
-function Wrapped({ q, p, v, onShare }: { q: Question; p: Programme; v: V7; onShare: () => void }) {
-  const dev = useDevice();
-  const heard = heardOf(dev) as Set<string>;
-  const byKind = QUESTION_KINDS.map(k => [k, q.keys.filter(x => heard.has(x) && kindIn(q.arc, q.wild, x) === k).length] as const).filter(([, n]) => n);
-  const WORDS: Record<string, (n: number) => string> = {
-    agree: n => `${n} that ${n === 1 ? 'agrees' : 'agree'}`, depends: n => `${n} that ${n === 1 ? 'shows' : 'show'} where it depends`,
-    angle: n => `${n} from a new angle`, wild: n => plural(n, 'wildcard'),
-  };
-  const parts = byKind.map(([k, n]) => WORDS[k](n));
-  const line = parts.length ? `You heard ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]}.` : null;
-  // authors loaded up front: Safari refuses a clipboard write that follows an awaited fetch
-  const [people, setPeople] = useState<Record<string, { name: string }> | null>(null);
-  useEffect(() => { loadPeople().then(setPeople, () => setPeople({})); }, []);
-  const copy = async () => {
-    const keys = v.saved.length ? v.saved : toReadKeys([q.arc], heard);
-    try {
-      if (!people) throw new Error('not yet');
-      const items = keys.map(k => {
-        const raw = p.schedule.index.papers.get(k) as { title: string; authors?: string[]; doi: string | null } | undefined;
-        return { key: k, title: raw?.title ?? k, authors: (raw?.authors ?? []).map(a => people[a]?.name).filter((x): x is string => !!x), doi: raw?.doi ?? null };
-      });
-      await navigator.clipboard.writeText(readingTxt(items));
-      toast(`Reading list copied with DOI links (${plural(items.length, 'talk')})`);
-    } catch { toast("Couldn't copy here. Try again in the browser."); }
-  };
-  return (
-    <>
-      <div className="rise flex flex-col gap-[6px] rounded-[18px] bg-v7-accent p-[18px] text-v7-on-accent">
-        <span className="t-micro opacity-90">Your CHI</span>
-        <span className="t-title-page">You came with one question. Here's where it went.</span>
-      </div>
-      <div className="grid grid-cols-3 gap-[8px]">
-        {([[heard.size, 'talks heard'], [v.asked.length, v.asked.length === 1 ? 'question asked' : 'questions asked'], [v.saved.length, 'saved to read']] as const).map(([n, l]) => (
-          <div key={l} className="rise flex flex-col items-center gap-[2px] rounded-[14px] border border-v7-line bg-v7-card px-[6px] py-[12px] text-center">
-            <b className="text-[28px] leading-[1.1] font-extrabold tabular-nums">{n}</b><span className="t-fine whitespace-nowrap text-v7-muted">{l}</span>
-          </div>
-        ))}
-      </div>
-      <Card><Eyebrow>Your question</Eyebrow><span className="text-[17px] leading-[1.25] font-semibold">{q.arc.query}</span>{line && <span className="t-body-small text-v7-muted">{line}</span>}</Card>
-      <Shelf title="Read later" />
-      <div>{v.saved.length ? v.saved.map(k => <TalkItem key={k} k={k} kind={kindIn(q.arc, q.wild, k)} />) : <Empty>Nothing saved. Tap ♡ on a talk during CHI to keep it here.</Empty>}</div>
-      <div className="rise flex flex-wrap gap-[8px]">
-        <PrimaryButton size="small" onClick={onShare}>Share my CHI</PrimaryButton>
-        <GhostButton onClick={() => void copy()}>Copy reading list</GhostButton>
-      </div>
-    </>
-  );
-}
 
 // ── 14 All talks ──
 export function AllTalks({ id }: { id: string }) {

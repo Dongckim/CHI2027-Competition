@@ -12,7 +12,7 @@ export type V7 = {
   choice: Record<string, string>;    // overlap "a|b" → the key kept
   skip: string[];                    // talks skipped by an overlap choice
   wild: Record<string, string[]>;    // Arc id → wildcard keys (kept here, not in the Arc contract: see B1 plan §5)
-  friends: string[];                 // received Arc ids added to "From friends"
+  friends: string[];                 // received Arc ids added from a friend (Home chip row, marked "friend")
   consent: boolean;                  // live translation consent (33), asked once
   presenting: string | null;         // paper key when started from "I have a paper at CHI"
   welcomed: boolean;                 // 01 seen: opening the app goes Home
@@ -31,10 +31,11 @@ export type V7 = {
   me: string | null;                 // the author picked at "I have a paper at CHI" (person key)
   mine: string[];                    // every talk of that author at CHI: all in your day, all "You're presenting"
   paperOf: Record<string, string>;   // question id → the paper it was started from (07p → 07r)
+  askedOn: Record<string, { talk: string; text: string; at: number }>; // question id → the talk it was posted to, its words, when (After CHI)
   fromPaper: string | null;          // the paper of the question being made now; moved into paperOf when it is saved // Arc id → mix id → talks you put in that mix that ARC reads as off the question (shown there, not counted)   // Arc id → talk keys added from Search: the "My picks" mix of that question (phone only) // Arc id → talk key → Claude's checked answer (stage C1); phone only, outside the contract      // Arc id → a second neighbourhood (tribe id) the question is also close to; phone only, the Arc keeps one tribe    // "arcId|talk" → the angle ARC read for a talk put in another mix with Add anyway (15 shows only that tag)
 };
 const EMPTY: V7 = { current: null, saved: [], day: [], choice: {}, skip: [], wild: {}, friends: [], consent: false, presenting: null, welcomed: false, asked: [], anyway: {}, themes: {}, also: {}, why: {}, picks: {}, added: {},
-  hidden: [], origin: {}, view: {}, recent: [], me: null, mine: [], paperOf: {}, fromPaper: null };
+  hidden: [], origin: {}, view: {}, recent: [], me: null, mine: [], paperOf: {}, fromPaper: null, askedOn: {} };
 
 export const v7Of = (s: DeviceState): V7 => ({ ...EMPTY, ...((s as DeviceState & { v7?: Partial<V7> }).v7 ?? {}) });
 export const useV7 = () => v7Of(useDevice());
