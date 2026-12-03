@@ -297,18 +297,20 @@ try {
     await press('Pick some'); check('21 pick', await has('Pick what to keep'));
     await ev(`document.querySelector('[role=checkbox]')?.click()`);
     await press('Keep 1 talk'); check('21 kept one', await waitFor(`/Kept 1 talk/.test(document.body.innerText)`) != null);
-    // My CHI: From friends is always there, and a pasted link opens in this tab (사용자 12/03)
-    await send('Page.navigate', { url: `${BASE}#/v7/mychi` });
-    await press('After CHI');
-    check('27 From friends with a Paste link card', await has('From friends') && await has('Got a link?', 3000) && await has('Paste link', 1000));
+    // Home + New → "Open a link someone sent", and a pasted link opens in this tab (사용자 12/03; D1: Got a link? card removed)
+    await send('Page.navigate', { url: `${BASE}#/v7/home` }); await has('Made for your question', 8000);
+    await press('New question or link'); await press('Open a link someone sent');
+    check('27 + New has Open a link someone sent with Paste link', await has('Paste link', 3000));
     await press('Type or paste it yourself');
-    await type('main input', link);
+    await type('[role=dialog] input', link);
     await press('Open here');
     check('27 a pasted link opens the shared question in this tab', await waitFor(`location.hash.includes('/v7/r/')`, 4000) != null && await has('shared a question', 6000));
     check('20 shows the CHI days of the shared question', await waitFor(`!!document.querySelector('[aria-label="Days at CHI"]')`, 4000) != null);
     if (await has('Add to my library', 3000)) {
       await press('Add to my library');
       check('20 Add lands on My CHI with it marked', await waitFor(`location.hash.includes('/v7/mychi')`, 8000) != null && await has('Just added', 4000));
+      await send('Page.navigate', { url: `${BASE}#/v7/home` });
+      check('10 the friend question sits in the chip row, marked friend', await waitFor(`[...document.querySelectorAll('[aria-label="Your questions"] button')].some(b => /friend$/.test(b.innerText.trim()))`, 6000) != null);
     }
     await send('Page.navigate', { url: `${BASE}#/v7/r/${link.split('/s/')[1]}` });
     check('20 the same link again says Already in your ARC', await has('Already in your ARC', 8000));
@@ -359,7 +361,10 @@ try {
     await ev(`document.querySelectorAll('[role=dialog] input[type=checkbox]').forEach(c => !c.checked && c.click())`);
     await ev(`document.querySelector('button.v7-scrim')?.click()`); await sleep(500);
   }
-  await press('After CHI'); check('37 after CHI', await has('Saved', 3000));
+  await press('After CHI');
+  check('37 after CHI: explored, Heard, Saved, Asked at talks in that order', await has('What you explored', 3000) && await ev(`(() => { const h = [...document.querySelectorAll('main h2')].map(x => x.innerText); const i = ['What you explored', 'Heard', 'Saved', 'Asked at talks'].map(t => h.indexOf(t)); return i.every((x, j) => x >= 0 && (j === 0 || x > i[j - 1])); })()`));
+  check('37 number cards: saved shown, 0s hidden', await has('explored') && !(await ev(`[...document.querySelectorAll('main .tabular-nums')].some(b => b.innerText.trim() === '0')`)));
+  check('37 Heard and Saved rows have no + Add', await ev(`!document.querySelector('main button[aria-pressed]')`));
   await layout('37');
   await send('Page.navigate', { url: `${BASE}#/v7/home` }); await has('Made for your question');
   check('13 + New is on Home', await waitFor(`!!document.querySelector('main button[aria-label="New question or link"]')`, 4000) != null);
@@ -411,6 +416,9 @@ try {
     await press('Delete'); await sleep(5500);
     await send('Page.reload'); await has('Questions for the authors');
     check('16 Delete: the server delete runs after the Undo time', !(await has(QT, 2500)));
+    await send('Page.navigate', { url: `${BASE}#/v7/mychi` }); await waitFor(`document.querySelector('main h1')?.innerText === 'My CHI'`, 6000);
+    await press('After CHI');
+    check('37 Asked at talks lists the question with its state', await has('asked at talks', 3000) && await has(QT, 2000) && /✓ Answered|Waiting/.test(await text()));
   }
   // 13 reveal: the answer card is its final height from the first frame (it grew ~75 px at the end and pushed the tiles)
   {

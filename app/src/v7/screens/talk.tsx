@@ -8,6 +8,7 @@ import { useProgramme, abstractOf, longDay, DAYS, type Programme, type Talk } fr
 import { kindIn, WHAT } from '../mixes';
 import { useV7, setV7, toggleSaved, addToDay, removeFromDay, addPick, removePick, setCurrent, mineOf, toggleHidden } from '../state';
 import { ChooseOne, DayGrid, slotOf, useQuestionOf } from './byday';
+import { AfterChi } from './after';
 import { dayClashes } from '../overlap.js';
 import { isOver } from '../../arc/period.js';
 import { localDay } from '../../planner/plan.js';
@@ -67,7 +68,7 @@ function useQA(key: string) {
       try { await vote(token, q.id); update(s => addVoted(s, q.id)); reload(); return true; } catch (e) { reload(); return fail(e); }
     },
     // the new question is in the list before the page goes back to the talk
-    post: async (text: string) => { try { const q = await ask(token, key, text); setV7(v => ({ asked: [...v.asked, q.id] })); if (q?.id) setList([...now().filter(x => x.id !== q.id), { ...q, mine: true }]); reload(); return true; } catch (e) { return fail(e); } },
+    post: async (text: string) => { try { const q = await ask(token, key, text); setV7(v => ({ asked: [...v.asked, q.id], askedOn: { ...v.askedOn, [q.id]: { talk: key, text, at: Date.now() } } })); if (q?.id) setList([...now().filter(x => x.id !== q.id), { ...q, mine: true }]); reload(); return true; } catch (e) { return fail(e); } },
     report: (q: Question) => { setReporting(null); flag(token, q.id).then(() => { toast('Reported. Three reports hide a question.'); reload(); }, fail); },
     del: (q: Question) => {
       const before = now();
@@ -836,14 +837,8 @@ export function PasteLink() {
   // one filled card with one big button, as "Paste link" / "Add from link" sits in Spotify, Notion or Google Maps (사용자 12/03
   // 「paste and open이랑 링크 넣는거가 눈에 확 안띄어서」); typing the link is the quieter second way
   return (
-    <div className="rise flex flex-col gap-[10px] rounded-[16px] border border-v7-accent/30 bg-v7-card px-[16px] py-[14px]" style={{ boxShadow: '0 6px 18px rgba(44,71,201,0.10)' }}>
-      <div className="flex items-start gap-[12px]">
-        <span aria-hidden="true" className="grid size-[40px] shrink-0 place-items-center rounded-full bg-v7-accent text-[19px] text-white">🔗</span>
-        <span className="flex min-w-0 flex-col gap-[2px]">
-          <span className="t-label-semibold">Got a link?</span>
-          <span className="t-body-small text-v7-muted">A friend&rsquo;s question or your ARC from another browser opens right here.</span>
-        </span>
-      </div>
+    <div className="flex flex-col gap-[10px]">
+      <span className="t-body-small text-v7-muted">A friend&rsquo;s question or your ARC from another browser opens right here.</span>
       <PrimaryButton onClick={() => void paste()}>Paste link</PrimaryButton>
       {typing || text ? <>
         <Field label="Paste a link" value={text} onChange={setText} placeholder="https://arc2027.com/s/…" onEnter={() => go(text)} />
@@ -861,7 +856,7 @@ export function MyChi() {
   const { list, next, live, now } = useMyDay(p);
   const qOf = useQuestionOf(v);
   const over = p ? isOver(now, { days: DAYS, timeZone: p.tz }) : false;
-  const [seg, setSegS] = useState<MySeg>(lastMySeg ?? (over ? 'after' : 'today'));
+
   const setSeg = (x: MySeg) => { lastMySeg = x; setSegS(x); };
   const [qsOpen, setQsOpen] = useState(false);
   const friends = (arcs ?? []).filter(a => v.friends.includes(a.id) && a.source === 'received');
@@ -870,6 +865,7 @@ export function MyChi() {
   const [just] = useState<{ ids: string[]; note: string } | null>(() => {
     try { const j = JSON.parse(sessionStorage.getItem('arc.justAdded') ?? 'null'); sessionStorage.removeItem('arc.justAdded'); return j && Date.now() - j.at < 60000 ? j : null; } catch { return null; }
   });
+  const [seg, setSegS] = useState<MySeg>(just ? 'after' : lastMySeg ?? (over ? 'after' : 'today'));
   const today = p ? (localDay(now, p.tz) as string) : DAYS[0];
   const [day, setDayS] = useState(lastMyDay ?? (DAYS.includes(today) ? today : DAYS[0]));
   const setDay = (d: string) => { lastMyDay = d; setDayS(d); };
@@ -925,24 +921,7 @@ export function MyChi() {
             dots={d => on(d).filter(visible).map(t => ({ key: t.key, color: 'var(--v7-ink)', filled: true }))} />
           <h2 className="rise text-[19px] leading-[1.2] font-extrabold">{longDay(day)}{day === today && !over ? ' · Today' : ''}</h2>
           {dayView(day)}
-        </> : <>
-          <Shelf title="Saved" id="saved" />
-          {v.saved.length ? <div>{v.saved.map(k => <TalkItem key={k} k={k} noAdd />)}</div>
-            : <Empty>Tap ⋯ → Save for later on any talk to keep it without a time.</Empty>}
-          <Shelf title="From friends" />
-          <PasteLink />
-          {friends.map(a => {
-            const fresh = just?.ids.includes(a.id);
-            return (
-              <Card key={a.id} onClick={() => push(`q/${enc(a.id)}`)} className={fresh ? 'border-v7-accent shadow-[0_0_0_1px_var(--v7-accent)]' : undefined}>
-                {fresh && <Eyebrow className="text-v7-accent">Just added</Eyebrow>}
-                <span className="t-title-row">{a.query}</span>
-                <span className="t-fine text-v7-muted">{a.nodes.length} talks · shared with you</span>
-                <DayStrip keys={a.nodes.map(n => n.key)} compact />
-              </Card>
-            );
-          })}
-        </>}
+        </> : <AfterChi just={just?.ids ?? []} now={now} />}
       <Sheet open={qsOpen} onClose={() => setQsOpen(false)} label="Questions shown in My CHI">
         <h2 className="text-[17px] leading-[1.25] font-extrabold">Questions</h2>
         <div className="flex flex-col">
@@ -1055,7 +1034,7 @@ export function PersonView({ id }: { id: string }) {
                 <span className="t-eyebrow text-v7-muted">Ask them</span>
                 <p className="t-body">{why.out.ask_them}</p>
                 <GhostButton className="self-start" disabled={posted || !online || !token} onClick={async () => {
-                  try { const r = await ask(token, talkKey, why.out!.ask_them); setV7(v => ({ asked: [...v.asked, r.id] })); setPosted(true); toast('Question posted to their talk'); } catch { toast('Could not post. Try again.'); }
+                  try { const r = await ask(token, talkKey, why.out!.ask_them); setV7(v => ({ asked: [...v.asked, r.id], askedOn: { ...v.askedOn, [r.id]: { talk: talkKey, text: why.out!.ask_them, at: Date.now() } } })); setPosted(true); toast('Question posted to their talk'); } catch { toast('Could not post. Try again.'); }
                 }}>{posted ? '✓ Posted' : 'Post this question'}</GhostButton>
               </div>
             </>
