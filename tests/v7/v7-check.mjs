@@ -40,7 +40,7 @@ const send = (method, params = {}, sessionId) => new Promise(r => { const i = ++
 const on = (method, f) => (listeners.get(method) ?? listeners.set(method, []).get(method)).push(f);
 // against a deploy, the model's 36 MB come from a local mirror after the first run (tests/qa/model-mirror.mjs)
 if (URL_ARG) { const t = Date.now(), m = await prefetchModel(URL_ARG); console.log(`model mirror ${m.sha}: ${m.files} files, ${m.fetched} downloaded now (${Date.now() - t} ms)`); }
-const mirror = URL_ARG ? await mirrorModel(send, on) : null;
+const mirror = URL_ARG ? await mirrorModel(send, on, { blockWhy: process.argv.includes('--no-why') }) : null;
 const ev = async expr => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); return !r.result || r.result.exceptionDetails ? undefined : r.result.result?.value; };
 const waitFor = async (expr, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await ev(expr).catch(() => false)) return Date.now() - t; await sleep(120); } return null; };
 const out = {}, fails = [];
@@ -384,6 +384,6 @@ try {
   try { chrome.kill(); } catch {}
   try { if (server) process.kill(-server.pid); } catch {}
 }
-if (mirror) console.log(`model mirror: ${mirror.fromDisk} files from disk, ${mirror.fetched} fetched`);
+if (mirror) console.log(`model mirror: ${mirror.fromDisk} files from disk, ${mirror.fetched} fetched${mirror.whyBlocked != null ? `, /api/why answered off ${mirror.whyBlocked}×` : ''}`);
 console.log(fails.length ? `v7-check: ${fails.length} of ${Object.keys(out).length} failed` : `v7-check: ${Object.keys(out).length}/${Object.keys(out).length}`);
 process.exit(fails.length ? 1 : 0);
