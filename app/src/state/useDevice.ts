@@ -47,5 +47,7 @@ if (storage) addEventListener('storage', e => {
   const r = readState(storage, defaults);
   if (r.note === 'saved' && JSON.stringify(r.state) !== JSON.stringify(state)) { state = r.state; changed(); }
 });
+/** The state now, outside React (the move link reads it when a button is pressed). */
+export const currentState = () => state;
 export const useDevice = () => useSyncExternalStore(cb => { listeners.add(cb); return () => listeners.delete(cb); }, () => state);
 export const isSaved = () => saved; // false: private mode or full storage, the plan lives only until the tab closes
