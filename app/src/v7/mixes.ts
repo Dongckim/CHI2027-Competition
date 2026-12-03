@@ -43,6 +43,10 @@ export const isOpenQuestion = (q: string) => /^\s*(how|what|why|which|who|whom|w
 /** "1 says yes", "2 say yes", "1 wildcard"; an open question's Agrees "answer it" (review 12/02: "1 wildcards"). */
 export const plainOf = (k: Kind, n: number, query = '') => (k === 'agree' && isOpenQuestion(query) ? (n === 1 ? 'answers it' : 'answer it') : n === 1 ? ONE[k] : PLAIN[k]);
 
+// The answer bar everywhere (Home, the share preview, the OG picture): the three angles only. Wildcards stay on the phone and are
+// not in a link, so a shared preview could never draw them (사용자 12/03 「Share랑 yourQuestion bar … 통일」).
+export const BAR_KINDS: Kind[] = ['agree', 'depends', 'angle'];
+
 export const modeOf = (arc: Pick<Arc, 'query'>) => (isTopic(arc.query) ? 'topic' : 'question') as 'topic' | 'question';
 
 /** Your picks (Search +) as a mix, first when there are any; outside the engine and the contract (DeviceState v7.picks). */

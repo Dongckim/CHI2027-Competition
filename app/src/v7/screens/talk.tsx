@@ -622,14 +622,20 @@ function ResultRow({ title, sub, onOpen, lead }: { title: string; sub: string; o
 }
 const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 
+// what the search screen showed, so Back to it finds the same results at the same height (the scroll is restored by nav)
+const searchState: { text: string; open: Hit['kind'] | null; tribe: string | null } = { text: '', open: null, tribe: null };
 export function Search() {
   const p = useProgramme(), q = useQuestion(), d = useDirectory(p);
-  const [text, setText] = useState('');
-  const [s, setS] = useState('');
+  const [text, setTextState] = useState(searchState.text);
+  const setText = (t: string) => { searchState.text = t; setTextState(t); };
+  const [s, setS] = useState(searchState.text.trim().toLowerCase());
   const [abs, setAbs] = useState<Record<string, string> | 'loading' | 'failed' | null>(null);
-  const [tribe, setTribe] = useState<string | null>(null);
-  const [open, setOpen] = useState<Hit['kind'] | null>(null); // a section shown in full
-  useEffect(() => { const t = setTimeout(() => { setS(text.trim().toLowerCase()); setOpen(null); }, 200); return () => clearTimeout(t); }, [text]);
+  const [tribe, setTribeState] = useState<string | null>(searchState.tribe);
+  const setTribe = (t: string | null) => { searchState.tribe = t; setTribeState(t); };
+  const [open, setOpenState] = useState<Hit['kind'] | null>(searchState.open); // a section shown in full
+  const setOpen = (k: Hit['kind'] | null) => { searchState.open = k; setOpenState(k); };
+  const first = useRef(true);
+  useEffect(() => { const t = setTimeout(() => { setS(text.trim().toLowerCase()); if (!first.current) setOpen(null); first.current = false; }, first.current ? 0 : 200); return () => clearTimeout(t); }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!s || (abs && abs !== 'failed')) return;
     setAbs('loading');

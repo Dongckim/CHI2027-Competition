@@ -13,9 +13,21 @@ const listeners = new Set<() => void>();
 // loaded screen has its height, so positions are kept per depth and set again once the page is tall enough (≤ 1 s).
 history.scrollRestoration = 'manual';
 const scrolls = new Map<number, number>();
+// Kept trying until the page is tall enough (a list that loads, results that come back) or the person scrolls themselves,
+// not for a fixed second: on a phone a screen can take longer than that to grow (사용자 12/03 「다시 백하면 스크롤이 초기화」).
+let stopRestore: (() => void) | null = null;
 function restore(y: number) {
-  const t0 = performance.now();
-  const step = () => { window.scrollTo(0, y); if (Math.abs(window.scrollY - y) > 2 && performance.now() - t0 < 1000) requestAnimationFrame(step); };
+  stopRestore?.();
+  const t0 = performance.now(), EVENTS = ['wheel', 'touchstart', 'keydown'] as const;
+  let raf = 0, done = false;
+  const stop = () => { done = true; cancelAnimationFrame(raf); EVENTS.forEach(e => removeEventListener(e, stop, true)); if (stopRestore === stop) stopRestore = null; };
+  EVENTS.forEach(e => addEventListener(e, stop, { capture: true, passive: true }));
+  const step = () => {
+    if (done) return;
+    window.scrollTo(0, y);
+    if (Math.abs(window.scrollY - y) > 2 && performance.now() - t0 < 5000) raf = requestAnimationFrame(step); else stop();
+  };
+  stopRestore = stop;
   step();
 }
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -30,7 +42,7 @@ addEventListener('popstate', e => { uaMoved = (e as PopStateEvent & { hasUAVisua
 function apply(next: string, dir: Dir) {
   // the new screen starts at its top; scrolling inside the swap keeps the old screen where it was in the snapshot (a push
   // from far down a list no longer shows the old screen jumping up first). Back keeps the browser's own scroll restore.
-  const swap = () => { route = next; listeners.forEach(l => l()); if (dir !== 'pop') window.scrollTo(0, 0); else restore(scrolls.get(depth) ?? 0); };
+  const swap = () => { route = next; listeners.forEach(l => l()); if (dir !== 'pop') { stopRestore?.(); window.scrollTo(0, 0); } else restore(scrolls.get(depth) ?? 0); };
   type VT = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> };
   const doc = document as Document & { startViewTransition?: (cb: () => void) => VT };
   const byGesture = uaMoved; uaMoved = false;
@@ -47,6 +59,9 @@ addEventListener('hashchange', () => {
   if (!location.hash.startsWith('#/v7')) return;
   const st = (history.state as { v7?: number } | null)?.v7;
   const d = st ?? 0; // a plain link (tab bar, share link) carries no depth: a fresh stack
+  // …and gets one now, so coming Back to it is a Back (scroll restored), not another tab switch to the top (Search → talk →
+  // Back started at the top; 사용자 12/03)
+  if (st === undefined) history.replaceState({ ...(history.state ?? {}), v7: 0 }, '');
   const dir: Dir = pendingDir ?? (st === undefined ? 'tab' : d < depth ? 'pop' : 'push');
   pendingDir = null;
   depth = d;

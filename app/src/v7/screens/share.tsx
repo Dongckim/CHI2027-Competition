@@ -138,7 +138,7 @@ function ChatPreview({ arc, compact }: { arc: Arc; compact?: boolean }) {
         <span className="line-clamp-3 text-[19px] leading-[1.25] font-bold break-words">{arc.query}</span>
         {t.counts && (
           <div aria-hidden="true" className="flex h-[6px] gap-[2px] overflow-hidden rounded-full bg-[#dde1e8]">
-            {(['S', 'T', 'R'] as const).filter(k => t.counts![k]).map(k => <span key={k} className="basis-0" style={{ flexGrow: t.counts![k], background: k === 'S' ? '#1c7454' : k === 'T' ? '#9a5b00' : '#4652b8' }} />)}
+            {(['S', 'T', 'R'] as const).filter(k => t.counts![k]).map(k => <span key={k} data-bar={k} className="basis-0" style={{ flexGrow: t.counts![k], background: k === 'S' ? '#1c7454' : k === 'T' ? '#9a5b00' : '#4652b8' }} />)}
           </div>
         )}
         <span className="t-fine">{t.counts ? `${t.counts.S} agree · ${t.counts.T} it depends · ${t.counts.R} new angle${t.counts.R === 1 ? '' : 's'}` : `${arc.nodes.length} CHI talks on this topic`}</span>
