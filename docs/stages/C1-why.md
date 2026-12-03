@@ -93,3 +93,9 @@ POST /api/why   X-ARC-Device: <폰 토큰>   { question, talks: [후보 ≤20] }
 - **잰 것** (실제 모델, 질문 5개·발표 35개, effort medium): 결과 카드 있는 29개 모두 통과(6개는 결과 카드가 없어 부르지 않음). **첫 글자 p50 1.3초 / p95 1.8초(29/29가 3초 안)**, 다 쓰기 p50 2.9초 / p95 3.3초. 로컬 화면에서 발표를 열고 2.1초에 글이 흐르는 중, 3.4초에 끝, 다시 열면 /api/why 호출 0
 - **비용**: 29호출에 입력 24,831 + 캐시 읽기 31,088 + 출력 7,396 토큰 ≈ $0.13(호출당 약 $0.004, 설명이 길어 출력이 2배). 하루 3,000호출이면 최대 약 $13
 - 확인 필요: 배지 문구·위치(디자이너 확인 전), 09 안내 문구(결정 009), preview에서 켜려면 Vercel Preview 환경에 `WHY_ENABLED=1`
+
+## ⑧ 기다리는 동안의 움직임·09 안내 (12/03, fix/why-motion)
+사용자 「애니메이션이 좀더 빅테크프로덕트 스럽게 … 유저가 기다리는 동안 유저경험이 잘되도록 … 뚝뚝끊겨서 별로야」, 09 문구 「When you write your own question, it's sent to Claude (Anthropic)… It isn't stored.」
+- 첫 글자 전: 회색 줄 3개가 반짝이는 자리(shimmer), ✦ 배지가 천천히 숨 쉼 / 글자: 서버 조각을 그대로 붙이지 않고 일정한 속도로 풀어 냄(밀리면 빨라짐, 약 400자/초), 새 단어는 살짝 흐림에서 또렷하게(0.45초) / 끝: 인용·Ask them이 떠오름. 움직임 줄이기 설정이면 모두 바로. 다시 열 때(폰에 저장된 답)는 움직임 없이 바로
+- 09: "ARC builds your mixes on this phone. When you write your own question, it's sent to Claude (Anthropic) to explain why each talk fits. It isn't stored." (가운데 "to explain why each talk fits"는 해석(확인 전))
+- 프롬프트 why-2026-12-03d: 설명 90단어 안, "result cards" 같은 내부 말 금지(실제 답에 "The result cards only cover…"가 나왔음). fixture는 c로 녹화된 그대로(검사 규칙은 같음)

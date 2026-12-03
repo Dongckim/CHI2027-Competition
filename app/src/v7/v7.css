@@ -90,6 +90,17 @@
 .v7 { --out: cubic-bezier(.22, 1, .36, 1); --ios: cubic-bezier(.32, .72, 0, 1); }
 @keyframes v7-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes v7-tilein { from { opacity: 0; transform: scale(.95); } to { opacity: 1; transform: none; } }
+/* "Why it's here" while Claude writes (사용자 12/03 「뚝뚝끊겨서 별로 … 빅테크프로덕트 스럽게」): a soft shimmer holds the place
+   until the first words, each new word fades up out of a slight blur, and what follows the text rises in. */
+@keyframes why-word { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: none; } }
+@keyframes why-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes why-glow { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+.v7 .why-word { animation: why-word .45s var(--out) both; }
+.v7 .why-skel { display: block; height: .82em; margin: .36em 0; border-radius: 6px;
+  background: linear-gradient(90deg, #e9ecf1 0%, #e9ecf1 40%, #f6f7f9 50%, #e9ecf1 60%, #e9ecf1 100%); background-size: 300% 100%;
+  animation: why-shimmer 1.4s linear infinite; }
+.v7 .why-glow { animation: why-glow 1.6s ease-in-out infinite; }
+.v7 .why-rise { animation: v7-rise .5s var(--out) both; }
 @keyframes v7-pend { 50% { opacity: .55; } }
 @keyframes v7-pulse { 50% { opacity: .3; } }
 @keyframes v7-pop { 0% { transform: scale(1); } 40% { transform: scale(1.1); } 100% { transform: scale(1); } } /* was 1.22: a jump, not a nod */
