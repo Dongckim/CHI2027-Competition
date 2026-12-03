@@ -98,3 +98,13 @@ export const longDay = (day: string) => new Intl.DateTimeFormat('en', { timeZone
 export const shortDay = (day: string) => new Intl.DateTimeFormat('en', { timeZone: 'UTC', weekday: 'short' }).format(new Date(`${day}T12:00:00Z`));
 export const dateNum = (day: string) => Number(day.slice(8));
 export const initials = (name: string | null) => (name ?? '').split(/\s+/).filter(Boolean).map(w => w[0]).filter(c => /\p{Lu}/u.test(c)).slice(0, 2).join('') || '·';
+
+/** The conference days a set of talks falls on, in order, with how many on each: [{ day, label: 'Mon 13', n: 3 }]. Talks with no slot are left out. */
+export function daysOf(p: Programme | null, keys: string[]) {
+  if (!p) return [];
+  const n = new Map<string, number>();
+  for (const k of keys) { const d = p.talk(k)?.day; if (d) n.set(d, (n.get(d) ?? 0) + 1); }
+  return [...n].sort(([a], [b]) => a.localeCompare(b)).map(([day, c]) => ({ day, label: `${shortDay(day)} ${dateNum(day)}`, n: c }));
+}
+/** "Mon 13 – Fri 17" (or one day), for a line under a question. */
+export const daySpan = (d: { label: string }[]) => (!d.length ? null : d.length === 1 ? d[0].label : `${d[0].label}–${d[d.length - 1].label}`);

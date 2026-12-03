@@ -136,8 +136,9 @@ export function MoveIn({ data }: { data: string }) {
     update(s => b.heard.filter(k => !have.has(k)).reduce((st, k) => toggleHeard(st, k) as typeof s, s));
     try { sessionStorage.setItem('arc.escaped', '1'); } catch { /* no storage */ }
     if (await otherTab()) { tabs?.postMessage({ t: 'moved', from: me, what: what || 'your ARC' }); setDoneElsewhere(what || 'Your ARC'); return; }
-    replace('home');
-    toast('Your ARC is here');
+    // land where it now lives, marked (사용자 12/03 「정상 bring되면 MY CHI 에 추가된거 보이는거로 페이지 보이게」)
+    try { sessionStorage.setItem('arc.justAdded', JSON.stringify({ ids: b.arcs.map(a => a.id), note: `Brought from your other browser · ${what || 'your ARC'}`, at: Date.now() })); } catch { /* no storage */ }
+    replace('mychi');
   };
   void v;
   if (doneElsewhere) return (

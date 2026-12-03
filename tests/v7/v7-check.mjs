@@ -293,10 +293,18 @@ try {
     await press('Keep 1 talk'); check('21 kept one', await waitFor(`/Kept 1 talk/.test(document.body.innerText)`) != null);
     // My CHI: From friends is always there, and a pasted link opens in this tab (사용자 12/03)
     await send('Page.navigate', { url: `${BASE}#/v7/mychi` });
-    check('27 From friends is always there with a paste box', await has('From friends') && await waitFor(`!!document.querySelector('main input[aria-label="Paste a link"], main [aria-label="Paste a link"]') || /Paste a link/.test(document.body.innerText)`, 3000) != null);
+    check('27 From friends with a Paste link card', await has('From friends') && await has('Got a link?', 3000) && await has('Paste link', 1000));
+    await press('Type or paste it yourself');
     await type('main input', link);
     await press('Open here');
     check('27 a pasted link opens the shared question in this tab', await waitFor(`location.hash.includes('/v7/r/')`, 4000) != null && await has('shared a question', 6000));
+    check('20 shows the CHI days of the shared question', await waitFor(`!!document.querySelector('[aria-label="Days at CHI"]')`, 4000) != null);
+    if (await has('Add to my library', 3000)) {
+      await press('Add to my library');
+      check('20 Add lands on My CHI with it marked', await waitFor(`location.hash.includes('/v7/mychi')`, 8000) != null && await has('Just added', 4000));
+    }
+    await send('Page.navigate', { url: `${BASE}#/v7/r/${link.split('/s/')[1]}` });
+    check('20 the same link again says Already in your ARC', await has('Already in your ARC', 8000));
   }
 
   // 23 This week, 37 After CHI

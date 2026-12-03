@@ -22,7 +22,7 @@ import { Page, Eyebrow, Lead, Fine, Sheet, FullOverlay, toast, TalkItem } from '
 import { setV7, addToDay, setWild, useV7 } from '../state';
 import { push, back } from '../nav';
 import { kindOfNode } from '../mixes';
-import { useProgramme, shortDay, dateNum, type Programme } from '../programme';
+import { useProgramme, shortDay, dateNum, daysOf, type Programme } from '../programme';
 
 // the list in the order of Home's mixes: Agrees, It depends, New angle
 const ORDER = { S: 0, T: 1, R: 2 } as const;
@@ -233,6 +233,45 @@ function WithReceived({ payload, label, children }: { payload: string; label: st
   return <>{children(r.arc, r.missing, { wild: r.wild, picks: r.picks, counts: r.counts })}</>;
 }
 
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
+// The same link opened again: say so at once in a sheet, as a store says "You already own this" (사용자 12/03 「already have
+// it도 이미 있으면 팝업으로 뜨게」), with the way to where it is; the screen stays under it for a second look.
+function AlreadyHave({ arc }: { arc: Arc }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <Sheet open={open} onClose={() => setOpen(false)} label="Already in your ARC">
+      <h2 className="text-[17px] leading-[1.25] font-extrabold">Already in your ARC</h2>
+      <p className="t-body text-v7-muted break-words">&ldquo;{arc.query}&rdquo; is in My CHI under From friends, with the same {arc.nodes.length} talks.</p>
+      <div className="flex flex-wrap gap-[8px] pt-[4px]">
+        <PrimaryButton size="small" onClick={() => { setOpen(false); landInMyChi([arc.id], 'Already in From friends'); }}>Open in My CHI</PrimaryButton>
+        <GhostButton onClick={() => setOpen(false)}>Look again</GhostButton>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Which CHI days a question's talks are on, as a row of day chips (사용자 12/03 「링크 받을떄 이게 어느 날짜에 해당되는 ARC인지까지
+ *  From Friend 등등 다 보이게」): the date first, as an invite or a trip card shows it (Google Calendar, Airbnb). */
+export function DayStrip({ keys, compact }: { keys: string[]; compact?: boolean }) {
+  const p = useProgramme();
+  const d = daysOf(p, keys);
+  if (!d.length) return null;
+  return (
+    <div role="list" aria-label="Days at CHI" className="flex flex-wrap gap-[6px]">
+      {d.map(x => (
+        <span role="listitem" key={x.day} className={cx('inline-flex items-center gap-[4px] rounded-full border border-v7-line bg-v7-card', compact ? 'h-[26px] px-[9px] t-fine' : 'h-[30px] px-[11px] t-body-small')}>
+          <b className="font-semibold">{x.label}</b><span className="text-v7-muted">· {x.n} talk{x.n === 1 ? '' : 's'}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+/** Land on My CHI with what just arrived marked (Spotify, Apple Wallet: after you add, you see it where it now lives). */
+export const landInMyChi = (ids: string[], note: string) => {
+  try { sessionStorage.setItem('arc.justAdded', JSON.stringify({ ids, note, at: Date.now() })); } catch { /* no storage */ }
+  push('mychi');
+};
+
 // 20
 export function Received({ payload }: { payload: string }) {
   const mine = useArcs();
@@ -250,16 +289,18 @@ export function Received({ payload }: { payload: string }) {
         update(setOnboarded);
         setV7(v => ({ friends: v.friends.includes(arc.id) ? v.friends : [...v.friends, arc.id], ...(side.picks.length ? { picks: { ...v.picks, [arc.id]: side.picks } } : {}) }));
         if (side.wild.length) setWild(arc.id, side.wild); // the friend's wildcards and picks come with it, as their bar showed
-        toast('Added. Find it in My CHI under From friends');
+        landInMyChi([arc.id], 'Added to From friends');
       };
       const none = !arc.nodes.length;
       const c = !isTopic(arc.query) && !none ? side.counts : null;
       return (
         <Page label="Shared question">
+          {kept && <AlreadyHave arc={kept} />}
           <div className="rise flex flex-col gap-[4px] pt-[6px]">
             <Eyebrow>A friend shared a question</Eyebrow>
             <h1 className="t-title-page break-words">{arc.query}</h1>
             <Fine>{[`${arc.nodes.length} talk${arc.nodes.length === 1 ? '' : 's'}`, tribeName(arc.tribe)].filter(Boolean).join(' · ')}</Fine>
+            <div className="pt-[4px]"><DayStrip keys={arc.nodes.map(n => n.key)} /></div>
             {/* the same counts the chat preview promised (UX review 12/02: the page dropped them) */}
             {c && <div className="flex flex-col gap-[6px] pt-[4px]"><AnswerBar c={c} height={8} /><p className="t-body-small">{countsText(c)}</p></div>}
             {missing > 0 && <Fine>{missing} {missing === 1 ? 'talk is' : 'talks are'} not in this programme and were left out.</Fine>}
