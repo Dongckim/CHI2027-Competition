@@ -39,6 +39,13 @@ try {
   await page.goto(`${server.base}#/v7/`);
   R.check('01 opens', await text('Bring one question'));
   await wide('01');
+  // 02 guide by touch: contents, a chapter, Continue (swipe between pages is not checked here)
+  await tap('New to CHI? 1 min tour');
+  R.check('02 guide by touch', await text('Get the most out of CHI'));
+  await wide('02');
+  await tap('How ARC works'); R.check('02a chapter', await text('Start with one question.'));
+  await tap('Continue'); await wide('02a');
+  await page.goto(`${server.base}#/v7/welcome`); await text('Bring one question');
   await tap('Get started');
   R.check('05 by touch', await text('What do you want to explore at CHI?'));
   await page.locator('main textarea').fill('Do AI explanations increase user trust?');

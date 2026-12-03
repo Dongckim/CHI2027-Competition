@@ -95,7 +95,7 @@ function Gallery() {
 
 const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType<any>>>, name: K) => lazy(() => load().then(m => ({ default: m[name] }))); // eslint-disable-line @typescript-eslint/no-explicit-any
 const S = {
-  Welcome: named(() => import('./screens/start'), 'Welcome'), Tour: named(() => import('./screens/start'), 'Tour'),
+  Welcome: named(() => import('./screens/start'), 'Welcome'), Guide: named(() => import('./screens/guide'), 'Guide'),
   Ask: named(() => import('./screens/start'), 'Ask'), FindPaper: named(() => import('./screens/start'), 'FindPaper'),
   Papers: named(() => import('./screens/start'), 'Papers'), ConfirmPaper: named(() => import('./screens/start'), 'ConfirmPaper'),
   When: named(() => import('./screens/start'), 'When'), Building: named(() => import('./screens/start'), 'Building'), Hood: named(() => import('./screens/start'), 'Hood'),
@@ -114,7 +114,7 @@ function Screen({ route }: { route: string }) {
   switch (head) {
     case 'ui': return <Gallery />;
     case 'welcome': return <S.Welcome />;
-    case 'tour': return <S.Tour i={Math.min(2, Math.max(0, Number(a) || 0))} />;
+    case 'tour': return <S.Guide chapter={a} />;
     case 'ask': return <S.Ask />;
     case 'find': return <S.FindPaper />;
     case 'papers': return <S.Papers person={a} />;
