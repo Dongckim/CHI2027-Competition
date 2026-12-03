@@ -56,7 +56,8 @@ export function mergeV7(here, moved) {
   for (const [id, keys] of Object.entries(moved?.picks ?? {})) out.picks[id] = union(here?.picks?.[id], keys);
   out.added = { ...(here?.added ?? {}) };
   for (const id of Object.keys(moved?.added ?? {})) out.added[id] = { ...moved.added[id], ...(here?.added?.[id] ?? {}) };
-  out.current = moved?.current ?? here?.current ?? null;
+  // the question open here stays open: a move adds, it does not switch (사용자 12/03 「친구 내용으로 다 바뀌어버려」)
+  out.current = here?.current ?? moved?.current ?? null;
   out.welcomed = true;
   return out;
 }
