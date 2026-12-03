@@ -543,9 +543,13 @@ Figma 갱신: 07p "Do you have a paper at CHI?"(950:2182)와 07r "Is this your p
 10. 「친구 질문은 칩 줄 안에. 칩에 작은 "friend", 제목 아래 "From a friend · change it to make it yours"」
 - 그 밖: 「+ New는 시트: "Ask a new question" / "Open a link someone sent". Got a link? 카드는 삭제」, You're presenting 세 곳(07p 질문 제목 아래 Your talk 카드 · My CHI 진한 테두리 줄 · 발표 당일 Home 배너), 「youre presenting 다른것들도 보여지는 UI … 자동으로 MYCHI 에 들어가야하고」 → 고른 저자의 모든 발표가 `mine`, 모두 내 일정에
 
+사용자 결정(12/03 둘째, 원문 인용):
+- 「"✓ Answered" 추정 제거. 답 상태는 사실만: 발표 전 "Waiting · ▲ N", 발표 끝나면 "Talk ended · ▲ N". 진짜 "Answered"는 결선에서 발표자 화면이 표시하게」 → 결선 할 일: 발표자 화면(36, 지금 숨김)에서 질문마다 Answered를 누르면 Q&A 저장소에 표시, After CHI가 그 값을 읽음. 지금은 안 만듦
+- 「피드에 발표자 정보가 없으니 "You're presenting" 문구 쓰지 마」: 07r에서 고른 논문만 My CHI에 자동 추가, 표시 "Your talk"(진한 테두리), Home 배너 "Your talk today at {시간} · {방}". 07 논문 목록의 "You present …"도 "Talk · …"로
+- 「다른 논문은 After CHI에 "Your other papers (N)" 목록, 줄마다 + Add. 자동 추가 X」(목록 맨 아래)
+- 「Keep 버튼 방 이름 승인」: Choose one 버튼은 방 이름("Keep Room 120"), 방이 없으면 제목 앞부분
+
 해석(확인 전), 디자이너 확인 전:
-- Choose one 버튼 이름은 방 이름("Keep Room 120"), 방이 없으면 제목 앞부분
 - My CHI This week 점은 잉크색 하나(내 일정만이라 관점 색 대신), 숨긴 질문의 발표 수를 빈 날 문구에 덧붙임
-- **Asked at talks의 ✓ Answered**: Q&A 서버에 "답함" 상태가 없음 → 지금은 발표가 끝났으면 ✓ Answered, 전이면 Waiting. 실제 답 여부를 알려면 발표자 표시 기능이 필요(확인 필요)
 - 예전 "From friends" 칸은 없앰: 친구 질문은 Home 칩 줄(friend) + After CHI What you explored(From a friend). 링크를 받은 뒤 착지는 My CHI → After CHI("Just added")
 - Home의 This week 인사이트 카드(Stay put·Free time·Walking 등)와 Read later는 지움
