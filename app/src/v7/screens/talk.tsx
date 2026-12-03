@@ -1,17 +1,17 @@
 // Talk, live, presenter, search and My CHI (Figma v7 16, 25–28, 30–34, 36). Real data only: the programme, the open
 // question's Arc, the Q&A server (/api/qa, decision 007), Soniox interpreting (/api/soniox-key). Nothing here invents a
 // line: where Figma shows words only an LLM could write (question themes, a "why" summary) the slot is left out.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Page, Card, Shelf, Empty, Eyebrow, Lead, Fine, Sheet, toast, useQuestion, useMyDay, isLive, TalkItem, Credit, BottomAction } from '../shell';
-import { Back, GhostButton, PrimaryButton, LiveBadge, Tag, Field, type Kind } from '../ui';
+import { Back, GhostButton, PrimaryButton, LiveBadge, Tag, Field, Glyph, type Kind } from '../ui';
 import { useProgramme, abstractOf, longDay, DAYS, type Programme, type Talk } from '../programme';
 import { kindIn, WHAT } from '../mixes';
-import { useV7, setV7, toggleSaved, addToDay, removeFromDay } from '../state';
+import { useV7, setV7, toggleSaved, addToDay, removeFromDay, addPick, removePick } from '../state';
 import { push, back } from '../nav';
 import { useNow } from '../../clock.js';
 import { useDevice, update, LANGUAGES } from '../../state/useDevice';
 import { useOnline } from '../../data/offline';
-import { loadAbstracts, loadDebut, loadPeople } from '../../data/load';
+import { loadAbstracts, loadDebut, loadPeople, loadInstitutions } from '../../data/load';
 import { heardOf, toggleHeard, votedOf, addVoted, setQuery } from '../../arc/draft.js';
 import { useQaToken, listQuestions, ask, vote, flag, remove, type Question } from '../../arc/qa';
 import { closeQuestion, closeText } from '../../arc/talk.js';
@@ -25,6 +25,7 @@ import { streamWhy, streamPerson } from '../../arc/why-client.js';
 import { setWhy, type WhyOut } from '../state';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const MAX_Q = 280;
 const enc = encodeURIComponent;
 const talkPath = (k: string) => `talk/${enc(k)}`;
@@ -549,53 +550,154 @@ const abstracts = () => (everyAbstract ??= Promise.all([...DAYS, 'unscheduled'].
 const SHOWN = 60;
 let tribeIndex: Map<string, string | null> | null = null; // talk key → tribe by its title, worked out once
 
+// ── 25 Search: one box for everything in the programme (사용자 12/03 「저자이름넣으면 저자 … 논문 제목이면 … 기관이면 기관으로 …
+// 통합 서칭 공간」): people, talks, institutions and sessions, grouped with a top result first (as Spotlight, Slack or Spotify
+// search). A talk's + puts it in the open question's My picks; that folder appears on Home with the first one. ──
+type Hit = { kind: 'person' | 'talk' | 'org' | 'session'; key: string; score: number };
+// matches start at a word: "lee" finds Lee, not sleep (sample 12/03)
+const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const wordStart = (hay: string, s: string) => new RegExp(`(^|[^\\p{L}\\p{N}])${esc(s)}`, 'u').test(hay);
+const scoreOf = (hay: string, s: string) => (hay === s ? 3 : hay.startsWith(s) ? 2 : wordStart(hay, s) ? 1.5 : 0);
+type Directory = {
+  people: { key: string; name: string; low: string; aff: string; talks: string[] }[];
+  orgs: { key: string; name: string; low: string; talks: string[] }[];
+  aliases: Record<string, string[]>;
+  sessions: { key: string; name: string; low: string; talks: string[] }[];
+};
+let directory: Promise<Directory> | null = null;
+/** People, institutions and sessions with their talks, built once from the feed files the app already has. */
+function directoryOf(p: Programme): Promise<Directory> {
+  return (directory ??= Promise.all([loadPeople(), loadInstitutions()]).then(([people, inst]) => {
+    const byAuthor = new Map<string, string[]>(), bySession = new Map<string, string[]>();
+    for (const k of p.keys()) {
+      for (const a of rawOf(p, k)?.authors ?? []) byAuthor.set(a, [...(byAuthor.get(a) ?? []), k]);
+      const sk = p.talk(k)?.sessionKey; if (sk) bySession.set(sk, [...(bySession.get(sk) ?? []), k]);
+    }
+    const byOrg = new Map<string, Set<string>>();
+    const ppl = Object.entries(people).filter(([key]) => byAuthor.has(key)).map(([key, x]) => {
+      for (const a of x.affiliations) { const set = byOrg.get(a.institutionKey) ?? byOrg.set(a.institutionKey, new Set()).get(a.institutionKey)!; byAuthor.get(key)!.forEach(t => set.add(t)); }
+      return { key, name: x.name, low: x.name.toLowerCase(), aff: [...new Set(x.affiliations.map(a => a.institution))].join(' · '), talks: byAuthor.get(key)! };
+    });
+    const orgs = inst.institutions.filter(o => byOrg.has(o.key)).map(o => ({ key: o.key, name: o.name, low: o.name.toLowerCase(), talks: [...byOrg.get(o.key)!] }));
+    const sessions = ((p.schedule.sessions ?? []) as { key: string; name: string }[]).filter(x => bySession.has(x.key))
+      .map(x => ({ key: x.key, name: x.name, low: x.name.toLowerCase(), talks: bySession.get(x.key)! }));
+    return { people: ppl, orgs, aliases: inst.lookup, sessions };
+  }).catch(e => { directory = null; throw e; }));
+}
+export const useDirectory = (p: Programme | null) => {
+  const [d, setD] = useState<Directory | null>(null);
+  useEffect(() => { if (p) directoryOf(p).then(setD, () => setD(null)); }, [p]);
+  return d;
+};
+
+/** A talk row with + (into My picks of the open question; Saved when there is none). */
+function PickRow({ k, kind }: { k: string; kind?: Kind }) {
+  const q = useQuestion(), v = useV7();
+  const arcId = q?.arc.id;
+  const inPicks = !!arcId && (v.picks[arcId] ?? []).includes(k);
+  const toggle = () => {
+    if (!arcId) { toggleSaved(k); toast(v.saved.includes(k) ? 'Removed from Saved' : 'Saved to My CHI'); return; }
+    if (inPicks) { removePick(arcId, k); toast('Removed from My picks', () => addPick(arcId, k)); }
+    else { addPick(arcId, k); toast('Added to My picks', () => removePick(arcId, k)); }
+  };
+  return (
+    <div className="flex items-start gap-[4px]">
+      <div className="min-w-0 flex-1"><TalkItem k={k} kind={kind} /></div>
+      <button type="button" onClick={toggle} aria-pressed={inPicks} aria-label={inPicks ? 'In My picks' : arcId ? 'Add to My picks' : 'Save'}
+        className={cx('v7-press mt-[12px] grid size-[44px] shrink-0 place-items-center rounded-full border text-[20px] leading-none', inPicks ? 'border-v7-ink bg-v7-ink text-white' : 'border-v7-line bg-v7-card text-v7-ink')}>
+        <span aria-hidden="true" className={inPicks ? 'v7-pop' : ''}>{inPicks ? '✓' : '+'}</span>
+      </button>
+    </div>
+  );
+}
+
+function ResultRow({ title, sub, onOpen, lead }: { title: string; sub: string; onOpen: () => void; lead: ReactNode }) {
+  return (
+    <button type="button" onClick={onOpen} className="flex w-full items-center gap-[12px] border-b border-v7-line py-[12px] text-left">
+      <span aria-hidden="true" className="grid size-[40px] shrink-0 place-items-center rounded-full bg-v7-app text-[13px] font-extrabold text-v7-ink">{lead}</span>
+      <span className="flex min-w-0 flex-col gap-[2px]"><span className="t-title-row line-clamp-2 text-v7-ink">{title}</span><span className="t-fine line-clamp-1 text-v7-muted">{sub}</span></span>
+      <span aria-hidden="true" className="ml-auto t-label-small text-v7-muted">›</span>
+    </button>
+  );
+}
+const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+
 export function Search() {
-  const p = useProgramme(), q = useQuestion();
+  const p = useProgramme(), q = useQuestion(), d = useDirectory(p);
   const [text, setText] = useState('');
   const [s, setS] = useState('');
   const [abs, setAbs] = useState<Record<string, string> | 'loading' | 'failed' | null>(null);
   const [tribe, setTribe] = useState<string | null>(null);
-  useEffect(() => { const t = setTimeout(() => setS(text.trim().toLowerCase()), 200); return () => clearTimeout(t); }, [text]);
+  const [open, setOpen] = useState<Hit['kind'] | null>(null); // a section shown in full
+  useEffect(() => { const t = setTimeout(() => { setS(text.trim().toLowerCase()); setOpen(null); }, 200); return () => clearTimeout(t); }, [text]);
   useEffect(() => {
     if (!s || (abs && abs !== 'failed')) return;
     setAbs('loading');
     abstracts().then(a => setAbs(a), () => setAbs('failed'));
   }, [s]); // eslint-disable-line react-hooks/exhaustive-deps
-  const index = useMemo(() => p ? p.keys().map(k => { const t = p.talk(k)!; return { k, hay: `${t.title} ${t.first ?? ''}`.toLowerCase() }; }) : [], [p]);
-  const hits = useMemo(() => {
-    if (!s) return { top: [] as string[], more: [] as string[] };
-    const top = index.filter(x => x.hay.includes(s)).map(x => x.k);
-    const seen = new Set(top);
-    const more = abs && typeof abs === 'object' ? index.filter(x => !seen.has(x.k) && abs[x.k]?.toLowerCase().includes(s)).map(x => x.k) : [];
-    return { top, more };
-  }, [s, index, abs]);
+  const talkIndex = useMemo(() => p ? p.keys().map(k => { const t = p.talk(k)!; return { k, low: t.title.toLowerCase() }; }) : [], [p]);
+  const found = useMemo(() => {
+    const none = { people: [] as Hit[], talks: [] as Hit[], orgs: [] as Hit[], sessions: [] as Hit[] };
+    if (!s || !p) return none;
+    const rank = (l: Hit[]) => l.filter(h => h.score > 0).sort((a, b) => b.score - a.score);
+    const talks = rank(talkIndex.map(x => ({ kind: 'talk' as const, key: x.k, score: scoreOf(x.low, s) * 1.2 })));
+    const seen = new Set(talks.map(h => h.key));
+    const inAbstracts = abs && typeof abs === 'object' ? talkIndex.filter(x => !seen.has(x.k) && !!abs[x.k] && wordStart(abs[x.k].toLowerCase(), s)).map(x => ({ kind: 'talk' as const, key: x.k, score: 0.5 })) : [];
+    if (!d) return { ...none, talks: [...talks, ...inAbstracts] };
+    const alias = new Set(d.aliases[s] ?? []); // "cmu", "kaist"
+    return {
+      people: rank(d.people.map(x => ({ kind: 'person' as const, key: x.key, score: scoreOf(x.low, s) + (x.low.split(' ').some(w => w === s) ? 1 : 0) }))),
+      talks: [...talks, ...inAbstracts],
+      orgs: rank(d.orgs.map(x => ({ kind: 'org' as const, key: x.key, score: alias.has(x.key) ? 3.5 : scoreOf(x.low, s) }))),
+      sessions: rank(d.sessions.map(x => ({ kind: 'session' as const, key: x.key, score: scoreOf(x.low, s) }))),
+    };
+  }, [s, p, d, abs, talkIndex]);
   const tribeTalks = useMemo(() => {
     if (!tribe || !p) return [];
     tribeIndex ??= new Map(p.keys().map(k => [k, tribeOfText(p.talk(k)!.title)]));
     return [...tribeIndex].filter(([, id]) => id === tribe).map(([k]) => k);
   }, [tribe, p]);
   const kind = (k: string): Kind | undefined => (q ? kindIn(q.arc, q.wild, k) : undefined);
-  const list = (keys: string[]) => keys.slice(0, SHOWN).map(k => <TalkItem key={k} k={k} kind={kind(k)} />);
-  const all = [...hits.top, ...hits.more];
+  const person = (k: string) => d?.people.find(x => x.key === k), org = (k: string) => d?.orgs.find(x => x.key === k), session = (k: string) => d?.sessions.find(x => x.key === k);
+  const row = (h: Hit) => {
+    if (h.kind === 'talk') return <PickRow key={h.key} k={h.key} kind={kind(h.key)} />;
+    if (h.kind === 'person') { const x = person(h.key)!; return <ResultRow key={h.key} lead={initialsOf(x.name)} title={x.name} sub={[x.aff, plural(x.talks.length, 'talk')].filter(Boolean).join(' · ')} onOpen={() => push(`person/${encodeURIComponent(h.key)}`)} />; }
+    if (h.kind === 'org') { const x = org(h.key)!; return <ResultRow key={h.key} lead={initialsOf(x.name.replace(/\b(of|and|the|for|at|de|des|für)\b/gi, ''))} title={x.name} sub={`${plural(x.talks.length, 'talk')} at CHI`} onOpen={() => push(`org/${encodeURIComponent(h.key)}`)} />; }
+    const x = session(h.key)!, t = p?.talk(x.talks[0]);
+    return <ResultRow key={h.key} lead={<Glyph kind="theme" size={18} />} title={x.name} sub={[t?.when, t?.room, plural(x.talks.length, 'talk')].filter(Boolean).join(' · ')} onOpen={() => push(`session/${encodeURIComponent(h.key)}`)} />;
+  };
+  const SECTIONS: [Hit['kind'], string, Hit[]][] = [['person', 'People', found.people], ['talk', 'Talks', found.talks], ['org', 'Institutions', found.orgs], ['session', 'Sessions', found.sessions]];
+  const all = SECTIONS.flatMap(([, , l]) => l);
+  const top = all.reduce<Hit | null>((b, h) => (!b || h.score > b.score ? h : b), null);
+  // the section of the top result leads; the rest keep their order
+  const ordered = top ? [...SECTIONS.filter(([k]) => k === top.kind), ...SECTIONS.filter(([k]) => k !== top.kind)] : SECTIONS;
   return (
     <Page label="Search" tabs="search">
       <h1 className="rise t-title-page">Search</h1>
       <div className="rise flex flex-col gap-[6px]">
-        <span aria-hidden="true" className="t-eyebrow text-v7-muted">Title, author or abstract</span>
-        <Field label="Title, author or abstract" value={text} onChange={setText} placeholder="Try “trust” or “Moreno”" />
+        <span aria-hidden="true" className="t-eyebrow text-v7-muted">Talks, people, institutions, sessions</span>
+        <Field label="Search talks, people, institutions and sessions" value={text} onChange={setText} placeholder="Try “trust”, “Moreno” or “KAIST”" />
       </div>
       {!p ? <p role="status" className="t-body text-v7-muted">Loading…</p> : s ? (
         <>
           <p role="status" className="t-fine text-v7-muted">
-            {abs === 'loading' ? `${hits.top.length} in titles and authors · searching abstracts…`
-              : abs === 'failed' ? `${hits.top.length} in titles and authors · abstracts need a connection`
-              : all.length ? `${all.length} ${all.length === 1 ? 'talk' : 'talks'}${all.length > SHOWN ? `, first ${SHOWN} shown` : ''}` : ''}
+            {all.length ? SECTIONS.filter(([, , l]) => l.length).map(([, name, l]) => `${l.length} ${name.toLowerCase()}`).join(' · ') : ''}
+            {abs === 'loading' ? `${all.length ? ' · ' : ''}searching abstracts…` : abs === 'failed' ? ' · abstracts need a connection' : ''}
           </p>
-          {all.length ? <div>{list(all)}</div> : abs !== 'loading' && <Empty>No talks match “{text.trim()}”.</Empty>}
+          {!all.length && abs !== 'loading' && <Empty>Nothing at CHI matches “{text.trim()}”.</Empty>}
+          {ordered.filter(([, , l]) => l.length).map(([k, name, l]) => {
+            const n = open === k ? SHOWN : k === 'talk' ? 5 : 3;
+            return (
+              <section key={k} aria-label={name} className="rise flex flex-col">
+                <div className="flex items-baseline justify-between pt-[10px]"><Shelf title={name} />{l.length > n && <TextLinkButton onClick={() => setOpen(k)}>Show all {l.length > SHOWN ? `${SHOWN}+` : l.length}</TextLinkButton>}</div>
+                <div>{l.slice(0, n).map(row)}</div>
+              </section>
+            );
+          })}
         </>
       ) : (
         <>
-          <Empty>Search every CHI talk, including abstracts.</Empty>
+          <Empty>Search every CHI talk, person, institution and session.{q ? ' Tap + to keep a talk in My picks.' : ''}</Empty>
           <Shelf title="Browse neighbourhoods" />
           <ul aria-label="Neighbourhoods" tabIndex={0} className="v7-rail rise -mx-[18px] flex gap-[10px] px-[18px] pb-[4px]">
             {TRIBES.map(tr => (
@@ -611,12 +713,51 @@ export function Search() {
           {tribe && <>
             <Shelf title={`${TRIBE[tribe].name} · ${tribeTalks.length} talks`} />
             <Fine className="rise">Talks whose title uses this neighbourhood's words.</Fine>
-            <div>{list(tribeTalks)}</div>
+            <div>{tribeTalks.slice(0, SHOWN).map(k => <PickRow key={k} k={k} kind={kind(k)} />)}</div>
           </>}
         </>
       )}
     </Page>
   );
+}
+const TextLinkButton = ({ children, onClick }: { children: ReactNode; onClick: () => void }) => (
+  <button type="button" onClick={onClick} className="t-label-semibold relative min-h-[25px] text-v7-accent before:absolute before:-inset-y-[10px] before:inset-x-0 before:content-['']">{children}</button>
+);
+
+// ── An institution or a session from Search: its talks, each with + ──
+function ListPage({ label, eyebrow, title, sub, keys }: { label: string; eyebrow: string; title: string; sub: string; keys: string[] }) {
+  const p = useProgramme(), q = useQuestion();
+  const sorted = p ? [...keys].sort((a, b) => (p.talk(a)?.start ?? Infinity) - (p.talk(b)?.start ?? Infinity)) : keys;
+  return (
+    <Page label={label}>
+      <Back />
+      <div className="rise flex flex-col gap-[8px]">
+        <Eyebrow>{eyebrow}</Eyebrow>
+        <h1 className="t-title-paper [text-wrap:pretty]">{title}</h1>
+        <p className="t-fine text-v7-muted">{sub}</p>
+      </div>
+      <div>{sorted.map(k => <PickRow key={k} k={k} kind={q ? kindIn(q.arc, q.wild, k) : undefined} />)}</div>
+      <Credit />
+    </Page>
+  );
+}
+export function OrgView({ id }: { id: string }) {
+  const p = useProgramme(), d = useDirectory(p);
+  if (!p || !d) return <Loading label="Institution" />;
+  const o = d.orgs.find(x => x.key === id);
+  if (!o) return <Missing label="Institution" />;
+  const people = d.people.filter(x => x.talks.some(t => o.talks.includes(t)) && x.aff.includes(o.name)).length;
+  return <ListPage label="Institution" eyebrow="Institution" title={o.name} sub={`${plural(o.talks.length, 'talk')} · ${plural(people, 'author')} at CHI`} keys={o.talks} />;
+}
+export function SessionView({ id }: { id: string }) {
+  const p = useProgramme(), d = useDirectory(p);
+  if (!p || !d) return <Loading label="Session" />;
+  const x = d.sessions.find(s => s.key === id);
+  if (!x) return <Missing label="Session" />;
+  const raw = ((p.schedule.sessions ?? []) as { key: string; chairs?: string[] }[]).find(s => s.key === id);
+  const t = p.talk(x.talks[0]);
+  const chairs = (raw?.chairs ?? []).map(c => c.split(' · ')[0]).join(', ');
+  return <ListPage label="Session" eyebrow="Session" title={x.name} sub={[t?.when, t?.room, chairs && `Chair ${chairs}`].filter(Boolean).join(' · ')} keys={x.talks} />;
 }
 
 // ── 27 / 28 My CHI: your talk, your day in order with the walks between, Saved, and questions friends sent ──

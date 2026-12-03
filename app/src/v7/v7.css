@@ -101,6 +101,10 @@
   animation: why-shimmer 1.4s linear infinite; }
 .v7 .why-glow { animation: why-glow 1.6s ease-in-out infinite; }
 .v7 .why-rise { animation: v7-rise .5s var(--out) both; }
+/* My picks appears: pops in at the front, then a soft accent ring spreads once (the first + in Search) */
+@keyframes pick-in { 0% { opacity: 0; transform: scale(.7) translateY(10px); } 60% { opacity: 1; transform: scale(1.03); } 100% { opacity: 1; transform: none; } }
+@keyframes pick-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--v7-accent) 55%, transparent); } to { box-shadow: 0 0 0 14px transparent; } }
+.v7 .pick-new { animation: pick-in .6s var(--out) both, pick-ring 1.4s ease-out .45s 2 both; }
 @keyframes v7-pend { 50% { opacity: .55; } }
 @keyframes v7-pulse { 50% { opacity: .3; } }
 @keyframes v7-pop { 0% { transform: scale(1); } 40% { transform: scale(1.1); } 100% { transform: scale(1); } } /* was 1.22: a jump, not a nod */

@@ -20,9 +20,10 @@ export type V7 = {
   themes: Record<string, Theme[]>;   // Arc id → the library themes of a topic (model 12/02d), outside the Arc contract like wild
   anyway: Record<string, string>;
   also: Record<string, string>;
-  why: Record<string, Record<string, WhyOut>>; // Arc id → talk key → Claude's checked answer (stage C1); phone only, outside the contract      // Arc id → a second neighbourhood (tribe id) the question is also close to; phone only, the Arc keeps one tribe    // "arcId|talk" → the angle ARC read for a talk put in another mix with Add anyway (15 shows only that tag)
+  why: Record<string, Record<string, WhyOut>>;
+  picks: Record<string, string[]>;   // Arc id → talk keys added from Search: the "My picks" mix of that question (phone only) // Arc id → talk key → Claude's checked answer (stage C1); phone only, outside the contract      // Arc id → a second neighbourhood (tribe id) the question is also close to; phone only, the Arc keeps one tribe    // "arcId|talk" → the angle ARC read for a talk put in another mix with Add anyway (15 shows only that tag)
 };
-const EMPTY: V7 = { current: null, saved: [], day: [], choice: {}, skip: [], wild: {}, friends: [], consent: false, presenting: null, welcomed: false, asked: [], anyway: {}, themes: {}, also: {}, why: {} };
+const EMPTY: V7 = { current: null, saved: [], day: [], choice: {}, skip: [], wild: {}, friends: [], consent: false, presenting: null, welcomed: false, asked: [], anyway: {}, themes: {}, also: {}, why: {}, picks: {} };
 
 export const v7Of = (s: DeviceState): V7 => ({ ...EMPTY, ...((s as DeviceState & { v7?: Partial<V7> }).v7 ?? {}) });
 export const useV7 = () => v7Of(useDevice());
@@ -39,6 +40,14 @@ export const setWild = (arcId: string, keys: string[]) => setV7(v => ({ wild: { 
 export const setThemes = (arcId: string, themes: Theme[]) => setV7(v => ({ themes: { ...v.themes, [arcId]: themes } }));
 export const setAlso = (arcId: string, tribe: string) => setV7(v => ({ also: { ...v.also, [arcId]: tribe } }));
 export const setWhy = (arcId: string, key: string, out: WhyOut) => setV7(v => ({ why: { ...v.why, [arcId]: { ...v.why[arcId], [key]: out } } }));
+/** Search +: into the open question's My picks (made by the first one, so Home shows the new folder appear). */
+export const addPick = (arcId: string, key: string) => setV7(v => {
+  const had = v.picks[arcId] ?? [];
+  if (had.includes(key)) return {};
+  if (!had.length) { try { sessionStorage.setItem('v7.pickNew', arcId); } catch { /* no storage */ } }
+  return { picks: { ...v.picks, [arcId]: [key, ...had] } };
+});
+export const removePick = (arcId: string, key: string) => setV7(v => ({ picks: { ...v.picks, [arcId]: (v.picks[arcId] ?? []).filter(k => k !== key) } }));
 export const pairKey = (a: string, b: string) => [a, b].sort().join('|');
 /** Keep one of two overlapping talks: it goes to My day, the other is skipped. */
 export const choose = (pair: string, keep: string) => setV7(v => {

@@ -13,7 +13,7 @@ import { useDevice } from '../state/useDevice';
 import { MiniPlayer, TabBar, TalkRow, type TabId } from './ui';
 import { useV7, setWild, toggleSaved } from './state';
 import { useProgramme, type Programme, type Talk } from './programme';
-import { mixesOf, modeOf, type Mix } from './mixes';
+import { mixesOf, modeOf, picksMix, type Mix } from './mixes';
 import { push, useV7Route } from './nav';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -231,10 +231,11 @@ export function useQuestion(id?: string | null): Question | null | undefined {
     if (arc === undefined) return undefined;
     if (!arc) return null;
     const w = wild ?? [];
-    const mixes = mixesOf(arc, w, p, v.themes[arc.id]);
-    const keys = [...new Set(mixes.flatMap(m => m.keys))];
+    const engineMixes = mixesOf(arc, w, p, v.themes[arc.id]);
+    const mixes = [...picksMix(v.picks[arc.id]), ...engineMixes]; // your picks lead, the question's counts stay the engine's
+    const keys = [...new Set(engineMixes.flatMap(m => m.keys))];
     return { arc, mixes, wild: w, mode: modeOf(arc), keys, save: (a: Arc) => saveArc(a) };
-  }, [arc, wild, p, v.themes[arc?.id ?? '']]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [arc, wild, p, v.themes[arc?.id ?? ''], v.picks[arc?.id ?? '']]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 // ── My day and the clock ──

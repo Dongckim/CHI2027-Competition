@@ -107,3 +107,11 @@ POST /api/why   X-ARC-Device: <폰 토큰>   { question, talks: [후보 ≤20] }
 - 서버: `/api/why`에 `person` 모드(호출 1번으로 셈), PERSON_SYSTEM 프롬프트(지위·역할·의견 추측 금지, 80단어 안)
 - 인사말: 데모 시계(학회 밖이면 Tue 10:00 고정이라 늘 morning) 대신 폰의 실제 시각
 - 확인: 모델+키 로컬에서 홈 → 사람 → 0.8초 자리 표시, 4.4초 끝(밑줄·From·Ask them), 폰 22시 → Good evening
+
+## ⑩ 통합 검색 + My picks (12/03, stage/C2-person에 이어 stage/C3-search)
+사용자 「Search 는 지금 뭘 search 하는거야? 그냥 전체 다 서칭할 수 있게 … 저자이름 … 논문 제목 … 기관 … 통합 서칭 공간 … 여기서 add하면 홈에서 열려있는 Arc 안에서 "개인공간" 느낌 mix 폴더 하나 생성 … 처음엔 없다가 검색에서 추가하면 바로 앞에 새로운 폴더가 딱 나타나는 인터렉션」
+- 전에는 발표만(제목·제1저자·초록). 이제 People(모든 저자, people.json) · Talks(제목, 그다음 초록) · Institutions(이름과 약칭 lookup: "kaist", "cmu") · Sessions(세션 이름) — 단어 시작에서만 맞춤("lee"가 sleep에 안 걸림), 가장 잘 맞는 결과의 묶음이 맨 위, 묶음마다 3–5개 + Show all
+- 사람 → 저자 페이지(⑨), 기관 → `#/v7/org/<key>`(그 기관 저자들의 발표), 세션 → `#/v7/session/<key>`(시간·방·Chair, 발표)
+- 발표 줄의 **+** → 열린 질문의 **My picks**(kind `pick`, 잉크색 폴더, 라벨 "Yours"). 첫 + 때 홈 믹스 맨 앞에 생기며 튀어나오고 고리가 두 번 퍼짐(`.pick-new`), 토스트 "Added to My picks · Undo". 폴더 안 ⋯ = 빼기. 질문이 없으면 + = Saved. 폰에만(v7.picks), 질문의 개수·막대에는 안 셈
+- 해석(확인 전), 디자이너 확인 전: 이름 "My picks"/"Yours", 잉크색, 하트(Saved)와 +(My picks)가 한 줄에 같이 있음
+- v7-check에 4개: 사람·발표 묶음, 약칭 기관, + → My picks, 홈 맨 앞 폴더 (184/184)

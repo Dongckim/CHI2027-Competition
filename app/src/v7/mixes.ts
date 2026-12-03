@@ -14,6 +14,7 @@ const KIND_OF: Record<ArcNode['angle'], Kind> = { S: 'agree', T: 'depends', R: '
 export const kindOfNode = (n: ArcNode): Kind => KIND_OF[n.angle];
 export const TITLE: Record<Exclude<Kind, 'theme'>, string> = {
   agree: 'Findings that agree',
+  pick: 'My picks',
   depends: 'Where it depends',
   angle: 'New angles',
   wild: 'Off your map',
@@ -24,6 +25,7 @@ export const SUB: Record<Kind, string> = {
   angle: 'Different people, measures or settings',
   wild: 'Outside your question, worth a look',
   theme: 'One part of the topic',
+  pick: 'Talks you added from Search',
 };
 /** The longer line on 15 under the cover (prototype WHAT). */
 export const WHAT: Record<Kind, string> = {
@@ -32,15 +34,19 @@ export const WHAT: Record<Kind, string> = {
   angle: 'Same topic, but they ask about other people, other measures or other settings.',
   wild: 'Not about your question. ARC picked them for a method or idea you could borrow.',
   theme: 'ARC grouped these talks because they study the same part of the topic.',
+  pick: 'You added these from Search. They stay with this question on this phone.',
 };
-export const PLAIN: Record<Kind, string> = { agree: 'say yes', depends: 'say it depends', angle: 'new angles', wild: 'wildcards', theme: 'themes' };
-const ONE: Record<Kind, string> = { agree: 'says yes', depends: 'says it depends', angle: 'new angle', wild: 'wildcard', theme: 'theme' };
+export const PLAIN: Record<Kind, string> = { agree: 'say yes', depends: 'say it depends', angle: 'new angles', wild: 'wildcards', theme: 'themes', pick: 'picks' };
+const ONE: Record<Kind, string> = { agree: 'says yes', depends: 'says it depends', angle: 'new angle', wild: 'wildcard', theme: 'theme', pick: 'pick' };
 // "How do blind people use …?" has no yes or no: the Agrees talks answer it head-on (UX review 12/02, production)
 export const isOpenQuestion = (q: string) => /^\s*(how|what|why|which|who|whom|where|when|in what|to what)\b/i.test(q);
 /** "1 says yes", "2 say yes", "1 wildcard"; an open question's Agrees "answer it" (review 12/02: "1 wildcards"). */
 export const plainOf = (k: Kind, n: number, query = '') => (k === 'agree' && isOpenQuestion(query) ? (n === 1 ? 'answers it' : 'answer it') : n === 1 ? ONE[k] : PLAIN[k]);
 
 export const modeOf = (arc: Pick<Arc, 'query'>) => (isTopic(arc.query) ? 'topic' : 'question') as 'topic' | 'question';
+
+/** Your picks (Search +) as a mix, first when there are any; outside the engine and the contract (DeviceState v7.picks). */
+export const picksMix = (keys: string[] | undefined): Mix[] => (keys?.length ? [{ id: 'P', kind: 'pick', title: 'My picks', sub: SUB.pick, keys }] : []);
 
 export function mixesOf(arc: Arc, wild: string[], p: Programme | null, themes?: Theme[]): Mix[] {
   const wildMix: Mix = { id: 'W', kind: 'wild', title: TITLE.wild, sub: SUB.wild, keys: wild.filter(k => !arc.nodes.some(n => n.key === k)) };
