@@ -66,7 +66,8 @@ export function AfterChi({ just, now }: { just: string[]; now: number }) {
         <div>
           {qs.map(a => {
             const ks = keysOf(a.id, a.nodes);
-            const h = heard.filter(k => ks.has(k)).length, s = v.saved.filter(k => ks.has(k)).length;
+            const mineQ = (k: string) => ks.has(k) || v.origin[k] === a.id; // its talks, and those added while it was open
+            const h = heard.filter(mineQ).length, s = v.saved.filter(mineQ).length;
             return (
               <button key={a.id} type="button" onClick={() => { setCurrent(a.id); push('home'); }}
                 className="rise flex min-h-[56px] w-full flex-col gap-[2px] border-b border-v7-line py-[10px] text-left">

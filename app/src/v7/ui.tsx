@@ -160,7 +160,7 @@ export function Toast({ children, action, onAction }: { children: ReactNode; act
 export function Field({ label, multi, value, onChange, placeholder, onEnter, autoFocus }: {
   label: string; multi?: boolean; value: string; onChange: (v: string) => void; placeholder?: string; onEnter?: () => void; autoFocus?: boolean;
 }) {
-  const cls = 't-body-input w-full rounded-[14px] border border-v7-line bg-v7-card px-[14px] py-[12px] text-v7-ink placeholder:text-v7-muted focus:border-v7-accent focus:outline-none';
+  const cls = 't-body-input w-full rounded-[14px] border border-v7-line bg-v7-card px-[14px] py-[12px] text-v7-ink placeholder:text-v7-muted focus:border-v7-accent';
   return multi
     ? <textarea aria-label={label} value={value} placeholder={placeholder} autoFocus={autoFocus} rows={3} onChange={e => onChange(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && onEnter) { e.preventDefault(); onEnter(); } }} className={cx(cls, 'min-h-[88px] resize-none')} />
@@ -278,6 +278,8 @@ export function TabBar({ active }: { active: TabId }) {
         {TABS.map(t => (
           <li key={t.id} className="flex-1">
             <a href={t.href} aria-current={t.id === active ? 'page' : undefined}
+              // the tab you are on, tapped again: back to its top (iOS), not a second copy of the same screen
+              onClick={e => { if (t.id === active && location.hash.split('~arc=')[0] === t.href) { e.preventDefault(); window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }}
               className={cx('flex min-h-[54px] flex-col items-center gap-[3px] pt-[9px] pb-[11px]', t.id === active ? 'text-v7-ink' : 'text-v7-muted')}>
               <Svg svg={t.svg} size={22} />
               <span className={cx('t-label-tab', t.id === active && 'font-bold')}>{t.name}</span>
@@ -298,7 +300,7 @@ export function MiniPlayer({ live, line, title, onOpen, action, onAction }: { li
           <span className="flex items-center gap-[6px] text-[12px]">{live && <span aria-hidden="true" className="v7-pulse size-[6px] rounded-full bg-white" />}{line}</span>
           <span className="t-label-semibold block w-full truncate">{title}</span>
         </button>
-        <button type="button" onClick={onAction} className="relative shrink-0 rounded-full border border-current px-[10px] py-[5px] text-[12px] leading-[1.2] before:absolute before:-inset-x-[8px] before:-inset-y-[10px] before:content-['']">{action}</button>
+        {action && <button type="button" onClick={onAction} className="relative shrink-0 rounded-full border border-current px-[10px] py-[5px] text-[12px] leading-[1.2] before:absolute before:-inset-x-[8px] before:-inset-y-[10px] before:content-['']">{action}</button>}
       </div>
     </div>
   );

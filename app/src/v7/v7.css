@@ -193,3 +193,7 @@ html[data-nav=tab]::view-transition-old(root) { animation-name: v7-out-fade; ani
 :root[data-v7] body { padding-top: 0; }
 :root[data-v7] body::before { background: #f7f8fa; }
 :root[data-v7] body::after { content: none; }
+
+/* the v7 screens stay light in dark mode: the focus ring is the ink colour, not the dark theme's light text (1.1:1) */
+.v7 :focus-visible { outline: 2px solid var(--v7-ink); outline-offset: 2px; }
+.v7 input:focus-visible, .v7 textarea:focus-visible { outline: 2px solid var(--v7-accent); outline-offset: 1px; }

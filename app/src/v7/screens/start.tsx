@@ -122,8 +122,10 @@ function useAuthors(want = true) {
 }
 // The author picked on 06/07, so 08 can leave out all of their talks (08's route carries only the paper).
 // shortcut: lost on a reload of 08 (then only that paper is left out); put the person in the route if that matters.
-let pickedAuthor: Author | null = null;
-const openAuthor = (a: Author) => { pickedAuthor = a; push(a.papers.length === 1 ? `confirm/${encodeURIComponent(a.papers[0])}` : `papers/${encodeURIComponent(a.key)}`); };
+// kept in the tab's session so a reload of 08 still knows every paper of theirs (it kept only the one paper)
+let pickedAuthor: Author | null = (() => { try { return JSON.parse(sessionStorage.getItem('arc.pickedAuthor') ?? 'null'); } catch { return null; } })();
+const pick = (a: Author) => { pickedAuthor = a; try { sessionStorage.setItem('arc.pickedAuthor', JSON.stringify(a)); } catch { /* private mode */ } };
+const openAuthor = (a: Author) => { pick(a); push(a.papers.length === 1 ? `confirm/${encodeURIComponent(a.papers[0])}` : `papers/${encodeURIComponent(a.key)}`); };
 const paperCount = (n: number) => `${n} paper${n === 1 ? '' : 's'} at CHI`;
 
 // ── 05 / 05b / 05c Ask ──
@@ -299,7 +301,7 @@ export function Papers({ person }: { person: string }) {
               );
             })}
           </div>
-          <BottomAction><PrimaryButton disabled={!chosen} onClick={() => { pickedAuthor = a; push(`confirm/${encodeURIComponent(chosen!)}`); }}>Continue</PrimaryButton></BottomAction>
+          <BottomAction><PrimaryButton disabled={!chosen} onClick={() => { pick(a); push(`confirm/${encodeURIComponent(chosen!)}`); }}>Continue</PrimaryButton></BottomAction>
         </>}
     </Page>
   );

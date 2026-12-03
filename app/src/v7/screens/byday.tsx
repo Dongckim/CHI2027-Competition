@@ -8,7 +8,7 @@ import { localDay } from '../../planner/plan.js';
 import { clashWith, dayClashes } from '../overlap.js';
 import { Fine, TalkItem, toast, type Question } from '../shell';
 import { KIND, type Kind } from '../ui';
-import { useV7, keepOne, type V7 } from '../state';
+import { useV7, keepOne, mineOf, type V7 } from '../state';
 import { DAYS, longDay, shortDay, dateNum, type Programme, type Talk } from '../programme';
 import { kindIn } from '../mixes';
 
@@ -52,6 +52,8 @@ export function DayGrid({ day, onDay, dots, count, clashes, label }: { day: stri
 
 /** Two talks of your day at the same time in different rooms: keep one; the other goes to Saved (사용자 결정 6), with Undo. */
 export function ChooseOne({ a, b, nameOf }: { a: Talk; b: Talk; nameOf: (k: string) => string | null }) {
+  // your own talk is never the one that goes: only "keep yours" is offered
+  const own = mineOf(useV7());
   const keep = (k: Talk, d: Talk) => () => {
     const undo = keepOne(k.key, d.key);
     toast(`Kept ${k.room || cut(k.title, 24)}. The other talk moved to Saved.`, undo);
@@ -71,10 +73,10 @@ export function ChooseOne({ a, b, nameOf }: { a: Talk; b: Talk; nameOf: (k: stri
       </span>
       {line(a)}{line(b)}
       <div className="flex flex-wrap gap-[8px] pt-[4px]">
-        {[[a, b], [b, a]].map(([k, d]) => (
-          <button data-v7-button data-v7-wrap key={k.key} type="button" onClick={keep(k, d)}
+        {[[a, b], [b, a]].filter(([, d]) => !own.includes(d.key)).map(([k, d]) => (
+          <button data-v7-button data-v7-wrap key={k.key} type="button" onClick={keep(k, d)} aria-label={`${own.includes(k.key) ? 'Keep your talk' : `Keep ${k.room || cut(k.title, 24)}`}: ${k.title}`}
             className="min-h-[44px] rounded-full border border-v7-accent bg-v7-card px-[16px] py-[10px] text-left text-[14px] font-bold text-v7-accent">
-            Keep {k.room || cut(k.title, 24)}
+            {own.includes(k.key) ? 'Keep your talk' : `Keep ${k.room || cut(k.title, 24)}`}
           </button>
         ))}
       </div>
@@ -92,7 +94,7 @@ export function ByDay({ q, p, now }: { q: Question; p: Programme; now: number })
   const keysOfQ = [...new Set(q.mixes.flatMap(m => m.keys))];
   const per = (d: string) => talksOf(p, keysOfQ).filter(t => t.day === d).sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
   const mineOn = (d: string) => talksOf(p, v.day).filter(t => t.day === d);
-  const clashesOn = (d: string) => dayClashes(mineOn(d).map(slotOf), v.choice);
+  const clashesOn = (d: string) => dayClashes(mineOn(d).filter(t => !(t.end != null && t.end <= now)).map(slotOf), v.choice); // over: nothing left to choose
   const first = DAYS.includes(today) ? today : DAYS.find(d => per(d).length) ?? DAYS[0];
   const [day, setDayState] = useState(lastDay[q.arc.id] ?? first);
   const setDay = (d: string) => { lastDay = { ...lastDay, [q.arc.id]: d }; setDayState(d); };
