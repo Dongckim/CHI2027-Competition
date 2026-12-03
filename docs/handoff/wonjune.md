@@ -63,3 +63,39 @@
 3. 드문 주제("phenomenology")에 무관한 라이브러리 테마(Social robots, AI agents oversight). 앱은 1–2개면 안내 줄을 붙임
 4. 낱말로 맞춤: "Do beekeepers benefit from haptic smart hives?" → smart garments·car cabins("benefit", "smart")
 5. Agrees 인용이 방법 문장("serves as a technology probe to explore…", SocialCue)
+
+## 12/02 원준에게 부탁 (제출본 a6c7484 기준, 모델 c5886d53)
+근거: 로컬에서 같은 모델로 질문 16개(발표 112개)·단어 11개를 돌린 결과(사용자 「모델쪽이 어떤 문제가 있는지 봐줄래?」). 계약(Arc 0.3.0)은 안 바꿨음.
+
+### A. 먼저 확인해 줄 것: 앱이 엔진에 기대는 부분 (#156·#157)
+1. 앱이 엔진 **내부 함수**를 씀: `eng._shared(i, text)`(단어가 제목·초록에 있나, 테마 거르기), `eng.question(text)`의 `x`·`y`(와일드카드 거르기). 이름·동작을 유지하거나 공개 API로 내 줄 수 있는지
+2. 앱이 쓰는 응답 값: `ask`의 `matching`·`warning`(05에서 0편이면 진행 막음, 5편 미만·경고면 다시 입력 권함), `tribe.votes`·`tribe.also`(둘째 표가 첫째의 70% 이상이면 11번 「Also close to …」, 엔진 기준 50%는 그대로), 노드 `confidence`·`why.sentence`(0.3 이하·인용 없음은 숨김)
+3. 결선 전(B): 11번에서 두 동네 중 고르기. 엔진은 지금 값(`votes`·`also`)이면 충분한지
+
+### B. 모델 고칠 것 (중요한 순서)
+1. **질문 읽기(파서)** — 틀리면 뒤가 다 어긋남. 16개 중 5개 + 사용자 테스트 1개
+
+   | 입력 | 지금 읽은 것 |
+   |---|---|
+   | How do blind people navigate indoor spaces with smartphones? | four social attributes → social navigation assistance (SocialCue 논문 문장) |
+   | What makes people abandon fitness trackers? | tracker metrics → subjective energy meaning (논문 문장) |
+   | Do older adults benefit from voice assistants? | x = older adults, y = "from voice assistants" |
+   | Why do developers distrust AI code assistants? | y = user experience, 방향 + ("distrust" 사라짐) |
+   | Is mid-air haptics better than vibration for notifications? | haptic systems → user experience (비교가 뭉개짐, mid-air 발표 0) |
+   | VR Actually Helps blinds | 통째로 한 주제("vr actually helps blinds"), 3편, 노드 7개 모두 신뢰도 0.1 ("VR helps blind people"은 24편) |
+
+   How·What·Why, 비교(A vs B), "benefit from", 부정어, 물음표 없는 문장, 군더더기 낱말("actually"), 복수형("blinds")
+2. **Agrees를 못 알아봄** — 16개 중 7개가 Agrees 0. 질문 X의 구체적인 예가 "other factor"로 감
+   - LLM 튜터 → Scaffolding Cards(LLM 튜터 도구) "learning satisfaction 증가"
+   - 외로움 → 가족 닮은 LLM 아바타 "may reduce loneliness"
+   - 프라이버시 넛지 → "interventions significantly reduced likelihood to share images"
+3. **It depends가 거의 없음** — 16개 중 14개가 0
+4. **결과가 아닌 문장을 인용** — 112개 중 28개(선행연구 15·목적 5·주장 8). 예: "Serious games aim to …"(서론)가 결과·증가, "Engagement was operationalized …"(방법)
+5. **Agrees 방향이 거꾸로** — avatars → presence 질문에 "spatial presence가 공감을 높였다"(presence가 원인), AI 설명 → 신뢰에 "heatmap이 자동화 편향을 키운다", voice assistants에 "agreeable older adults penalized …"
+6. **7개를 억지로 채움** — 신뢰도 0.1–0.3 "Same subject, no result" 14개(blind 질문에 CoBRA·Social VR 아바타). 앱이 지금 숨기지만, 엔진이 개수를 줄여 주는 게 맞음
+7. **낱말 겉모양으로 맞춤** — dark mode → dark patterns 4/7(동네도 Privacy), remote work → 원격 XR(동네 XR, 확신도 0.29), 같은 발표("Who wants to be nagged by AI?")가 voice assistant·AI 코딩 질문에 다 나옴
+8. **단어 모드** — 매칭 0–1편(beekeeping·phenomenology)에도 무관한 테마 3개를 채움(앱은 이제 단어가 쓰인 발표 없는 테마를 뺌), "trust"의 Off your map에 「"Do I Trust the AI?"」(주제 한가운데)
+
+### C. 잘 되는 것 (바꾸지 말 것)
+- "X가 Y를 높이나?" 꼴: "Does VR fidelity raise presence?", "Do AI explanations increase user trust?"의 인용이 진짜 결과 문장
+- 단어 모드: accessibility·misinformation·haptics·VR·older adults·trust·smart home의 테마·질문 쪽지가 자연스러움. 동네 판정(20편 투표) 설명대로 동작
