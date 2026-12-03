@@ -16,7 +16,7 @@ import { storeFrom, namespaceOf } from './qa.mjs';
 
 // Change any of these three together with the fixtures (tests/fixtures/why) and the stage doc's runbook.
 export const MODEL = 'claude-sonnet-5-5';
-export const PROMPT_VERSION = 'why-2026-12-02';
+export const PROMPT_VERSION = 'why-2026-12-02b'; // b: slot kinds spelled out, shorter ask_them (sample 12/02)
 const EFFORTS = ['low', 'medium', 'high'];
 export const effortOf = env => (EFFORTS.includes(env.WHY_EFFORT) ? env.WHY_EFFORT : 'medium');
 
@@ -43,16 +43,20 @@ highlight: the few words inside that card's sentence that carry the answer, copi
 
 why_type picks the line shown in the list; why_slots fills its blank with words copied character for character from the
 abstract (keep numbers and units exactly as written, no paraphrase, no words that are not in the abstract):
-- tests_your_question: "Tests your question with {0}." {0} = who or what was studied, e.g. "240 clinicians".
-- shows_the_limit: "Shows where it stops: {0}." {0} = the condition under which the effect holds or fails.
-- same_goal_new_method: "Same goal, another way: {0}." {0} = the method or system used.
-- different_people: "Same question, asked of {0}." {0} = the group studied.
+- tests_your_question: "Tests your question with {0}." {0} = the people studied with their number, e.g. "240 clinicians".
+- shows_the_limit: "Shows where it stops: {0}." {0} = the condition under which the effect holds or fails, e.g. "only for
+  experts". Not a list of factors.
+- same_goal_new_method: "Same goal, another way: {0}." {0} = the system, tool or technique built or tested, e.g. "a
+  finger-worn ring camera". Never the study design (not "a between-subjects experiment", not "N = 161").
+- different_people: "Same question, asked of {0}." {0} = the group of people, e.g. "retired adults". Never a bare count
+  such as "100 participants".
 - opposite_result: "Found the opposite: {0}." {0} = the finding.
+Keep each slot short: the few words that name it, not a clause.
 Use a type that fits the verdict: agrees with tests_your_question, same_goal_new_method or different_people; depends with
 shows_the_limit, different_people or tests_your_question; new_angle with same_goal_new_method, different_people or
 shows_the_limit.
 
-ask_them: one question the person could ask the authors after the talk, at most 120 characters, ending with "?". Ask about
+ask_them: one short question (one sentence, one "?", under 100 characters) the person could ask the authors. Ask about
 what the abstract leaves open for the person's question (limits, conditions, who it would hold for). Do not state results
 the abstract does not state; use a number only if the abstract has it.
 

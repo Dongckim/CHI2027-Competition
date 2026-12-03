@@ -1,0 +1,383 @@
+{
+ "model": "claude-sonnet-5-5",
+ "version": "why-2026-12-02b",
+ "effort": "medium",
+ "answers": [
+  {
+   "question": "Can conversational agents reduce loneliness?",
+   "cand": {
+    "id": 229554,
+    "title": "Talking to Heirlooms: Exploring Embodiments of Conversational Agents Designed to Support Reminiscence for People with Dementia",
+    "abstract": "People living with dementia often face challenges in maintaining social relationships due to their cognitive condition. Conversational reminiscence can support well-being and interdependence; yet, deeper, life-review talk often requires self-disclosure that stigma can inhibit. We explored how the embodiment of a conversational system as a familiar, non-humanoid household object can support reminiscence. We developed the \\textit{heirloom table}, a conversational agent embodied in a table to support reminiscence, and employed it as a technology probe during reminiscence with five dyads of a person with dementia and an acquaintance (n=10). Our findings indicate that the embodiment of the table 1) mediated expectations for what the system could know, 2) created a welcoming place of belonging, and 3) integrated the system as a socially symmetric actor within the user's network. Collectively, these findings point to the potential of non-humanoid, embodied conversational systems to support interdependence within ecologies of dementia care.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "result",
+      "factor": "embodiment of the table",
+      "outcome": "expectations for what the system could know",
+      "direction": "related",
+      "population": "",
+      "sentence": "Our findings indicate that the embodiment of the table 1) mediated expectations for what the system could know, 2) created a welcoming place of belonging, and 3) integrated the system as a socially symmetric actor within the user's network."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "embodiment of the table",
+      "outcome": "welcoming place of belonging",
+      "direction": "related",
+      "population": "",
+      "sentence": "Our findings indicate that the embodiment of the table 1) mediated expectations for what the system could know, 2) created a welcoming place of belonging, and 3) integrated the system as a socially symmetric actor within the user's network."
+     },
+     {
+      "n": 3,
+      "status": "result",
+      "factor": "embodiment of the table",
+      "outcome": "system as a socially symmetric actor",
+      "direction": "related",
+      "population": "user's network",
+      "sentence": "Our findings indicate that the embodiment of the table 1) mediated expectations for what the system could know, 2) created a welcoming place of belonging, and 3) integrated the system as a socially symmetric actor within the user's network."
+     },
+     {
+      "n": 4,
+      "status": "claim",
+      "factor": "non-humanoid",
+      "outcome": "interdependence within ecologies of dementia care",
+      "direction": "related",
+      "population": "",
+      "sentence": "Collectively, these findings point to the potential of non-humanoid, embodied conversational systems to support interdependence within ecologies of dementia care."
+     },
+     {
+      "n": 5,
+      "status": "claim",
+      "factor": "embodied conversational systems",
+      "outcome": "interdependence within ecologies of dementia care",
+      "direction": "related",
+      "population": "",
+      "sentence": "Collectively, these findings point to the potential of non-humanoid, embodied conversational systems to support interdependence within ecologies of dementia care."
+     },
+     {
+      "n": 6,
+      "status": "claim",
+      "factor": "heirloom table",
+      "outcome": "technology probe during reminiscence",
+      "direction": "related",
+      "population": "",
+      "sentence": "We developed the \\textit{heirloom table}, a conversational agent embodied in a table to support reminiscence, and employed it as a technology probe during reminiscence with five dyads of a person with dementia and an acquaintance (n=10)."
+     }
+    ],
+    "session": "Posters (Thursday)",
+    "when": "Thu 16 ~16:15",
+    "room": "Area 1 + 2 + 3: posters"
+   },
+   "out": {
+    "verdict": "new_angle",
+    "card": 2,
+    "highlight": "created a welcoming place of belonging",
+    "why_type": "same_goal_new_method",
+    "why_slots": [
+     "a conversational agent embodied in a table"
+    ],
+    "ask_them": "Did participants report feeling less lonely after using the heirloom table?"
+   }
+  },
+  {
+   "question": "Can conversational agents reduce loneliness?",
+   "cand": {
+    "id": 222713,
+    "title": "Metacognitive Demands and Strategies While Using Off-The-Shelf AI Conversational Agents for Health Information Seeking",
+    "abstract": "As Artificial Intelligence (AI) conversational agents become widespread, people are increasingly using them for health information seeking. The use of off-the-shelf conversational agents for health information seeking could place high metacognitive demands (the need for extensive monitoring and control of one's own thought process) on individuals, which could compromise their experience of seeking health information. However, currently, the specific demands that arise while using conversational agents for health information seeking, and the strategies people use to cope with those demands, remain unknown. To address these gaps, we conducted a think-aloud study with 15 participants as they sought health information using our off-the-shelf AI conversational agent. We identified the metacognitive demands such systems impose, the strategies people adopt in response, and propose considerations for designing beyond off-the-shelf interfaces to reduce these demands and support better user experiences and affordances in health information seeking.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "prior",
+      "factor": "use of off-the-shelf conversational agents",
+      "outcome": "metacognitive demands",
+      "direction": "increases",
+      "population": "individuals",
+      "sentence": "The use of off-the-shelf conversational agents for health information seeking could place high metacognitive demands (the need for extensive monitoring and control of one's own thought process) on individuals, which could compromise their experience of seeking health information."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "think-aloud study with 15 participants",
+      "outcome": "metacognitive demands",
+      "direction": "related",
+      "population": "",
+      "sentence": "The use of off-the-shelf conversational agents for health information seeking could place high metacognitive demands (the need for extensive monitoring and control of one's own thought process) on individuals, which could compromise their experience of seeking health information."
+     },
+     {
+      "n": 3,
+      "status": "claim",
+      "factor": "designing beyond off-the-shelf interfaces",
+      "outcome": "user experiences",
+      "direction": "related",
+      "population": "",
+      "sentence": "We identified the metacognitive demands such systems impose, the strategies people adopt in response, and propose considerations for designing beyond off-the-shelf interfaces to reduce these demands and support better user experiences and affordances in health information seeking."
+     },
+     {
+      "n": 4,
+      "status": "claim",
+      "factor": "designing beyond off-the-shelf interfaces",
+      "outcome": "affordances",
+      "direction": "related",
+      "population": "",
+      "sentence": "We identified the metacognitive demands such systems impose, the strategies people adopt in response, and propose considerations for designing beyond off-the-shelf interfaces to reduce these demands and support better user experiences and affordances in health information seeking."
+     },
+     {
+      "n": 5,
+      "status": "result",
+      "factor": "off-the-shelf ai conversational agent",
+      "outcome": "metacognitive demands",
+      "direction": "increases",
+      "population": "",
+      "sentence": "The use of off-the-shelf conversational agents for health information seeking could place high metacognitive demands (the need for extensive monitoring and control of one's own thought process) on individuals, which could compromise their experience of seeking health information."
+     }
+    ],
+    "session": "AI Explanations and Decision Support in Healthcare",
+    "when": "Mon 13 ~13:15",
+    "room": "Auditorium"
+   },
+   "out": {
+    "verdict": "unrelated",
+    "card": 2,
+    "highlight": "could place high metacognitive demands",
+    "why_type": "same_goal_new_method",
+    "why_slots": [
+     "off-the-shelf AI conversational agent"
+    ],
+    "ask_them": "Did any participants mention feeling less lonely or more connected when using the agent?"
+   }
+  },
+  {
+   "question": "Can conversational agents reduce loneliness?",
+   "cand": {
+    "id": 229493,
+    "title": "The “Imperfect Peer”: Examining the Roles of Polyadic Conversational Agents in Scaffolding Retired Adults’ Participation in Online Communities",
+    "abstract": "Participation in online communities fosters valuable social connectedness for retired adults. However, participation depends on careful facilitation and is sometimes hindered by self-evaluative concerns. In this study, we examine the use of polyadic conversational agents (CAs) - AI systems for multi-party interactions - to support community participation. Using a Wizard of Oz approach, we deployed Xiaozhi, a polyadic CA, into an online gardening community. We evaluated it through observations over three months and 12 semi-structured interviews. Our findings demonstrate diverse roles of Xiaozhi in the community, ranging from domain expert and group mascot to peer member. It provided multidimensional support for participation: 1) lowering cognitive barriers by offering context-aware explanations and prompts; 2) reducing social awkwardness by ensuring guaranteed responses; and 3) encouraging expressions by guiding users to crystallise their ideas. We discuss implications for designing polyadic CAs, including the anthropomorphism paradox, strategic vulnerability, and balancing one-on-one and one-to-many interactions.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "aim",
+      "factor": "polyadic conversational agents",
+      "outcome": "community participation",
+      "direction": "related",
+      "population": "retired adults",
+      "sentence": "In this study, we examine the use of polyadic conversational agents (CAs) - AI systems for multi-party interactions - to support community participation."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "context-aware explanations",
+      "outcome": "cognitive barriers",
+      "direction": "decreases",
+      "population": "retired adults",
+      "sentence": "It provided multidimensional support for participation: 1) lowering cognitive barriers by offering context-aware explanations and prompts; 2) reducing social awkwardness by ensuring guaranteed responses; and 3) encouraging expressions by guiding users to crystallise their ideas."
+     },
+     {
+      "n": 3,
+      "status": "result",
+      "factor": "prompts",
+      "outcome": "cognitive barriers",
+      "direction": "decreases",
+      "population": "retired adults",
+      "sentence": "It provided multidimensional support for participation: 1) lowering cognitive barriers by offering context-aware explanations and prompts; 2) reducing social awkwardness by ensuring guaranteed responses; and 3) encouraging expressions by guiding users to crystallise their ideas."
+     },
+     {
+      "n": 4,
+      "status": "result",
+      "factor": "guaranteed responses",
+      "outcome": "social awkwardness",
+      "direction": "decreases",
+      "population": "retired adults",
+      "sentence": "It provided multidimensional support for participation: 1) lowering cognitive barriers by offering context-aware explanations and prompts; 2) reducing social awkwardness by ensuring guaranteed responses; and 3) encouraging expressions by guiding users to crystallise their ideas."
+     },
+     {
+      "n": 5,
+      "status": "result",
+      "factor": "guiding users to crystallise their ideas",
+      "outcome": "expressions",
+      "direction": "increases",
+      "population": "retired adults",
+      "sentence": "It provided multidimensional support for participation: 1) lowering cognitive barriers by offering context-aware explanations and prompts; 2) reducing social awkwardness by ensuring guaranteed responses; and 3) encouraging expressions by guiding users to crystallise their ideas."
+     },
+     {
+      "n": 6,
+      "status": "result",
+      "factor": "polyadic conversational agents",
+      "outcome": "diverse roles of xiaozhi in the community",
+      "direction": "related",
+      "population": "",
+      "sentence": "Our findings demonstrate diverse roles of Xiaozhi in the community, ranging from domain expert and group mascot to peer member."
+     }
+    ],
+    "session": "Posters (Tuesday)",
+    "when": "Tue 14 ~16:15",
+    "room": "Area 1 + 2 + 3: posters"
+   },
+   "out": {
+    "verdict": "new_angle",
+    "card": 4,
+    "highlight": "reducing social awkwardness by ensuring guaranteed responses",
+    "why_type": "different_people",
+    "why_slots": [
+     "retired adults"
+    ],
+    "ask_them": "Did Xiaozhi's support for participation change how lonely or socially connected members felt?"
+   }
+  },
+  {
+   "question": "Can conversational agents reduce loneliness?",
+   "cand": {
+    "id": 229828,
+    "title": "“Like Having Family Nearby”: An LLM-Powered Family-Resembling Avatar for offering Psychological Support and Training Guidance during Stroke Rehabilitation",
+    "abstract": "Stroke rehabilitation is prolonged and emotionally demanding, yet family members cannot provide continuous companionship or coaching. We explore a family-resembling avatar that offers psychological support and training guidance when relatives cannot be present. We conducted an empirical user study with six stroke patients and their family members (N=12). Our qualitative findings suggest such companions may reduce loneliness and increase perceived warmth, while action-relevant guidance can complement caregivers’ limited rehabilitation knowledge. Participants also raised concerns about emotional dependence, privacy, and the need for stronger clinical alignment to avoid inappropriate guidance. We discuss implications for designing family-resembling companion-coach avatars with clear boundaries, privacy-preserving personalization, and supervised deployment in rehabilitation workflows.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "result",
+      "factor": "family-resembling avatar",
+      "outcome": "loneliness",
+      "direction": "decreases",
+      "population": "stroke patients and their family members",
+      "sentence": "Our qualitative findings suggest such companions may reduce loneliness and increase perceived warmth, while action-relevant guidance can complement caregivers’ limited rehabilitation knowledge."
+     },
+     {
+      "n": 2,
+      "status": "result",
+      "factor": "family-resembling avatar",
+      "outcome": "perceived warmth",
+      "direction": "increases",
+      "population": "stroke patients and their family members",
+      "sentence": "Our qualitative findings suggest such companions may reduce loneliness and increase perceived warmth, while action-relevant guidance can complement caregivers’ limited rehabilitation knowledge."
+     },
+     {
+      "n": 3,
+      "status": "result",
+      "factor": "action-relevant guidance",
+      "outcome": "caregivers’ limited rehabilitation knowledge",
+      "direction": "related",
+      "population": "stroke patients and their family members",
+      "sentence": "Our qualitative findings suggest such companions may reduce loneliness and increase perceived warmth, while action-relevant guidance can complement caregivers’ limited rehabilitation knowledge."
+     },
+     {
+      "n": 4,
+      "status": "result",
+      "factor": "emotional dependence",
+      "outcome": "concerns",
+      "direction": "related",
+      "population": "participants",
+      "sentence": "Participants also raised concerns about emotional dependence, privacy, and the need for stronger clinical alignment to avoid inappropriate guidance."
+     },
+     {
+      "n": 5,
+      "status": "result",
+      "factor": "privacy",
+      "outcome": "concerns",
+      "direction": "related",
+      "population": "",
+      "sentence": "Participants also raised concerns about emotional dependence, privacy, and the need for stronger clinical alignment to avoid inappropriate guidance."
+     },
+     {
+      "n": 6,
+      "status": "result",
+      "factor": "clinical alignment",
+      "outcome": "inappropriate guidance",
+      "direction": "related",
+      "population": "",
+      "sentence": "Participants also raised concerns about emotional dependence, privacy, and the need for stronger clinical alignment to avoid inappropriate guidance."
+     },
+     {
+      "n": 7,
+      "status": "result",
+      "factor": "supervised deployment",
+      "outcome": "rehabilitation workflows",
+      "direction": "related",
+      "population": "",
+      "sentence": "We discuss implications for designing family-resembling companion-coach avatars with clear boundaries, privacy-preserving personalization, and supervised deployment in rehabilitation workflows."
+     }
+    ],
+    "session": "Posters (Thursday)",
+    "when": "Thu 16 ~16:15",
+    "room": "Area 1 + 2 + 3: posters"
+   },
+   "out": {
+    "verdict": "agrees",
+    "card": 1,
+    "highlight": "such companions may reduce loneliness",
+    "why_type": "tests_your_question",
+    "why_slots": [
+     "six stroke patients and their family members"
+    ],
+    "ask_them": "Did loneliness reduction hold across patients, or differ by how much family contact they had?"
+   }
+  },
+  {
+   "question": "Can conversational agents reduce loneliness?",
+   "cand": {
+    "id": 229479,
+    "title": "``Thank God I’m Fly!'': A Gyaru Persona Chatbot for Adopting a Positive Mindset to Prevent and Mitigate Negative Emotions",
+    "abstract": "Conversational agents have been explored to support emotion regulation and reduce users' distress, and their personas are often designed to be empathetic and approachable. However, much prior work focuses on coping after stress has occurred, and overly empathic personas can suggest harmful thinking for users. To address these limitations, we explore a new mindset, ``Gyaru-mind'': a Japanese cultural mindset that emphasizes positivity, self-respect, and frankness. We therefore built a text-based chatbot, ``GYARU-CHAT'', to help users adopt Gyaru-mind. In this system, an AI agent ``GYARU-AI'' acts as a role model of Gyaru-mind and selects a response mode from the user’s input to balance empathetic and frank stances. In addition, GYARU-AI estimates a prototype Gyaru-mind index, ``GYARU-MIDX'', to make the user’s Gyaru-mind level visible. Our study revealed that chatting with a Gyaru-minded persona increases users' positive emotions.",
+    "cards": [
+     {
+      "n": 1,
+      "status": "result",
+      "factor": "chatting with a gyaru-minded persona",
+      "outcome": "users' positive emotions",
+      "direction": "increases",
+      "population": "",
+      "sentence": "Our study revealed that chatting with a Gyaru-minded persona increases users' positive emotions."
+     },
+     {
+      "n": 2,
+      "status": "claim",
+      "factor": "gyaru-midx",
+      "outcome": "user’s gyaru-mind level",
+      "direction": "related",
+      "population": "",
+      "sentence": "In addition, GYARU-AI estimates a prototype Gyaru-mind index, ``GYARU-MIDX'', to make the user’s Gyaru-mind level visible."
+     },
+     {
+      "n": 3,
+      "status": "claim",
+      "factor": "gyaru-mind",
+      "outcome": "positivity",
+      "direction": "related",
+      "population": "",
+      "sentence": "To address these limitations, we explore a new mindset, ``Gyaru-mind'': a Japanese cultural mindset that emphasizes positivity, self-respect, and frankness."
+     },
+     {
+      "n": 4,
+      "status": "claim",
+      "factor": "gyaru-mind",
+      "outcome": "self-respect",
+      "direction": "related",
+      "population": "",
+      "sentence": "To address these limitations, we explore a new mindset, ``Gyaru-mind'': a Japanese cultural mindset that emphasizes positivity, self-respect, and frankness."
+     },
+     {
+      "n": 5,
+      "status": "claim",
+      "factor": "gyaru-mind",
+      "outcome": "frankness",
+      "direction": "related",
+      "population": "",
+      "sentence": "To address these limitations, we explore a new mindset, ``Gyaru-mind'': a Japanese cultural mindset that emphasizes positivity, self-respect, and frankness."
+     }
+    ],
+    "session": "Posters (Tuesday)",
+    "when": "Tue 14 ~16:15",
+    "room": "Area 1 + 2 + 3: posters"
+   },
+   "out": {
+    "verdict": "new_angle",
+    "card": 1,
+    "highlight": "increases users' positive emotions",
+    "why_type": "same_goal_new_method",
+    "why_slots": [
+     "a text-based chatbot"
+    ],
+    "ask_them": "Did chatting with GYARU-CHAT change users' feelings of loneliness or social connection?"
+   }
+  }
+ ]
+}

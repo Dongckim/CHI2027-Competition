@@ -71,8 +71,9 @@ export function checkWhy(out, cand, abstract) {
   return { ok: true, why: null };
 }
 
-/** The list line: the template with its slots. Only call on an answer checkWhy passed. */
-export const whyLine = out => LINE[out.why_type].replace(/\{(\d)\}/g, (_, i) => squash(out.why_slots[Number(i)]));
+/** The list line: the template with its slots, or null for an unrelated talk (no reason to give; sample 12/02 showed one).
+ * Only call on an answer checkWhy passed. */
+export const whyLine = out => out.verdict === 'unrelated' ? null : LINE[out.why_type].replace(/\{(\d)\}/g, (_, i) => squash(out.why_slots[Number(i)]));
 
 /** Where the highlight sits in our abstract, as UTF-16 offsets for a <mark> (null when not found). */
 export function highlightAt(abstract, out, cand) {

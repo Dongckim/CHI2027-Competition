@@ -106,3 +106,7 @@ test('why fixtures: every saved real answer still passes the checks (tests/why/s
     for (const a of JSON.parse(readFileSync(new URL(f, dir), 'utf8')).answers) assert.ok(checkWhy(a.out, a.cand, a.cand.abstract).ok, `${f}: ${a.cand.title}`);
   }
 });
+
+test('why: an unrelated talk gets no reason line', () => {
+  assert.equal(whyLine({ ...good, verdict: 'unrelated', why_type: 'tests_your_question', why_slots: ['240 clinicians'] }), null);
+});
