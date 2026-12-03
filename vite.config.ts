@@ -14,6 +14,7 @@ const TYPES: Record<string, string> = { '.json': 'application/json', '.html': 't
 // share and qa locally. Same Request → Response handlers; env from .env.local when there is one.
 const API: Record<string, () => Promise<{ default: (r: Request, env: Record<string, string | undefined>) => Promise<Response> }>> = {
   '/api/share': () => import('./functions/share.mjs'), '/api/qa': () => import('./functions/qa.mjs'), '/api/og': () => import('./functions/og.mjs'),
+  '/api/why': () => import('./functions/why.mjs'),
 };
 const apiMiddleware = (server: { middlewares: { use: (f: (req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse, next: () => void) => void) => void } }) => {
   try { process.loadEnvFile(resolve(repo, '.env.local')); } catch { /* optional */ }
@@ -28,7 +29,8 @@ const apiMiddleware = (server: { middlewares: { use: (f: (req: import('node:http
     const handler = (await load()).default;
     const r = await handler(new Request(`http://localhost${req.url}`, { method: req.method, headers: req.headers as HeadersInit, body }), process.env);
     res.writeHead(r.status, Object.fromEntries(r.headers));
-    res.end(Buffer.from(await r.arrayBuffer()));
+    if (r.body) for await (const c of r.body) res.write(c); // as it comes: /api/why sends one line per talk
+    res.end();
   });
 };
 
