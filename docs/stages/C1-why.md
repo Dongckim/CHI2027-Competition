@@ -144,3 +144,4 @@ POST /api/why   X-ARC-Device: <폰 토큰>   { question, talks: [후보 ≤20] }
 - + New question: 홈 세그먼트 아래 질문 줄 맨 앞, 파란 알약, 질문이 하나여도 늘 보임
 - 인앱 주소: 인앱 브라우저(LinkedIn 추가)에서는 주소가 늘 `#/v7/<화면>~arc=<data>`를 달고 있음(바뀐 뒤 0.8초) → 앱의 ⋯ → 외부 브라우저로 열기만 해도 따라감. 폰 브라우저에서 ~arc=가 오면 "Bring your ARC here?". 받기 링크(#/v7/r/…)에는 안 붙임. iPhone에서 앱이 Safari를 바로 열게 할 수는 없음(⋯ 한 번은 필요)
 - 확인: 흉내 Instagram·LinkedIn(iPhone) → 질문 만들기 → 주소에 ~arc=(약 0.9–1 KB) → 새 브라우저로 그 주소 → Bring → 홈에 질문, 주소 정리. v7-check 190/190(막대 = 공유 막대 다섯 칸, + New question, 삭제 → Undo)
+- 새 탭(12/03, fix/tabs-sync): 사용자 「safari로 잘 넘어가는데 그게 기존 메인탭에서 열리지 않고 새로운탭에서 열리니까 … 새로운 arc를 만드는 느낌」 — 폰 브라우저는 외부에서 연 주소를 새 탭으로 엶(막을 수 없음). 이제 새 탭에서 가져오면 같은 브라우저의 ARC 탭에 "Added from your other browser · …" 토스트와 함께 바로 나타나고, 새 탭은 "It's in your ARC … you can close this one". 함께 고친 버그: Arc 저장소가 IndexedDB를 연 뒤에도 3초 타이머가 돌아 모든 탭이 "메모리만"으로 바뀌어 다른 탭의 저장을 다시 읽지 않았음(audit 11/27부터) → 열렸으면 타이머 무시
