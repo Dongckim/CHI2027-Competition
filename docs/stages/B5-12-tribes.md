@@ -110,3 +110,11 @@
 - 엉뚱한 입력(12/02): 사용자 「Chicago bears … 빈 페이지 말고 … CHI에 연관된게 없으니 다시 입력해라 아니면 몇개 미만이니 다시 입력해라」 → 05 입력 화면에서 0.6초 뒤 엔진 ask 화면의 `matching`·`warning`을 받아: 0편이면 「Nothing at CHI matches this」 + 버튼 비활성(「Change the words to continue」), 5편 미만이거나 엔진 경고면 「Only N CHI talks match this」 + 다시 입력 권함(진행은 됨). mock 엔진은 값이 없어 안 보임. 해석(확인 전), 디자이너 확인 전
 - 빈 결과(12/02): 사용자 「VR Actually Helps blinds 이렇게 했는데도 0편」 → 엔진이 문장을 못 읽어(물음표 없음, "Actually", "blinds") 7개 모두 신뢰도 0.1 채우기였고, 0.3 이하 숨기기로 다 빠져 빈 홈이 됨. 이제 10에서 발표 0개면 저장하지 않고 「ARC found no CHI talks for this」 + 「Change my words」(05로, 입력 유지). 05의 경고 문구도 「ask it as a question: "Does X increase Y?"」. "blinds"를 blind로 읽는 것·질문 꼴이 아닌 문장 읽기는 원준(엔진 파서)
 - 가로 줄(12/02): 사용자 「가로 슬라이더가 약간 촌스럽달까」 → `.v7-rail`(v7.css): 시스템 스크롤바 숨김, 넘기면 항목에 맞춰 멈춤, 오른쪽 28px 흐려짐. 홈 질문 칩·People near…·14 Neighbourhoods. 디자이너 확인 전
+
+## ⑪ 모델 12/03 (원준 #162 → stage/B6-model-1203, 12/03)
+사용자 「둘 다 진행해줘」. 원준 #162는 base가 옛 브랜치(recsys/library-12-02)라 main에서 딴 이 브랜치로 가져옴(recsys/만 바뀜, 11파일)
+- 모델: model-2026-12-03, SHA256 af5b9c7f…0f49c5(받아서 일치 확인), 29,314,104 바이트
+- 같은 질문 16개 비교(옛 12/02d → 새 12/03): Agrees 15 → 14이지만 빠진 것은 틀린 Agrees(voice assistants "agreeable older adults penalized", 개발자 불신에 "AI reduced workload", mid-air 비교에 진동 생성 도구 3개), 생긴 것은 LLM 튜터 0 → 3(Scaffolding Cards 등 원인의 구체적 예). 질문 해석: voice assistants(x=voice assistants, 맥락 older adults)·distrust(방향 −)·mid-air vs vibration 고쳐짐, How·What 질문은 여전히 논문 문장을 해석으로 가져옴(blind·fitness). 앱 필터 뒤 보이는 발표 98 → 87
+- 단어: beekeeping·Chicago bears 테마 0, phenomenology 1, sleep에 "Devices that improve sleep" 생김. dark mode는 여전히 dark patterns(앱의 단어 거르기가 "dark"로 통과시킴)
+- 앱 호환: 모델 넣은 빌드에 v7-check --url 180/180. 원준 답: `_shared`·`question()` 유지, 공개 API `parse`·`overlap`, `neighbourhoods`(두 동네 고르기 B에 쓸 값)
+- **머지 전 필요**: Vercel 환경 변수(Production·Preview) `MODEL_URL`=https://github.com/Dongckim/CHI2027-Competition/releases/download/model-2026-12-03/chi2026-retriever.zip, `MODEL_SHA256`=af5b9c7fe428e6e253fb6667a8669dbc6d550b886b5851d37a48f151bf0f49c5
