@@ -308,7 +308,7 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: 
     <div className="rise">
       {check
         ? <TalkRow kind={kind} title={t.title} meta={meta} checked={check.on} onCheck={check.toggle} />
-        : <TalkRow kind={kind} title={t.title} meta={meta} why={why ?? undefined} live={isLive(t, now)} note={note ?? (own ? "You're presenting" : undefined)}
+        : <TalkRow kind={kind} title={t.title} meta={meta} why={why ?? undefined} live={isLive(t, now)} note={note ?? (own ? 'Your talk' : undefined)}
             onOpen={() => push(`talk/${encodeURIComponent(k)}`)} added={added} onAdd={noAdd ? undefined : add} onMore={() => setOpen(true)} />}
       <Sheet open={open} onClose={() => setOpen(false)} label="Talk options">
         <h2 className="text-[17px] leading-[1.25] font-extrabold break-words">{t.title}</h2>

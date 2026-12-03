@@ -193,4 +193,4 @@ CHI 2027 Digital Experience Competition 출품작. 모바일 웹, 로그인 없�
 - 남은 것: Vercel MODEL 값 교체 뒤 머지, 새 모양 4개 디자이너, 모델 약점 원준(docs/handoff/wonjune.md 끝) (docs/stages/B5-12-tribes.md)
 - D1 정보 구조 (2026-12-03, stage/D1-ia, #180·#181·PR 3): 질문 = Home(By mix | By day, 칩 줄, + New 시트), 시간 약속 = My CHI(Today/This week, Questions 시트, Choose one → Saved), 관심·기록 = After CHI(숫자·What you explored·Heard·Saved·Asked at talks)
 - overlap.js 실제 시간 겹침(같은 방 아님), + Add·⋯ 줄, 저자의 모든 발표 자동 내 일정. v7-check 216/216, qa:auto 10/10, npm test 201
-- 남은 것: main 머지는 사용자 OK 뒤(제출 후), ✓ Answered 기준 확인 필요, 실기기 (docs/stages/D1-ia.md, designer.md §42)
+- 고침(PR 4): Answered 추정 제거(Waiting/Talk ended · ▲ N), Your talk = 07r에서 고른 논문만, Your other papers + Add. 남은 것: main 머지는 사용자 OK 뒤(제출 후), 실기기 (docs/stages/D1-ia.md, designer.md §42)

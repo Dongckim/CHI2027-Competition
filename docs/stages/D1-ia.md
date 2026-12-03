@@ -4,6 +4,7 @@
 ## ① 만든 것
 - PR #180: 발표 줄 + Add / ✓ Added와 ⋯ 시트(Save for later · Open talk · Not relevant · My picks), `overlap.js`(실제 시간 구간, 같은 방은 겹침 아님), 폰 키 hidden·origin·view·recent·me·mine·paperOf, 저자의 모든 발표 → 내 일정
 - PR #181: Home = 발표 당일 배너 · 질문 칩(최근 순, friend, All (N)) · + New 시트 · 제목 아래 From a friend / Your talk · N of M in your day · By mix | By day(`screens/byday.tsx`, Choose one → Saved + Undo). My CHI = Questions N/M 시트 · Today / This week / After CHI · 질문 칩 · 내 발표 진한 테두리 · ♡ Saved N ›
+- PR 4(고침): Answered 추정 제거, "You're presenting" → "Your talk"(07r에서 고른 논문만 자동 추가), Your other papers (N) + Add, 금요일 ⚠ 칸 여백, WebKit 200% 검사에 D1 화면 5개
 - PR 3: After CHI(`screens/after.tsx`) 숫자 카드(0 숨김) · What you explored · Heard · Saved(+ Copy reading list) · Asked at talks(`askedOn` 키), Got a link? 카드·From friends 칸·Home Read later 삭제, 옮기기 링크가 새 키도 합침
 
 ## ② 통과 기준 결과
@@ -16,7 +17,7 @@
 - 숨긴 질문은 줄만 숨기고 겹침은 늘 셈(사용자 「Overlaps are always checked across every question.」)
 
 ## ④ 남은 문제
-- ✓ Answered는 발표가 끝났는지로만 판단(Q&A에 답 상태 없음) — 확인 필요
+- Asked at talks는 사실만(Waiting / Talk ended · ▲ 표 수). 진짜 Answered는 결선에서 발표자 화면이 표시(designer.md §42)
 - 실기기·VoiceOver 확인 안 함, 200% 글자는 v7-webkit 검사 범위만
 
 ## ⑤ 다음 단계가 알아야 할 것

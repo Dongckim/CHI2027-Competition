@@ -34,14 +34,14 @@ export function DayGrid({ day, onDay, dots, count, clashes, label }: { day: stri
         const on = d === day, l = dots(d), n = clashes(d), c = count(d);
         return (
           <button key={d} type="button" aria-pressed={on} onClick={() => onDay(d)}
-            className={cx('flex min-h-[44px] flex-col items-center gap-[3px] rounded-[14px] border px-[2px] pt-[8px] pb-[8px]', on ? 'border-2 border-v7-ink bg-v7-card' : 'border-v7-line bg-v7-card')}>
+            className={cx('flex min-h-[44px] flex-col items-center gap-[3px] rounded-[14px] border px-[2px] pt-[8px] pb-[10px]', on ? 'border-2 border-v7-ink bg-v7-card' : 'border-v7-line bg-v7-card')}>
             <span className="text-[12px] font-bold text-v7-muted">{shortDay(d)}</span>
             <span className="text-[20px] leading-none font-bold">{dateNum(d)}</span>
             <span aria-hidden="true" className="flex min-h-[7px] max-w-[48px] flex-wrap items-center justify-center gap-[3px]">
               {l.slice(0, 8).map(x => <i key={x.key} className="size-[7px] rounded-full" style={x.filled ? { background: x.color } : { boxShadow: `inset 0 0 0 1.5px ${x.color}` }} />)}
             </span>
             <span aria-hidden="true" className="text-[12px] leading-[14px] font-bold text-v7-muted tabular-nums">{c || ''}</span>
-            <span aria-hidden="true" className="min-h-[14px] text-[12px] leading-[14px] font-extrabold text-v7-ink">{n ? `⚠ ${n}` : ''}</span>
+            <span aria-hidden="true" className="min-h-[16px] text-[12px] leading-[16px] font-extrabold text-v7-ink">{n ? `⚠ ${n}` : ''}</span>
             <span className="sr-only">{`, ${longDay(d)}, ${plural(c, 'talk')}${n ? `, ${plural(n, 'overlap')} to sort out` : ''}`}</span>
           </button>
         );
@@ -72,7 +72,7 @@ export function ChooseOne({ a, b, nameOf }: { a: Talk; b: Talk; nameOf: (k: stri
       {line(a)}{line(b)}
       <div className="flex flex-wrap gap-[8px] pt-[4px]">
         {[[a, b], [b, a]].map(([k, d]) => (
-          <button key={k.key} type="button" onClick={keep(k, d)}
+          <button data-v7-button data-v7-wrap key={k.key} type="button" onClick={keep(k, d)}
             className="min-h-[44px] rounded-full border border-v7-accent bg-v7-card px-[16px] py-[10px] text-left text-[14px] font-bold text-v7-accent">
             Keep {k.room || cut(k.title, 24)}
           </button>
