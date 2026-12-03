@@ -3,6 +3,7 @@
 // (also 664 tall: Safari with its toolbars), and button words on one line at 100% and 200% text. Safari draws Google Sans Flex a little wider than Chrome; this is where a
 // label that fits in Chrome breaks. Needs once: npx playwright install webkit.
 // npm run build && node tests/v7/v7-webkit.mjs [--motion]
+import { readFileSync } from 'node:fs';
 import { webkit, devices } from 'playwright';
 import { startServer, reporter } from '../qa/cdp.mjs';
 import { buttonsProbe } from '../qa/screens.mjs';
@@ -66,6 +67,51 @@ try {
   await page.locator('main input').fill('trust');
   R.check('26 search results', await page.waitForFunction(() => document.querySelectorAll('main .t-title-row').length > 0, null, { timeout: 20000 }).then(() => true, () => false));
   await wide('26');
+  // D1 screens at 200% text (사용자 12/03): Home By day, a Choose one card, My CHI Today / This week / After CHI. Besides the
+  // button rule above, every text inside the day cells and the Choose one card is doubled: nothing may leave its box or the page
+  const deep = async screen => {
+    const r = await page.evaluate(async () => {
+      const boxes = [...document.querySelectorAll('[aria-label^="Days of CHI"] button, [aria-label="Choose one talk"]')];
+      const els = boxes.flatMap(b => [b, ...b.querySelectorAll('*')]);
+      const was = els.map(e => e.style.fontSize);
+      els.forEach(e => { e.style.fontSize = (parseFloat(getComputedStyle(e).fontSize) * 2) + 'px'; });
+      await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+      const vis = b => { const out = [], w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+        for (let t = w.nextNode(); t; t = w.nextNode()) if (t.textContent.trim() && !t.parentElement.closest('.sr-only')) { const rg = document.createRange(); rg.selectNodeContents(t); out.push(...rg.getClientRects()); }
+        return out; };
+      const cut = boxes.filter(b => { const r = b.getBoundingClientRect();
+        return vis(b).some(q => q.width >= 1 && (q.bottom > r.bottom + 1 || q.right > r.right + 1 || q.left < r.left - 1)); })
+        .map(b => b.innerText.replace(/\s+/g, ' ').slice(0, 24));
+      const over = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+      els.forEach((e, i) => { e.style.fontSize = was[i]; });
+      return { boxes: boxes.length, cut, over };
+    });
+    R.check(`${screen}: day cells and Choose one at 200% text, nothing cut`, !r.cut.length && r.over <= 1, r);
+    await wide(screen);
+  };
+  // two first talks of parallel paper sessions in different rooms: a real overlap in the day
+  const ses = JSON.parse(readFileSync(new URL('../../data/build/chi2026/sessions.json', import.meta.url), 'utf8')).filter(x => x.type === 'Paper' && x.timing === 'talks' && x.contentKeys?.length);
+  let pair = null;
+  for (const x of ses) { const y = ses.find(z => z !== x && z.start === x.start && z.roomKey !== x.roomKey); if (y) { pair = [x.contentKeys[0], y.contentKeys[0]]; break; } }
+  await page.evaluate(keys => { const d = JSON.parse(localStorage.getItem('arc.device')); d.v7.day = [...new Set([...d.v7.day, ...keys])]; localStorage.setItem('arc.device', JSON.stringify(d)); }, pair ?? []);
+  await page.goto(`${server.base}#/v7/home`); await page.reload();
+  R.check('13 home again', await text('Made for your question'));
+  await page.getByRole('tab', { name: 'By day' }).tap();
+  R.check('13 By day', await text('suggested'));
+  await deep('13 By day');
+  await page.locator('[aria-label="Days of CHI for this question"] button', { hasText: '⚠' }).first().tap();
+  R.check('13 Choose one card', await page.locator('[aria-label="Choose one talk"]').first().waitFor({ timeout: 5000 }).then(() => true, () => false));
+  await deep('13 Choose one');
+  await page.getByRole('link', { name: 'My CHI' }).tap();
+  R.check('27 My CHI Today', await text('This week'));
+  await deep('27 Today');
+  await page.getByRole('tab', { name: 'This week' }).tap();
+  R.check('27 This week', await text('across'));
+  await page.locator('[aria-label="Days of CHI in your day"] button', { hasText: '⚠' }).first().tap();
+  await deep('27 This week');
+  await page.getByRole('tab', { name: 'After CHI' }).tap();
+  R.check('37 After CHI', await text('What you explored'));
+  await deep('37 After CHI');
   R.check('no page errors', !errors.length, errors.length ? { errors: errors.slice(0, 3) } : {});
   code = R.done();
 } catch (e) {

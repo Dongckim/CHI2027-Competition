@@ -20,11 +20,13 @@ import { useExploreData } from '../../explore/useExplore';
 import { searchTalks } from '../../../../data/scripts/search.mjs';
 import { Page, Eyebrow, Fine, Shelf, Card, Empty, Sheet, toast, useQuestion, isLive, TalkItem, type Question } from '../shell';
 import { Back, Field, GhostButton, Glyph, IconButton, KIND, MixTile, PendingTile, PrimaryButton, Segments, ShareButton, Tag, TextLink, type Kind } from '../ui';
-import { useV7, addToDay, removeFromDay, setCurrent, setWild, choose, unchoose, pairKey, setV7, addPick, removePick, addToMix, removeFromMix, type V7 } from '../state';
+import { useV7, addToDay, removeFromDay, setCurrent, setWild, choose, unchoose, pairKey, setV7, addPick, removePick, addToMix, removeFromMix, setView, mineOf, type V7 } from '../state';
 import { useProgramme, DAYS, longDay, shortDay, dateNum, initials, type Programme, type Talk } from '../programme';
 import { WHAT, kindIn, plainOf, isOpenQuestion, BAR_KINDS, type Mix } from '../mixes';
 import { push, tab } from '../nav';
 import { ShareSheet } from './share';
+import { ByDay } from './byday';
+import { PasteLink } from './talk';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -59,86 +61,6 @@ export function verdictOf(agree: number, depends: number, open = false, angle = 
   return 'By count, split between yes and it depends.';
 }
 
-// Interpretation (designer to confirm): only short slots (talks, ≤ 30 min) can overlap. Posters and demos run 90 min and
-// can be visited any time in them, so a poster beside a talk is not an overlap to sort out.
-const SHORT_SLOT = 30 * 60000;
-const timed = (t: Talk) => t.start != null && t.end != null && t.end - t.start <= SHORT_SLOT;
-export function overlaps(list: Talk[]) {
-  const out: [Talk, Talk][] = [];
-  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
-    const a = list[i], b = list[j];
-    if (timed(a) && timed(b) && a.start! < b.end! && b.start! < a.end!) out.push([a, b]);
-  }
-  return out;
-}
-
-const RANK: Record<string, number> = { agree: 0, depends: 1, angle: 2, wild: 3, theme: 3 };
-type Ctx = { p: Programme; v: V7; kindOf: (k: string) => Kind | undefined; heard: Set<string>; today: string; over: boolean };
-/** Which of two overlapping talks ARC suggests and why (prototype suggest); null when nothing tells them apart. */
-function suggestOf([x, y]: [Talk, Talk], day: Talk[], c: Ctx): [Talk, string] | null {
-  const ix = c.v.day.includes(x.key), iy = c.v.day.includes(y.key);
-  if (ix !== iy) return [ix ? x : y, "it's already in your day"];
-  const rx = RANK[c.kindOf(x.key) ?? ''] ?? 4, ry = RANK[c.kindOf(y.key) ?? ''] ?? 4;
-  if (rx !== ry) { const k = rx < ry ? x : y; return [k, `it answers your question more directly (${KIND[c.kindOf(k.key)!].name})`]; }
-  const before = day.filter(t => t.start! < Math.min(x.start!, y.start!) && !c.v.skip.includes(t.key)).pop();
-  const wx = c.p.walk(before?.roomKey ?? null, x.roomKey), wy = c.p.walk(before?.roomKey ?? null, y.roomKey);
-  if (wx == null || wy == null || wx === wy) return null;
-  return wx < wy ? [x, `it's a shorter walk (${wx} min)`] : [y, `it's a shorter walk (${wy} min)`];
-}
-
-type Insight = { key: string; k: string; h: ReactNode; b: ReactNode; color?: string; warn?: boolean; acts?: { label: string; on: () => void; sug?: boolean }[] };
-/** 23 cards for one day (prototype dayInsights), from real times, rooms and walks. */
-function dayInsights(day: string, list: Talk[], c: Ctx): Insight[] {
-  const ins: Insight[] = [];
-  const live = list.filter(t => !c.v.skip.includes(t.key));
-  const seated = live.filter(timed); // talks you sit through; posters and demos are visited any time in their 90 min
-  if (day < c.today && !c.over) {
-    const h = list.filter(t => c.heard.has(t.key)).length;
-    ins.push({ key: 'done', k: 'Done', h: `You heard ${h} of ${list.length} talks`, b: 'Saved talks are waiting in Read later.' });
-  }
-  for (const pair of overlaps(list)) {
-    const key = pairKey(pair[0].key, pair[1].key), kept = c.v.choice[key];
-    if (kept) {
-      const keep = pair.find(t => t.key === kept) ?? pair[0], other = pair.find(t => t !== keep)!;
-      ins.push({ key, k: 'Overlap sorted', h: `You chose ${short(keep.title)}`, b: `${short(other.title)} is skipped. Its slides and questions stay on the talk page.`,
-        acts: [{ label: 'Undo', on: () => unchoose(key) }] });
-      continue;
-    }
-    const s = suggestOf(pair, list, c);
-    const [a, b] = s ? [s[0], pair.find(t => t !== s[0])!] : pair;
-    const name = (t: Talk) => t.room || short(t.title);
-    const keep = (t: Talk) => () => { choose(key, t.key); toast(`Kept ${short(t.title)}`, () => unchoose(key)); };
-    ins.push({ key, k: `Overlap · ${pair[0].clock}`, warn: true, h: pair[0].start === pair[1].start ? 'Two of your talks start at the same time' : 'Two of your talks overlap',
-      b: <><b>{short(a.title)}</b>{a.room && ` (${a.room})`} and <b>{short(b.title)}</b>{b.room && ` (${b.room})`}.{s && ` ARC suggests the first because ${s[1]}.`}</>,
-      acts: s ? [{ label: `Keep ${name(a)} (suggested)`, on: keep(a), sug: true }, { label: `Go to ${name(b)} instead`, on: keep(b) }]
-        : [{ label: `Keep ${name(a)}`, on: keep(a) }, { label: `Keep ${name(b)}`, on: keep(b) }] });
-  }
-  const agree = live.filter(t => c.kindOf(t.key) === 'agree'), dep = live.filter(t => c.kindOf(t.key) === 'depends');
-  if (agree.length && dep.length) {
-    ins.push({ key: 'both', k: 'Both sides, one day', h: `${agree.length} agree${agree.length === 1 ? 's' : ''}, ${dep.length} show${dep.length === 1 ? 's' : ''} where it depends`,
-      // two posters (or demos) on show at the same time are seen one after the other, not "at 14:15, then at 14:15"
-      b: agree[0].start === dep[0].start
-        ? `${short(agree[0].title)} and ${short(dep[0].title)} are both on at ${agree[0].clock}${agree[0].room === dep[0].room ? ` in ${agree[0].room}` : ''}. See one, then the other, and ask the second author about the first result.`
-        : `Hear ${short(agree[0].title)} at ${agree[0].clock}, then ${short(dep[0].title)} at ${dep[0].clock}. A good day to ask the second author about the first result.` });
-  }
-  const rooms = new Map<string, Talk[]>();
-  for (const t of seated) if (t.room) rooms.set(t.room, [...(rooms.get(t.room) ?? []), t]);
-  for (const [r, ts] of rooms) if (ts.length > 1) {
-    const times = ts.map(t => t.clock);
-    ins.push({ key: `stay-${r}`, k: 'Stay put', h: `${ts.length} talks in ${r}`, b: `${times.slice(0, -1).join(', ')} and ${times.at(-1)}. Keep your seat between them.` });
-  }
-  for (let i = 1; i < seated.length; i++) {
-    const a = seated[i - 1].end!, b = seated[i].start!;
-    if (b - a >= 150 * 60000) { ins.push({ key: 'free', k: 'Free time', h: `${clockOf(c.p, a)}–${seated[i].clock} is open`, b: 'Good time for posters and demos, or to catch an author from the morning.' }); break; }
-  }
-  if (seated.length > 1) {
-    const walks = seated.slice(1).map((t, i) => (t.roomKey === seated[i].roomKey ? 0 : c.p.walk(seated[i].roomKey, t.roomKey))).filter((w): w is number => w != null);
-    if (walks.length) ins.push({ key: 'walk', k: 'Walking', h: `About ${walks.reduce((s, w) => s + w, 0)} min between rooms`, b: walks.some(w => w >= 7) ? 'One room is far. Leave a few minutes early.' : 'All rooms are close together.' });
-  }
-  return ins;
-}
-const clockOf = (p: Programme, ms: number) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: p.tz }).format(ms);
-
 // ── Small parts ──
 const daysOf = (p: Programme, keys: string[]) => DAYS.filter(d => keys.some(k => p.talk(k)?.day === d)).map(shortDay);
 const whenOf = (p: Programme, keys: string[]) => [plural(keys.length, 'talk'), daysOf(p, keys).join(', ')].filter(Boolean).join(' · ');
@@ -167,19 +89,11 @@ function TopBar({ eyebrow, title, onShare }: { eyebrow?: ReactNode; title?: stri
 }
 
 // ── 13 / 24 / 23 / 37 Home ──
-type Seg = 'today' | 'week' | 'after';
-let lastSeg: Seg | null = null; // kept across Back (Home remounts)
 
 export function Home() {
   const q = useQuestion(), p = useProgramme(), now = useNow(), arcs = useArcs(), v = useV7();
   const [share, setShare] = useState(false);
   const over = p ? isOver(now, { days: DAYS, timeZone: p.tz }) : false;
-  // a question just made (11 → Home) opens on Today, where its mixes appear one by one, whatever segment was last open
-  const fresh = (() => { try { return !!sessionStorage.getItem('v7.reveal'); } catch { return false; } })();
-  if (fresh) lastSeg = 'today';
-  const [seg, setSegState] = useState<Seg>(lastSeg ?? (over ? 'after' : 'today'));
-  const setSeg = (s: Seg) => { lastSeg = s; setSegState(s); };
-  useEffect(() => { if (!lastSeg && over) setSegState('after'); }, [over]);
   if (q === undefined || !p) return <Page label="Home" tabs="home"><p role="status" className="t-body text-v7-muted">Loading…</p></Page>;
   if (!q) {
     return (
@@ -196,35 +110,14 @@ export function Home() {
   // morning; 사용자 12/03 「Good Morning 도 시간 맞춰서 바꿔뜨게」); at CHI the phone's time is the venue's
   const hour = new Date(realNow()).getHours();
   const greet = over ? 'CHI is over' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  const mine = (arcs ?? []).filter(a => a.source === 'mine');
   return (
     <Page label="Home" tabs="home">
       <TopBar title={greet} onShare={() => setShare(true)} />
-      <div className="rise"><Segments label="When" value={seg} onChange={setSeg} options={[{ id: 'today', name: 'Today' }, { id: 'week', name: 'This week' }, { id: 'after', name: 'After CHI' }]} /></div>
-      {/* Your questions, always one row under the segments, led by + New question (사용자 12/03 「Another Question 추가하는 버튼이 눈에
-          확 안띄어서 … 여러가지 질문을 계속 생성할 수 있도록」): new is the one filled pill, the questions are outlined */}
-      {(
-        <div role="group" aria-label="Your questions" className="v7-rail rise -mx-[18px] -mt-[4px] flex gap-[6px] px-[18px] py-[6px]">
-          {/* "+ New" (사용자 12/03 「+ new question 말고 + new 정도로」); the screen reader hears the whole name */}
-          <button type="button" onClick={askNew} aria-label="New question"
-            className="relative inline-flex h-[32px] shrink-0 items-center gap-[4px] rounded-full bg-v7-accent px-[12px] t-label-semibold text-white before:absolute before:-inset-y-[6px] before:inset-x-0 before:content-['']">
-            <span aria-hidden="true" className="text-[17px] leading-none">+</span><span aria-hidden="true">New</span>
-          </button>
-          {mine.map(a => {
-            const on = a.id === q.arc.id;
-            return (
-              <button key={a.id} type="button" aria-pressed={on} onClick={() => setCurrent(a.id)}
-                className={cx('relative inline-flex h-[32px] max-w-[220px] shrink-0 items-center rounded-full border px-[12px] before:absolute before:-inset-y-[6px] before:inset-x-0 before:content-[""]',
-                  on ? 'border-v7-ink bg-v7-card text-v7-ink t-label-semibold' : 'border-v7-line bg-transparent text-v7-muted t-body-small')}>
-                <span className="block truncate">{a.query}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {seg === 'today' ? <Today key={q.arc.id} q={q} p={p} now={now} v={v} onShare={() => setShare(true)} />
-        : seg === 'week' ? <Week q={q} p={p} now={now} v={v} over={over} />
-        : <Wrapped q={q} p={p} v={v} onShare={() => setShare(true)} />}
+      {/* stage D1 (사용자 결정 12/03, designer.md §41): the question leads, time is a view inside it (By mix | By day); the time
+          views of your whole day are My CHI's. Your talk today: a small banner on that day only */}
+      <PresentToday p={p} now={now} over={over} />
+      <QuestionRail current={q.arc.id} />
+      <Today key={q.arc.id} q={q} p={p} now={now} v={v} onShare={() => setShare(true)} />
       <ShareSheet arc={q.arc} open={share} onClose={() => setShare(false)} />
     </Page>
   );
@@ -271,10 +164,14 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
   const people = [...new Map(upcoming.filter(t => t.first && authorOf(t.key)).map(t => [authorOf(t.key)!, t])).entries()].slice(0, 8).map(([person, t]) => ({ ...t, person }));
   const types = q.arc.filters?.types ?? [], fdays = q.arc.filters?.days ?? [];
   const total = useMemo(() => p.keys().filter(k => { const t = p.talk(k); return t && (!types.length || types.includes(t.kind)) && (!fdays.length || (t.day && fdays.includes(t.day))); }).length, [p, q.arc.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const view = v.view[q.arc.id] ?? 'mix'; // By mix by default; each question keeps the last one chosen (사용자 결정 9)
+  const inDay = q.keys.filter(k => v.day.includes(k)).length;
   return (
     <>
-      <Presenting />
       {q.mode === 'topic' ? <TopicBlock q={q} onShare={onShare} /> : <AnswerBlock q={q} revealed={revealed} done={done} onShare={onShare} />}
+      <p className="rise t-body-small text-v7-muted"><b className="text-v7-ink tabular-nums">{inDay}</b> of {plural(q.keys.length, 'talk')} in your day</p>
+      <div className="rise"><Segments label="View" value={view} onChange={x => setView(q.arc.id, x as 'mix' | 'day')} options={[{ id: 'mix', name: 'By mix' }, { id: 'day', name: 'By day' }]} /></div>
+      {view === 'day' ? <ByDay q={q} p={p} now={now} /> : <>
       <Shelf title={q.mode === 'topic' ? 'Themes' : 'Made for your question'} action={<TextLink arrow={false} onClick={() => push(`q/${q.arc.id}`)}>All talks ›</TextLink>} />
       {/* one grid for the reveal and after it, tiles keyed by mix: when the reveal ends nothing remounts or rises again */}
       <div className="rise grid grid-cols-2 gap-[10px]">{revealed != null && !done
@@ -313,9 +210,9 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
               </div>
             </>
           )}
-          <Card onClick={askNew}><Eyebrow>Another question?</Eyebrow><span className="t-body">Each question gets its own mixes.</span></Card>
         </>
       )}
+      </>}
     </>
   );
 }
@@ -362,6 +259,7 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
         <div className="flex min-w-0 flex-col gap-[3px]"><Eyebrow>Your question</Eyebrow><span className="text-[19px] leading-[1.25] font-semibold">{q.arc.query}</span></div>
         <QuestionMenu arc={q.arc} />
       </div>
+      <UnderTitle arc={q.arc} />
       {/* both lines sit in one cell, so the card is its final height from the start: it used to grow by ~75 px when the
           reveal ended and push the tiles down (사용자 「질문 등록할때도 한번 튕기는 형상」 12/02) */}
       <p role="status" className="grid text-[15px] leading-[1.35] font-extrabold">
@@ -440,6 +338,7 @@ function TopicBlock({ q, onShare }: { q: Question; onShare: () => void }) {
     <section aria-label="Your topic" className="rise flex flex-col gap-[8px] rounded-[18px] border border-v7-line bg-v7-card px-[14px] pt-[14px] pb-[12px]">
       <div className="flex flex-col gap-[3px]">
         <Eyebrow>Topic</Eyebrow><span className="text-[19px] leading-[1.25] font-semibold">{q.arc.query}</span>
+        <UnderTitle arc={q.arc} />
         <Fine>{plural(n, 'talk')} in your themes{count ? ` · about ${count} at CHI` : ''}</Fine>
         {count === 0 && <p className="t-body-small">No talk at CHI uses “{q.arc.query}”. Try another word or a question.</p>}
         {/* "about 1 at CHI" under themes about something else read as a match (review 12/02, "phenomenology") */}
@@ -477,183 +376,105 @@ function TopicBlock({ q, onShare }: { q: Question; onShare: () => void }) {
 }
 
 // 35: the person presents (started from "I have a paper at CHI")
-function Presenting() {
-  const v = useV7(), p = useProgramme(), token = useQaToken();
+/** Your talk, on the question you started from that paper (07p → 07r): when, where, and attendees' questions. */
+function YourTalk({ k }: { k: string }) {
+  const p = useProgramme(), token = useQaToken();
   const [n, setN] = useState<number | null>(null);
-  const key = v.presenting;
   useEffect(() => {
-    if (!key || !token) return;
+    if (!token) return;
     let live = true;
-    listQuestions(token, key).then(l => live && setN(l.filter(x => !x.hidden).length), () => {}); // offline or no server: no number
+    listQuestions(token, k).then(l => live && setN(l.filter(x => !x.hidden).length), () => {}); // offline or no server: no number
     return () => { live = false; };
-  }, [key, token]);
-  const t = key ? p?.talk(key) : null;
-  if (!key || !t) return null;
+  }, [k, token]);
+  const t = p?.talk(k);
+  if (!t) return null;
   return (
-    <Card onClick={() => push(`talk/${encodeURIComponent(key)}`)}>
-      <Eyebrow>{['Your talk', t.when, t.room].filter(Boolean).join(' · ')}</Eyebrow>
-      <span className="text-[17px] leading-[1.25] font-semibold">{t.title}</span>
+    <button type="button" onClick={() => push(`talk/${encodeURIComponent(k)}`)}
+      className="flex min-h-[44px] flex-col gap-[2px] rounded-[12px] border-2 border-v7-ink bg-v7-card px-[12px] py-[9px] text-left">
+      <span className="t-label-semibold">{['Your talk', t.when, t.room].filter(Boolean).join(' · ')}</span>
       <span className="t-label-small text-v7-accent">{n != null ? `${plural(n, 'question')} from attendees ›` : 'Questions from attendees ›'}</span>
-    </Card>
+    </button>
   );
 }
 
-// ── 23 / 23b This week ──
-let lastDay: string | null = null;
-function Week({ q, p, now, v, over }: { q: Question; p: Programme; now: number; v: V7; over: boolean }) {
-  const heard = heardOf(useDevice()) as Set<string>;
-  const today = localDay(now, p.tz) as string;
-  const [more, setMore] = useState(false);
-  const kindOf = (k: string) => kindIn(q.arc, q.wild, k);
-  const c: Ctx = { p, v, kindOf, heard, today, over };
-  const per = DAYS.map(d => [...new Set([...q.keys, ...v.day])].map(k => p.talk(k)).filter((t): t is Talk => !!t && t.day === d).sort((a, b) => a.start! - b.start!));
-  const open = (list: Talk[]) => overlaps(list).filter(([a, b]) => !v.choice[pairKey(a.key, b.key)]).length;
-  const [day, setDayState] = useState(() => lastDay ?? (DAYS.includes(today) ? today : DAYS[per.findIndex(l => l.length)] ?? DAYS[0]));
-  const setDay = (d: string) => { lastDay = d; setDayState(d); setMore(false); };
-  const nOpen = per.reduce((s, l) => s + open(l), 0);
-  const busiest = per.some(l => l.length) ? longDay(DAYS[per.reduce((b, l, i) => (l.length > per[b].length ? i : b), 0)]).split(',')[0] : null;
-  const list = per[DAYS.indexOf(day)] ?? [];
-  const ins = dayInsights(day, list, c), shown = more ? ins : ins.slice(0, 3);
-  const clash = new Set(overlaps(list).flatMap(pr => pr.map(t => t.key)));
-  const toAdd = list.filter(t => !v.skip.includes(t.key) && !v.day.includes(t.key)).map(t => t.key);
-  const addDay = () => {
-    if (!toAdd.length) { toast('Already in your day'); return; }
-    addToDay(toAdd);
-    toast(`Added ${plural(toAdd.length, 'talk')}${open(list) ? '. Sort out the overlap above.' : ''}`, () => removeFromDay(toAdd));
-  };
-  const weekday = longDay(day).split(',')[0];
+/** Under the question's title: a friend's question says so; a question started from your paper shows that talk. */
+function UnderTitle({ arc }: { arc: Arc }) {
+  const v = useV7();
+  const paper = v.paperOf[arc.id];
   return (
     <>
-      <div role="group" aria-label="Days of CHI" className="rise grid grid-cols-5 gap-[6px]">
-        {DAYS.map((d, i) => {
-          const l = per[i], n = open(l), on = d === day;
-          return (
-            <button key={d} type="button" aria-pressed={on} onClick={() => setDay(d)}
-              className={cx('flex min-h-[44px] flex-col items-center gap-[3px] rounded-[14px] border px-[2px] pt-[8px] pb-[9px]', on ? 'border-v7-ink bg-v7-ink text-v7-app' : 'border-v7-line bg-v7-card text-v7-ink')}>
-              <span className={cx('text-[12px] font-bold', on ? 'opacity-80' : 'text-v7-muted')}>{shortDay(d)}</span>
-              <span className="text-[20px] leading-none font-bold">{dateNum(d)}</span>
-              <span aria-hidden="true" className="flex h-[7px] max-w-[44px] flex-wrap items-center justify-center gap-[3px]">
-                {l.slice(0, 6).map(t => { const k = kindOf(t.key); return <i key={t.key} className="size-[6px] rounded-full" style={{ background: k ? KIND[k].color : on ? 'var(--v7-app)' : 'var(--v7-muted)' }} />; })}
-              </span>
-              <span aria-hidden="true" className={cx('min-h-[12px] text-[12px] leading-[12px] font-extrabold', on ? '' : 'text-v7-ink')}>{n ? `⚠ ${n}` : ''}</span>
-              <span className="sr-only">{`, ${longDay(d)}, ${plural(l.length, 'talk')}${n ? `, ${plural(n, 'overlap')}` : ''}`}</span>
-            </button>
-          );
-        })}
-      </div>
-      <p className="rise t-body-small text-v7-muted">
-        <b className="text-v7-ink">{countOf(q)}</b> across {plural(per.filter(l => l.length).length, 'day')} · {nOpen ? <><b className="text-v7-ink">{plural(nOpen, 'overlap')}</b> to sort out · </> : 'no overlaps · '}{busiest ? `busiest: ${busiest}` : ''}
-      </p>
-      <div className="rise flex items-baseline justify-between gap-[8px] pt-[6px]">
-        <h2 className="text-[19px] leading-[1.2] font-extrabold">{longDay(day)}{day === today && !over ? ' · Today' : ''}</h2>
-        <Fine>{plural(list.length, 'talk')}</Fine>
-      </div>
-      {!list.length ? (
-        <InsightCard i={{ key: 'empty', k: 'Nothing from your mixes', h: `Your mixes have no talks on ${weekday}.`, b: 'Use it to walk the posters, or add a talk from Search.', acts: [{ label: `Search ${weekday}`, on: () => tab('search') }] }} />
-      ) : (
-        <>
-          {shown.map(i => <InsightCard key={i.key} i={i} />)}
-          {ins.length > 3 && <div className="rise"><TextLink arrow={false} onClick={() => setMore(!more)}>{more ? 'Show less' : `Show ${ins.length - 3} more`}</TextLink></div>}
-          <Shelf title="Timeline" action={<TextLink arrow={false} onClick={addDay}>{toAdd.length ? 'Add the day to My CHI' : '✓ All in your day'}</TextLink>} />
-          <div>
-            {list.map(t => {
-              const sk = v.skip.includes(t.key), isC = clash.has(t.key) && !sk && !Object.values(v.choice).includes(t.key);
-              return (
-                <div key={t.key} className="flex gap-[8px]">
-                  <span className="w-[44px] shrink-0 pt-[12px] text-[12px] leading-[1.2] font-bold text-v7-muted tabular-nums">{t.clock}</span>
-                  <div className={cx('min-w-0 flex-1', isC && 'border-l-[3px] border-v7-ink pt-[8px] pl-[10px]')}>
-                    {(sk || isC) && <span className="t-micro text-v7-ink">{sk ? 'Skipped' : 'Overlaps'}</span>}
-                    <TalkItem k={t.key} kind={kindOf(t.key)} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </>
+      {arc.source === 'received' && (
+        <p className="t-body-small text-v7-muted">From a friend · <button type="button" onClick={() => askEdit(arc.query)} className="relative font-semibold text-v7-accent underline before:absolute before:-inset-y-[12px] before:inset-x-0 before:content-['']">change it to make it yours</button></p>
       )}
+      {paper && <YourTalk k={paper} />}
     </>
   );
 }
 
-function InsightCard({ i }: { i: Insight }) {
-  // an overlap needs the person to choose: it lifts off the page like an alert, with solid buttons (user 12/02 「진짜 팝업처럼 … 내가
-  // 해야하는 건지 몰랐어」; 해석(확인 전), 디자이너 확인 전). Accent, not an angle colour: colour means an angle.
-  const warn = !!i.warn;
+/** Home's top, on your talk's day only (사용자 결정: 「Home 배너도 "Your talk today at {시간} · {방}"」). */
+function PresentToday({ p, now, over }: { p: Programme; now: number; over: boolean }) {
+  const v = useV7();
+  if (over) return null;
+  const today = localDay(now, p.tz);
+  const t = mineOf(v).map(k => p.talk(k)).filter((x): x is Talk => !!x && x.day === today && (x.end ?? 0) > now).sort((a, b) => a.start! - b.start!)[0];
+  if (!t) return null;
   return (
-    <div role={warn ? 'group' : undefined} aria-label={warn ? 'Choose one talk' : undefined}
-      className={cx('rise flex flex-col gap-[3px] rounded-[14px] px-[14px] py-[12px] text-[13px] leading-[1.45]',
-        warn ? 'border-2 border-v7-accent shadow-[0_8px_24px_rgba(20,22,27,0.14)]' : 'border border-v7-line bg-v7-card')}
-      style={warn ? { background: 'color-mix(in srgb, var(--v7-accent) 7%, var(--v7-card))' } : undefined}>
-      <span className="t-eyebrow flex items-center gap-[6px]" style={{ color: warn ? 'var(--v7-accent)' : i.color ?? 'var(--v7-muted)' }}>
-        {warn && <span aria-hidden="true" className="grid size-[18px] place-items-center rounded-full bg-v7-accent text-[12px] leading-none font-extrabold text-white">!</span>}
-        {warn ? `Choose one · ${i.k.replace(/^Overlap · /, '')}` : i.k}
-      </span>
-      <h3 className="text-[15px] leading-[1.35] font-extrabold">{i.h}</h3>
-      <span>{i.b}</span>
-      {i.acts && (
-        <div className={cx('flex flex-wrap pt-[6px]', warn ? 'gap-[8px] pt-[10px]' : 'gap-[6px]')}>
-          {i.acts.map(a => (
-            <button key={a.label} type="button" onClick={a.on}
-              className={cx('relative rounded-full border text-left font-bold',
-                // with a suggestion, only it is solid; the other stays an outline
-                warn ? cx('min-h-[44px] border-v7-accent px-[16px] py-[10px] text-[14px]', a.sug || !i.acts!.some(x => x.sug) ? 'bg-v7-accent text-white' : 'bg-v7-card text-v7-accent')
-                  : cx('min-h-[32px] bg-v7-app px-[11px] py-[7px] text-[12px] before:absolute before:-inset-y-[6px] before:inset-x-0 before:content-[""]', a.sug ? 'border-v7-accent text-v7-accent' : 'border-v7-line text-v7-ink'))}>{a.label}</button>
-          ))}
+    <button type="button" onClick={() => push(`talk/${encodeURIComponent(t.key)}`)}
+      className="rise flex min-h-[44px] items-center gap-[8px] rounded-[12px] border-2 border-v7-ink bg-v7-card px-[12px] py-[8px] text-left t-label-semibold">
+      <span aria-hidden="true">🎤</span>Your talk today at {t.clock}{t.room ? ` · ${t.room}` : ''}<span aria-hidden="true" className="ml-auto text-v7-muted">›</span>
+    </button>
+  );
+}
+
+/** Your questions as chips, most recently opened first, + New in front; a friend's question in the same row, marked. */
+function QuestionRail({ current }: { current: string }) {
+  const v = useV7(), arcs = useArcs();
+  const [all, setAll] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
+  const [link, setLink] = useState(false);
+  const rank = (id: string) => { const i = v.recent.indexOf(id); return i < 0 ? 1e6 : i; };
+  const list = (arcs ?? []).filter(a => a.source === 'mine' || (a.source === 'received' && v.friends.includes(a.id)))
+    .map((a, i) => ({ a, i })).sort((x, y) => rank(x.a.id) - rank(y.a.id) || x.i - y.i).map(x => x.a);
+  const chip = (a: Arc, wide = false) => {
+    const on = a.id === current, friend = a.source === 'received';
+    return (
+      <button key={a.id} type="button" aria-pressed={on} onClick={() => { setAll(false); setCurrent(a.id); }}
+        className={cx('relative inline-flex h-[32px] shrink-0 items-center gap-[6px] rounded-full border px-[12px] before:absolute before:-inset-y-[6px] before:inset-x-0 before:content-[""]',
+          wide ? 'max-w-full' : 'max-w-[220px]', on ? 'border-v7-ink bg-v7-card text-v7-ink t-label-semibold' : 'border-v7-line bg-transparent text-v7-muted t-body-small')}>
+        <span className="block truncate">{a.query}</span>
+        {friend && <span className="shrink-0 rounded-full bg-v7-line px-[6px] text-[12px] leading-[18px] font-semibold text-v7-ink">friend</span>}
+      </button>
+    );
+  };
+  return (
+    <>
+      <div role="group" aria-label="Your questions" className="v7-rail rise -mx-[18px] -mt-[4px] flex gap-[6px] px-[18px] py-[6px]">
+        {/* "+ New" (사용자 12/03 「+ new question 말고 + new 정도로」): a sheet with a new question or a link someone sent */}
+        <button type="button" onClick={() => { setLink(false); setNewOpen(true); }} aria-label="New question or link"
+          className="relative inline-flex h-[32px] shrink-0 items-center gap-[4px] rounded-full bg-v7-accent px-[12px] t-label-semibold text-white before:absolute before:-inset-y-[6px] before:inset-x-0 before:content-['']">
+          <span aria-hidden="true" className="text-[17px] leading-none">+</span><span aria-hidden="true">New</span>
+        </button>
+        {list.map(a => chip(a))}
+        {list.length >= 5 && (
+          <button type="button" onClick={() => setAll(true)}
+            className="relative inline-flex h-[32px] shrink-0 items-center rounded-full border border-v7-line px-[12px] t-label-semibold text-v7-accent before:absolute before:-inset-y-[6px] before:inset-x-0 before:content-['']">All ({list.length})</button>
+        )}
+      </div>
+      <Sheet open={all} onClose={() => setAll(false)} label="All your questions">
+        <h2 className="text-[17px] leading-[1.25] font-extrabold">All your questions</h2>
+        <div className="flex flex-col items-start gap-[8px]">{list.map(a => chip(a, true))}</div>
+      </Sheet>
+      <Sheet open={newOpen} onClose={() => setNewOpen(false)} label="New">
+        <div className="flex flex-col">
+          <button type="button" onClick={() => { setNewOpen(false); askNew(); }} className="flex min-h-[52px] items-center border-b border-v7-line text-left t-label-semibold">Ask a new question</button>
+          <button type="button" aria-expanded={link} onClick={() => setLink(true)} className="flex min-h-[52px] items-center text-left t-label-semibold">Open a link someone sent</button>
         </div>
-      )}
-    </div>
-  );
-}
-
-// ── 37 After CHI ──
-function Wrapped({ q, p, v, onShare }: { q: Question; p: Programme; v: V7; onShare: () => void }) {
-  const dev = useDevice();
-  const heard = heardOf(dev) as Set<string>;
-  const byKind = QUESTION_KINDS.map(k => [k, q.keys.filter(x => heard.has(x) && kindIn(q.arc, q.wild, x) === k).length] as const).filter(([, n]) => n);
-  const WORDS: Record<string, (n: number) => string> = {
-    agree: n => `${n} that ${n === 1 ? 'agrees' : 'agree'}`, depends: n => `${n} that ${n === 1 ? 'shows' : 'show'} where it depends`,
-    angle: n => `${n} from a new angle`, wild: n => plural(n, 'wildcard'),
-  };
-  const parts = byKind.map(([k, n]) => WORDS[k](n));
-  const line = parts.length ? `You heard ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]}.` : null;
-  // authors loaded up front: Safari refuses a clipboard write that follows an awaited fetch
-  const [people, setPeople] = useState<Record<string, { name: string }> | null>(null);
-  useEffect(() => { loadPeople().then(setPeople, () => setPeople({})); }, []);
-  const copy = async () => {
-    const keys = v.saved.length ? v.saved : toReadKeys([q.arc], heard);
-    try {
-      if (!people) throw new Error('not yet');
-      const items = keys.map(k => {
-        const raw = p.schedule.index.papers.get(k) as { title: string; authors?: string[]; doi: string | null } | undefined;
-        return { key: k, title: raw?.title ?? k, authors: (raw?.authors ?? []).map(a => people[a]?.name).filter((x): x is string => !!x), doi: raw?.doi ?? null };
-      });
-      await navigator.clipboard.writeText(readingTxt(items));
-      toast(`Reading list copied with DOI links (${plural(items.length, 'talk')})`);
-    } catch { toast("Couldn't copy here. Try again in the browser."); }
-  };
-  return (
-    <>
-      <div className="rise flex flex-col gap-[6px] rounded-[18px] bg-v7-accent p-[18px] text-v7-on-accent">
-        <span className="t-micro opacity-90">Your CHI</span>
-        <span className="t-title-page">You came with one question. Here's where it went.</span>
-      </div>
-      <div className="grid grid-cols-3 gap-[8px]">
-        {([[heard.size, 'talks heard'], [v.asked.length, v.asked.length === 1 ? 'question asked' : 'questions asked'], [v.saved.length, 'saved to read']] as const).map(([n, l]) => (
-          <div key={l} className="rise flex flex-col items-center gap-[2px] rounded-[14px] border border-v7-line bg-v7-card px-[6px] py-[12px] text-center">
-            <b className="text-[28px] leading-[1.1] font-extrabold tabular-nums">{n}</b><span className="t-fine whitespace-nowrap text-v7-muted">{l}</span>
-          </div>
-        ))}
-      </div>
-      <Card><Eyebrow>Your question</Eyebrow><span className="text-[17px] leading-[1.25] font-semibold">{q.arc.query}</span>{line && <span className="t-body-small text-v7-muted">{line}</span>}</Card>
-      <Shelf title="Read later" />
-      <div>{v.saved.length ? v.saved.map(k => <TalkItem key={k} k={k} kind={kindIn(q.arc, q.wild, k)} />) : <Empty>Nothing saved. Tap ♡ on a talk during CHI to keep it here.</Empty>}</div>
-      <div className="rise flex flex-wrap gap-[8px]">
-        <PrimaryButton size="small" onClick={onShare}>Share my CHI</PrimaryButton>
-        <GhostButton onClick={() => void copy()}>Copy reading list</GhostButton>
-      </div>
+        {link && <PasteLink />}
+      </Sheet>
     </>
   );
 }
+
 
 // ── 14 All talks ──
 export function AllTalks({ id }: { id: string }) {
@@ -698,7 +519,6 @@ export function MixView({ id, mix }: { id: string; mix: string }) {
   const [share, setShare] = useState(false);
   const [adding, setAdding] = useState(false);
   const [leaving, setLeaving] = useState<string | null>(null);
-  const [menu, setMenu] = useState<{ k: string; how: 'swap' | 'pick' | 'added' } | null>(null);
   if (q === undefined || !p) return <Page label="Mix"><Back /><p role="status" className="t-body text-v7-muted">Loading…</p></Page>;
   const m = q?.mixes.find(x => x.id === mix);
   if (!q || !m) return <Page label="Mix"><Back /><Empty>This mix is no longer on this phone.</Empty></Page>;
@@ -764,29 +584,18 @@ export function MixView({ id, mix }: { id: string; mix: string }) {
         {m.keys.length ? m.keys.map(k => (
           <div key={k} style={reduced() ? undefined : { transition: 'opacity .22s ease-in, transform .22s ease-in', ...(leaving === k ? { opacity: 0, transform: 'translateX(-16px)' } : {}) }}>
             {/* inside a mix its own angle goes without saying; only a talk put here with Add anyway shows the angle ARC read (사용자 결정 12/02) */}
-            <TalkItem k={k} kind={v.anyway[`${arc.id}|${k}`] as Kind | undefined} why={whyOf(arc, k)} onMore={m.kind === 'pick' || (canSwap && !leaving) ? () => setMenu({ k, how: m.kind === 'pick' ? 'pick' : 'swap' }) : undefined} />
+            <TalkItem k={k} kind={v.anyway[`${arc.id}|${k}`] as Kind | undefined} why={whyOf(arc, k)} from={arc.id}
+              more={m.kind === 'pick' ? [{ label: 'Remove from My picks', danger: true, run: () => { removePick(arc.id, k); toast('Removed from My picks', () => addPick(arc.id, k)); } }]
+                : canSwap && !leaving ? [{ label: 'Not relevant', sub: `It leaves ${m.title}; ARC puts its next best in its place. Undo in the note.`, run: () => void swap(k) }] : []} />
           </div>
         )) : <Empty>No talks in this mix now.</Empty>}
         {/* talks you put here that ARC reads as off the question: in the mix, marked as yours, not in its counts */}
         {(v.added[arc.id]?.[m.id] ?? []).filter(k => !m.keys.includes(k)).map(k => (
-          <TalkItem key={`you-${k}`} k={k} why="You added this. ARC reads it as off your question, so it isn't in the counts."
-            onMore={() => setMenu({ k, how: 'added' })} />
+          <TalkItem key={`you-${k}`} k={k} from={arc.id} why="You added this. ARC reads it as off your question, so it isn't in the counts."
+            more={[{ label: 'Remove from this mix', danger: true, run: () => { removeFromMix(arc.id, m.id, k); toast('Removed from this mix', () => addToMix(arc.id, m.id, k)); } }]} />
         ))}
       </div>
-      {canSwap && m.keys.length > 0 && <Fine className="rise">Not useful? ⋯ swaps a talk for the next best one.</Fine>}
-      {/* ⋯ asks first (사용자 12/03 「... 논문 목록에 이게 왜 remove가 되는거지」: a tap took the talk away with no word on what it does) */}
-      <Sheet open={!!menu} onClose={() => setMenu(null)} label="Talk options">
-        {menu && <>
-          <h2 className="text-[17px] leading-[1.25] font-extrabold break-words">{p.talk(menu.k)?.title}</h2>
-          <div className="flex flex-col">
-            <button type="button" onClick={() => { const k = menu.k; setMenu(null); openTalk(k); }} className="flex min-h-[52px] items-center border-b border-v7-line text-left t-label-semibold">Open the talk</button>
-            {menu.how === 'swap' && <button type="button" onClick={() => { const k = menu.k; setMenu(null); void swap(k); }} className="flex min-h-[52px] flex-col justify-center border-b border-v7-line text-left">
-              <span className="t-label-semibold">Swap for the next best talk</span><span className="t-fine text-v7-muted">This one leaves {m.title}; ARC puts its next best in its place. Undo in the note.</span></button>}
-            {menu.how === 'pick' && <button type="button" onClick={() => { const k = menu.k; setMenu(null); removePick(arc.id, k); toast('Removed from My picks', () => addPick(arc.id, k)); }} className="flex min-h-[52px] items-center text-left t-label-semibold text-v7-live">Remove from My picks</button>}
-            {menu.how === 'added' && <button type="button" onClick={() => { const k = menu.k; setMenu(null); removeFromMix(arc.id, m.id, k); toast('Removed from this mix', () => addToMix(arc.id, m.id, k)); }} className="flex min-h-[52px] items-center text-left t-label-semibold text-v7-live">Remove from this mix</button>}
-          </div>
-        </>}
-      </Sheet>
+      {canSwap && m.keys.length > 0 && <Fine className="rise">Not useful? ⋯ → Not relevant swaps it for the next best talk.</Fine>}
       {canAdd && adding && <AddTalks open={adding} onClose={() => setAdding(false)} arc={arc} mix={m} wild={q.wild} />}
       <ShareSheet arc={arc} open={share} onClose={() => setShare(false)} />
     </Page>

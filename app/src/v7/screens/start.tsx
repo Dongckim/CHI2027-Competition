@@ -145,7 +145,7 @@ async function helpFor(topic: string, live: () => boolean): Promise<Help | null>
 export function Ask() {
   const { draft } = arcOf(useDevice());
   const q = draft.query as string, d = q.trim();
-  useEffect(() => { warm().catch(() => {}); }, []);
+  useEffect(() => { warm().catch(() => {}); setV7(v => (v.fromPaper ? { fromPaper: null } : {})); }, []); // a typed question is not from your paper
   const topic = d && isTopic(d) && topicOf(d) ? (topicOf(d) as string) : null;
   const [help, setHelp] = useState<Help | null>(null);
   useEffect(() => { // half a second after typing stops
@@ -267,7 +267,7 @@ export function FindPaper() {
   );
 }
 
-const presentLine = (t: { when: string; room: string; start: number | null } | null) => (t && t.start != null ? ['You present', `${t.when}${t.room ? ` · ${t.room}` : ''}`].join(' ') : null);
+const presentLine = (t: { when: string; room: string; start: number | null } | null) => (t && t.start != null ? ['Talk', `${t.when}${t.room ? ` · ${t.room}` : ''}`].join(' · ') : null);
 
 // ── 07 Which paper? ──
 export function Papers({ person }: { person: string }) {
@@ -327,7 +327,10 @@ export function ConfirmPaper({ paper }: { paper: string }) {
     if (!q) return;
     const mine = pickedAuthor?.papers.includes(paper) ? pickedAuthor.papers : [paper];
     update(s => setPaperStart(s, q, mine));
-    setV7(() => ({ presenting: paper }));
+    // only the paper picked here goes into the day as "Your talk"; the author's other papers wait in After CHI with + Add
+    // (사용자 12/03 「07r에서 고른 논문만 My CHI에 자동 추가 … 다른 논문은 After CHI에 "Your other papers (N)" … 자동 추가 X」)
+    setV7(v => ({ presenting: paper, me: pickedAuthor?.key ?? v.me, mine: [...new Set([...v.mine, ...mine])], fromPaper: paper,
+      day: v.day.includes(paper) ? v.day : [...v.day, paper] }));
     push('when');
   };
   return (
@@ -449,6 +452,7 @@ export function Building() {
       if (!live) return; // Back during 10 cancels: nothing saved
       if (!arc.nodes.length && !themes?.length) { clearInterval(tick); setEmpty(true); return; }
       await saveArc(arc);
+      setV7(v => (v.fromPaper ? { paperOf: { ...v.paperOf, [arc.id]: v.fromPaper }, fromPaper: null } : {})); // a question from your paper (35 card)
       if (themes?.length) setThemes(arc.id, themes); // a topic: the library's themes (model 12/02d)
       if (wild) setWild(arc.id, wild.filter(k => !arc.nodes.some(n => n.key === k)));
       if (also && also !== arc.tribe) setAlso(arc.id, also); // not in the Arc: the contract keeps one tribe (사용자 결정 「A로 가」)

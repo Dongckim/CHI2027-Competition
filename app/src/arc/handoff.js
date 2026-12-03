@@ -51,8 +51,8 @@ const union = (a = [], b = []) => [...new Set([...a, ...b])];
 /** This browser's lists with the moved ones added (nothing here is lost; the moved question opens). */
 export function mergeV7(here, moved) {
   const out = { ...here };
-  for (const k of ['saved', 'day', 'skip', 'friends', 'asked']) out[k] = union(here?.[k], moved?.[k]);
-  for (const k of ['choice', 'wild', 'themes', 'anyway', 'also']) out[k] = { ...(moved?.[k] ?? {}), ...(here?.[k] ?? {}) };
+  for (const k of ['saved', 'day', 'skip', 'friends', 'asked', 'hidden', 'mine']) out[k] = union(here?.[k], moved?.[k]);
+  for (const k of ['choice', 'wild', 'themes', 'anyway', 'also', 'origin', 'view', 'paperOf', 'askedOn']) out[k] = { ...(moved?.[k] ?? {}), ...(here?.[k] ?? {}) };
   out.picks = { ...(here?.picks ?? {}) };
   for (const [id, keys] of Object.entries(moved?.picks ?? {})) out.picks[id] = union(here?.picks?.[id], keys);
   out.added = { ...(here?.added ?? {}) };

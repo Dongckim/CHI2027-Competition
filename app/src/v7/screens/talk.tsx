@@ -3,10 +3,15 @@
 // line: where Figma shows words only an LLM could write (question themes, a "why" summary) the slot is left out.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Page, Card, Shelf, Empty, Eyebrow, Lead, Fine, Sheet, toast, useQuestion, useMyDay, isLive, TalkItem, Credit, BottomAction } from '../shell';
-import { Back, GhostButton, PrimaryButton, LiveBadge, Tag, Field, Glyph, type Kind } from '../ui';
+import { Back, GhostButton, PrimaryButton, LiveBadge, Tag, Field, Glyph, Segments, type Kind } from '../ui';
 import { useProgramme, abstractOf, longDay, DAYS, type Programme, type Talk } from '../programme';
 import { kindIn, WHAT } from '../mixes';
-import { useV7, setV7, toggleSaved, addToDay, removeFromDay, addPick, removePick, setCurrent } from '../state';
+import { useV7, setV7, toggleSaved, addToDay, removeFromDay, addPick, removePick, setCurrent, mineOf, otherPapersOf, toggleHidden } from '../state';
+import { ChooseOne, DayGrid, slotOf, useQuestionOf } from './byday';
+import { AfterChi } from './after';
+import { dayClashes } from '../overlap.js';
+import { isOver } from '../../arc/period.js';
+import { localDay } from '../../planner/plan.js';
 import { push, back } from '../nav';
 import { useNow } from '../../clock.js';
 import { useDevice, update, LANGUAGES } from '../../state/useDevice';
@@ -63,7 +68,7 @@ function useQA(key: string) {
       try { await vote(token, q.id); update(s => addVoted(s, q.id)); reload(); return true; } catch (e) { reload(); return fail(e); }
     },
     // the new question is in the list before the page goes back to the talk
-    post: async (text: string) => { try { const q = await ask(token, key, text); setV7(v => ({ asked: [...v.asked, q.id] })); if (q?.id) setList([...now().filter(x => x.id !== q.id), { ...q, mine: true }]); reload(); return true; } catch (e) { return fail(e); } },
+    post: async (text: string) => { try { const q = await ask(token, key, text); setV7(v => ({ asked: [...v.asked, q.id], askedOn: { ...v.askedOn, [q.id]: { talk: key, text, at: Date.now() } } })); if (q?.id) setList([...now().filter(x => x.id !== q.id), { ...q, mine: true }]); reload(); return true; } catch (e) { return fail(e); } },
     report: (q: Question) => { setReporting(null); flag(token, q.id).then(() => { toast('Reported. Three reports hide a question.'); reload(); }, fail); },
     del: (q: Question) => {
       const before = now();
@@ -634,14 +639,12 @@ function PickRow({ k, kind, why }: { k: string; kind?: Kind; why?: string }) {
     else { addPick(arcId, k); toast(`Added to My picks · ${short(query)}`, () => removePick(arcId, k)); }
   };
   const press = () => (mine.length === 1 ? toggleIn(mine[0].id, mine[0].query) : setChoosing(true));
-  if (!mine.length) return <TalkItem k={k} kind={kind} why={why} />; // no question yet: ♡ is the one place to keep it
+  if (!mine.length) return <TalkItem k={k} kind={kind} why={why} />;
+  // + on the row is Add to your day (사용자 결정 4); a question's My picks is in ⋯ (straight in with one question, else a chooser)
   return (
-    <div className="flex items-start gap-[4px]">
-      <div className="min-w-0 flex-1"><TalkItem k={k} kind={kind} why={why} /></div>
-      <button type="button" onClick={press} aria-pressed={inAny} aria-label={inAny ? 'In My picks' : 'Add to My picks'}
-        className={cx('v7-press mt-[12px] grid size-[44px] shrink-0 place-items-center rounded-full border text-[20px] leading-none', inAny ? 'border-v7-ink bg-v7-ink text-white' : 'border-v7-line bg-v7-card text-v7-ink')}>
-        <span aria-hidden="true" className={inAny ? 'v7-pop' : ''}>{inAny ? '✓' : '+'}</span>
-      </button>
+    <div>
+      <TalkItem k={k} kind={kind} why={why} note={inAny ? '✓ In My picks' : undefined}
+        more={[{ label: inAny && mine.length === 1 ? 'Remove from My picks' : 'Add to a question\u2019s My picks', sub: mine.length === 1 ? short(mine[0].query) : 'Choose the question', run: press }]} />
       {mine.length > 1 && (
         <Sheet open={choosing} onClose={() => setChoosing(false)} label="Add to My picks">
           <h2 className="text-[17px] leading-[1.25] font-extrabold">Add to My picks</h2>
@@ -826,7 +829,7 @@ export function routeOfLink(text: string): string | null {
   const shared = t.match(/\/s\/([A-Za-z0-9_.-]+)/) ?? t.match(/#\/(?:v7\/)?r\/([A-Za-z0-9_.-]+)/);
   return shared ? `r/${shared[1]}` : null;
 }
-function PasteLink() {
+export function PasteLink() {
   const [text, setText] = useState('');
   const [typing, setTyping] = useState(false);
   const go = (t: string) => { const r = routeOfLink(t); if (r) { setText(''); push(r); } else toast('That isn’t an ARC link. Copy the whole link and try again.'); };
@@ -834,14 +837,8 @@ function PasteLink() {
   // one filled card with one big button, as "Paste link" / "Add from link" sits in Spotify, Notion or Google Maps (사용자 12/03
   // 「paste and open이랑 링크 넣는거가 눈에 확 안띄어서」); typing the link is the quieter second way
   return (
-    <div className="rise flex flex-col gap-[10px] rounded-[16px] border border-v7-accent/30 bg-v7-card px-[16px] py-[14px]" style={{ boxShadow: '0 6px 18px rgba(44,71,201,0.10)' }}>
-      <div className="flex items-start gap-[12px]">
-        <span aria-hidden="true" className="grid size-[40px] shrink-0 place-items-center rounded-full bg-v7-accent text-[19px] text-white">🔗</span>
-        <span className="flex min-w-0 flex-col gap-[2px]">
-          <span className="t-label-semibold">Got a link?</span>
-          <span className="t-body-small text-v7-muted">A friend&rsquo;s question or your ARC from another browser opens right here.</span>
-        </span>
-      </div>
+    <div className="flex flex-col gap-[10px]">
+      <span className="t-body-small text-v7-muted">A friend&rsquo;s question or your ARC from another browser opens right here.</span>
       <PrimaryButton onClick={() => void paste()}>Paste link</PrimaryButton>
       {typing || text ? <>
         <Field label="Paste a link" value={text} onChange={setText} placeholder="https://arc2027.com/s/…" onEnter={() => go(text)} />
@@ -852,20 +849,56 @@ function PasteLink() {
 }
 
 // ── 27 / 28 My CHI: your talk, your day in order with the walks between, Saved, and questions friends sent ──
+type MySeg = 'today' | 'week' | 'after';
+let lastMySeg: MySeg | null = null, lastMyDay: string | null = null; // kept across Back (the tab remounts)
 export function MyChi() {
-  const p = useProgramme(), q = useQuestion(), v = useV7(), arcs = useArcs();
+  const p = useProgramme(), v = useV7(), arcs = useArcs();
   const { list, next, live, now } = useMyDay(p);
-  const kind = (k: string): Kind | undefined => (q ? kindIn(q.arc, q.wild, k) : undefined);
-  const mine = v.presenting && p ? p.talk(v.presenting) : null;
+  const qOf = useQuestionOf(v);
+  const over = p ? isOver(now, { days: DAYS, timeZone: p.tz }) : false;
+
+  const setSeg = (x: MySeg) => { lastMySeg = x; setSegS(x); };
+  const [qsOpen, setQsOpen] = useState(false);
   const friends = (arcs ?? []).filter(a => v.friends.includes(a.id) && a.source === 'received');
-  const days = new Set(list.map(t => t.day)).size;
+  const qs = (arcs ?? []).filter(a => a.source === 'mine' || friends.includes(a));
   // what just arrived (a friend's question added, your ARC brought over): shown once, marked, then forgotten
   const [just] = useState<{ ids: string[]; note: string } | null>(() => {
     try { const j = JSON.parse(sessionStorage.getItem('arc.justAdded') ?? 'null'); sessionStorage.removeItem('arc.justAdded'); return j && Date.now() - j.at < 60000 ? j : null; } catch { return null; }
   });
+  const [seg, setSegS] = useState<MySeg>(just ? 'after' : lastMySeg ?? (over ? 'after' : 'today'));
+  const today = p ? (localDay(now, p.tz) as string) : DAYS[0];
+  const [day, setDayS] = useState(lastMyDay ?? (DAYS.includes(today) ? today : DAYS[0]));
+  const setDay = (d: string) => { lastMyDay = d; setDayS(d); };
+  const own = mineOf(v);
+  // a hidden question hides its rows here, never its overlaps (사용자 결정 「Overlaps are always checked across every question.」)
+  const visible = (t: Talk) => { if (own.includes(t.key)) return true; const a = qOf(t.key); return !a || !v.hidden.includes(a.id); };
+  const on = (d: string) => list.filter(t => t.day === d);
+  const clashes = (d: string) => dayClashes(on(d).map(slotOf), v.choice);
+  const nameOf = (k: string) => { if (own.includes(k)) return null; const a = qOf(k); return a ? (a.query.length > 32 ? `${a.query.slice(0, 31)}…` : a.query) : null; };
+  const shownQ = qs.filter(a => !v.hidden.includes(a.id)).length;
+  const dayView = (d: string) => {
+    const all = on(d), rows = all.filter(visible);
+    const pairs = clashes(d).map(([x, y]) => [p!.talk(x.key)!, p!.talk(y.key)!] as [Talk, Talk]);
+    return (
+      <>
+        {pairs.map(([x, y]) => <ChooseOne key={`${x.key}|${y.key}`} a={x} b={y} nameOf={nameOf} />)}
+        {!rows.length
+          ? <Empty>{`Nothing in your day on ${longDay(d).split(',')[0]}. Pick talks from a question on Home, By day.`}{all.length > rows.length ? ` ${plural(all.length - rows.length, 'talk')} from hidden questions.` : ''}</Empty>
+          : <div>{rows.map((t, i) => <DayRow key={t.key} t={t} before={rows[i - 1]} p={p!} showDay={false} own={own.includes(t.key)} q={nameOf(t.key)}
+              tag={t.key === next?.key ? (live ? 'Live now' : 'Up next') : t.end! <= now ? 'Over' : null} />)}</div>}
+      </>
+    );
+  };
+  const week = list.filter(visible), nClash = DAYS.reduce((s, d) => s + clashes(d).length, 0);
+  const jump = (id: string) => () => { setSeg('after'); requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' })); };
+  const nPapers = otherPapersOf(v).length;
+  const LINK = "relative inline-flex min-h-[44px] shrink-0 items-center t-label-semibold text-v7-accent before:absolute before:-inset-y-[12px] before:inset-x-0 before:content-['']";
   return (
     <Page label="My CHI" tabs="mychi">
-      <h1 className="rise t-title-page">My CHI</h1>
+      <div className="rise flex items-center justify-between gap-[8px]">
+        <h1 className="t-title-page">My CHI</h1>
+        {qs.length > 0 && <GhostButton onClick={() => setQsOpen(true)}>Questions {shownQ}/{qs.length}</GhostButton>}
+      </div>
       {just && (
         <div role="status" className="rise flex flex-col gap-[6px] rounded-[14px] bg-v7-ink px-[14px] py-[12px] text-white">
           <span className="t-label-semibold">✓ {just.note}</span>
@@ -875,55 +908,54 @@ export function MyChi() {
           ))}
         </div>
       )}
-      {mine && (
-        <Card onClick={() => push(talkPath(mine.key))}>
-          <Eyebrow>{["You're presenting", mine.when, mine.room].filter(Boolean).join(' · ')}</Eyebrow>
-          <span className="t-title-row">{mine.title}</span>
-          <span className="t-label-semibold text-v7-accent">Questions from attendees ›</span>
-        </Card>
-      )}
-      <Shelf title="Your day" />
+      <div className="rise"><Segments label="When" value={seg} onChange={x => setSeg(x as MySeg)} options={[{ id: 'today', name: 'Today' }, { id: 'week', name: 'This week' }, { id: 'after', name: 'After CHI' }]} /></div>
       {!p ? <p role="status" className="t-body text-v7-muted">Loading…</p>
-        : !list.length ? <Empty>Nothing here yet. Open a mix and tap “Add to my day”. ARC will tell you what's next and how far to walk.</Empty>
-        : <div>{list.map((t, i) => <DayRow key={t.key} t={t} before={list[i - 1]} p={p} showDay={days > 1}
-            tag={t.key === next?.key ? (live ? 'Live now' : 'Up next') : t.end! <= now ? 'Over' : null} kind={kind(t.key)} />)}</div>}
-      {/* From friends, right under your day: the paste card first (big, one button), then each question with its CHI days
-          (사용자 12/03 「From friends 칸을 계속 보이게」, 「어느 날짜에 해당되는 ARC인지까지 From Friend 등등 다 보이게」) */}
-      <Shelf title="From friends" />
-      <PasteLink />
-      {friends.map(a => {
-        const fresh = just?.ids.includes(a.id);
-        return (
-          <Card key={a.id} onClick={() => push(`q/${enc(a.id)}`)} className={fresh ? 'border-v7-accent shadow-[0_0_0_1px_var(--v7-accent)]' : undefined}>
-            {fresh && <Eyebrow className="text-v7-accent">Just added</Eyebrow>}
-            <span className="t-title-row">{a.query}</span>
-            <span className="t-fine text-v7-muted">{a.nodes.length} talks · shared with you</span>
-            <DayStrip keys={a.nodes.map(n => n.key)} compact />
-          </Card>
-        );
-      })}
-      {!friends.length && <Fine>Questions friends send you land here.</Fine>}
-      <Shelf title="Saved" />
-      {v.saved.length ? <div>{v.saved.map(k => <TalkItem key={k} k={k} kind={kind(k)} />)}</div>
-        : <Empty>Tap ♡ on any talk to keep it, even if it isn't in a mix.</Empty>}
+        : seg === 'today' ? <>
+          <h2 className="rise text-[19px] leading-[1.2] font-extrabold">{longDay(today)}</h2>
+          {dayView(today)}
+        </> : seg === 'week' ? <>
+          <div className="rise flex flex-wrap items-center justify-between gap-x-[8px]">
+            <p className="t-body-small text-v7-muted"><b className="text-v7-ink">{plural(week.length, 'talk')}</b> across {plural(new Set(week.map(t => t.day)).size, 'day')}{nClash ? <> · <b className="text-v7-ink">⚠ {plural(nClash, 'overlap')}</b></> : ''}</p>
+            {/* 사용자 결정 3: 「My CHI This week 요약 줄 오른쪽에 "♡ Saved N ›" 지름길」, and beside it the same shortcut to the author's
+                other papers (사용자 12/03 「"♡ Saved N ›"과 나란히 "Your papers N ›" 링크 … 이미 있는 지름길 패턴을 그대로」) */}
+            <span className="ml-auto flex gap-[16px]">
+              <button type="button" onClick={jump('saved')} className={LINK}>♡ Saved {v.saved.length} ›</button>
+              {nPapers > 0 && <button type="button" onClick={jump('papers')} className={LINK}>Your papers {nPapers} ›</button>}
+            </span>
+          </div>
+          <DayGrid label="Days of CHI in your day" day={day} onDay={setDay} count={d => on(d).filter(visible).length} clashes={d => clashes(d).length}
+            dots={d => on(d).filter(visible).map(t => ({ key: t.key, color: 'var(--v7-ink)', filled: true }))} />
+          <h2 className="rise text-[19px] leading-[1.2] font-extrabold">{longDay(day)}{day === today && !over ? ' · Today' : ''}</h2>
+          {dayView(day)}
+        </> : <AfterChi just={just?.ids ?? []} now={now} />}
+      <Sheet open={qsOpen} onClose={() => setQsOpen(false)} label="Questions shown in My CHI">
+        <h2 className="text-[17px] leading-[1.25] font-extrabold">Questions</h2>
+        <div className="flex flex-col">
+          {qs.map(a => (
+            <label key={a.id} className="flex min-h-[52px] items-center gap-[12px] border-b border-v7-line py-[8px] last:border-b-0">
+              <input type="checkbox" checked={!v.hidden.includes(a.id)} onChange={() => toggleHidden(a.id)} className="size-[22px] shrink-0 accent-[var(--v7-accent)]" />
+              <span className="t-label-semibold min-w-0 break-words">{a.query}{a.source === 'received' ? ' · friend' : ''}</span>
+            </label>
+          ))}
+        </div>
+        <Fine>Overlaps are always checked across every question.</Fine>
+      </Sheet>
     </Page>
   );
 }
 
-function DayRow({ t, before, p, showDay, tag, kind }: { t: Talk; before?: Talk; p: Programme; showDay: boolean; tag: string | null; kind?: Kind }) {
+function DayRow({ t, before, p, showDay, tag, own, q }: { t: Talk; before?: Talk; p: Programme; showDay: boolean; tag: string | null; own?: boolean; q?: string | null }) {
   const sameDay = before && before.day === t.day;
   const walk = sameDay ? p.walk(before.roomKey, t.roomKey) : null;
-  const overlap = sameDay && t.start! < before.end!;
   return (
     <>
       {showDay && !sameDay && t.day && <h3 className="rise t-label-small pt-[10px] text-v7-muted">{longDay(t.day)}</h3>}
-      {sameDay && (walk != null || overlap) && (
-        <p className="rise t-fine border-l-2 border-v7-line py-[6px] pl-[12px] text-v7-muted">
-          {[walk != null && `${walk} min walk to ${t.room}`, overlap && '⚠ overlaps the talk before'].filter(Boolean).join(' · ')}
-        </p>
-      )}
+      {sameDay && walk != null && <p className="rise t-fine border-l-2 border-v7-line py-[6px] pl-[12px] text-v7-muted">{walk} min walk to {t.room}</p>}
       {tag && <span className={`rise t-eyebrow block pt-[8px] ${tag === 'Live now' ? 'text-v7-live' : tag === 'Up next' ? 'text-v7-accent' : 'text-v7-muted'}`}>{tag}</span>}
-      <TalkItem k={t.key} kind={kind} />
+      {/* your own talk: a heavy outline in every view (사용자 결정 「My CHI의 그날 일정에 진한 테두리 줄」) */}
+      <div className={own ? 'my-[4px] rounded-[12px] border-2 border-v7-ink px-[10px]' : undefined}>
+        <TalkItem k={t.key} note={own ? 'Your talk' : q ? <span className="inline-block max-w-full truncate rounded-full border border-v7-line px-[8px] align-middle">{q}</span> : undefined} />
+      </div>
     </>
   );
 }
@@ -1008,7 +1040,7 @@ export function PersonView({ id }: { id: string }) {
                 <span className="t-eyebrow text-v7-muted">Ask them</span>
                 <p className="t-body">{why.out.ask_them}</p>
                 <GhostButton className="self-start" disabled={posted || !online || !token} onClick={async () => {
-                  try { const r = await ask(token, talkKey, why.out!.ask_them); setV7(v => ({ asked: [...v.asked, r.id] })); setPosted(true); toast('Question posted to their talk'); } catch { toast('Could not post. Try again.'); }
+                  try { const r = await ask(token, talkKey, why.out!.ask_them); setV7(v => ({ asked: [...v.asked, r.id], askedOn: { ...v.askedOn, [r.id]: { talk: talkKey, text: why.out!.ask_them, at: Date.now() } } })); setPosted(true); toast('Question posted to their talk'); } catch { toast('Could not post. Try again.'); }
                 }}>{posted ? '✓ Posted' : 'Post this question'}</GhostButton>
               </div>
             </>
