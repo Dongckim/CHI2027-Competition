@@ -547,6 +547,7 @@ Figma 갱신: 07p "Do you have a paper at CHI?"(950:2182)와 07r "Is this your p
 - 「"✓ Answered" 추정 제거. 답 상태는 사실만: 발표 전 "Waiting · ▲ N", 발표 끝나면 "Talk ended · ▲ N". 진짜 "Answered"는 결선에서 발표자 화면이 표시하게」 → 결선 할 일: 발표자 화면(36, 지금 숨김)에서 질문마다 Answered를 누르면 Q&A 저장소에 표시, After CHI가 그 값을 읽음. 지금은 안 만듦
 - 「피드에 발표자 정보가 없으니 "You're presenting" 문구 쓰지 마」: 07r에서 고른 논문만 My CHI에 자동 추가, 표시 "Your talk"(진한 테두리), Home 배너 "Your talk today at {시간} · {방}". 07 논문 목록의 "You present …"도 "Talk · …"로
 - 「다른 논문은 After CHI에 "Your other papers (N)" 목록, 줄마다 + Add. 자동 추가 X」(목록 맨 아래)
+- 「My CHI의 This week 요약 줄에 "♡ Saved N ›"과 나란히 "Your papers N ›" 링크를 두는 게 맞아요. 이미 있는 지름길 패턴을 그대로 쓰는 방식」: 누르면 After CHI의 Your other papers로 스크롤, 다른 논문이 없으면 안 보임. 요약이 길면(겹침 있음) 링크 둘이 다음 줄 오른쪽으로
 - 「Keep 버튼 방 이름 승인」: Choose one 버튼은 방 이름("Keep Room 120"), 방이 없으면 제목 앞부분
 
 해석(확인 전), 디자이너 확인 전:

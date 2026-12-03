@@ -348,8 +348,16 @@ try {
   // My CHI: This week, hide every question → overlaps still show (사용자 결정 「Overlaps are always checked across every question.」)
   await send('Page.navigate', { url: `${BASE}#/v7/mychi` });
   await waitFor(`document.querySelector('main h1')?.innerText === 'My CHI'`, 6000);
-  await press('This week'); check('23 My CHI this week', await has('across', 4000) && await has('♡ Saved', 1000));
+  // another paper of yours (planted): "Your papers N ›" beside "♡ Saved N ›" opens After CHI at that list
+  await ev(`(() => { const d = JSON.parse(localStorage.getItem('arc.device')); d.v7.mine = [...new Set([...(d.v7.mine ?? []), ${JSON.stringify(pair?.[1] ?? '')}])]; localStorage.setItem('arc.device', JSON.stringify(d)); })()`);
+  await send('Page.reload'); await waitFor(`document.querySelector('main h1')?.innerText === 'My CHI'`, 6000);
+  await press('This week'); check('23 My CHI this week', await has('across', 4000) && await has('♡ Saved', 1000) && await has('Your papers 1', 1000));
   await layout('27-week');
+  await press('Your papers 1');
+  check('27 Your papers › opens After CHI at Your other papers', await waitFor(`(() => { const h = document.getElementById('papers'); if (!h) return false; const r = h.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; })()`, 3000) != null);
+  await ev(`(() => { const d = JSON.parse(localStorage.getItem('arc.device')); d.v7.mine = d.v7.mine.filter(k => k !== ${JSON.stringify(pair?.[1] ?? '')}); localStorage.setItem('arc.device', JSON.stringify(d)); })()`);
+  await send('Page.reload'); await waitFor(`document.querySelector('main h1')?.innerText === 'My CHI'`, 6000);
+  await press('This week'); await has('across', 4000);
   if (clash) {
     await ev(`[...document.querySelectorAll('[aria-label="Days of CHI in your day"] button')].find(b => b.innerText.includes('⚠'))?.click()`);
     await press('Questions');
