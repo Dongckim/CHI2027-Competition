@@ -2,7 +2,7 @@
  {
   "case": "parse: Does VR fidelity really raise presence?",
   "ok": true,
-  "ms": 1.1,
+  "ms": 1.0,
   "errors": [],
   "note": null
  },
@@ -58,7 +58,7 @@
  {
   "case": "parse: effect of haptic feedback on presence in VR",
   "ok": true,
-  "ms": 0.0,
+  "ms": 0.1,
   "errors": [],
   "note": null
  },
@@ -86,217 +86,224 @@
  {
   "case": "arc: VR fidelity, Tuesday",
   "ok": true,
-  "ms": 421.2,
+  "ms": 426.6,
   "errors": [],
-  "note": "7 stops · 2 support · 5 reframe · 0 challenge"
+  "note": "7 stops · 3 support · 4 reframe · 0 challenge"
  },
  {
   "case": "arc: AI and critical thinking, whole week, 9 nodes",
   "ok": true,
-  "ms": 498.4,
+  "ms": 489.3,
   "errors": [],
   "note": "9 stops · 0 support · 9 reframe · 0 challenge"
  },
  {
   "case": "arc: demos and posters only",
   "ok": true,
-  "ms": 351.7,
+  "ms": 380.6,
   "errors": [],
   "note": "7 stops · 0 support · 7 reframe · 0 challenge"
  },
  {
   "case": "arc: a topic becomes its sharpest question",
   "ok": true,
-  "ms": 2349.5,
+  "ms": 2444.5,
   "errors": [],
   "note": "Does longer embodiment time increase presence in virtual reality?"
  },
  {
   "case": "arc: remove, lock, add with the user's angle",
   "ok": true,
-  "ms": 800.0,
+  "ms": 849.7,
   "errors": [],
   "note": null
  },
  {
   "case": "ask: topic -> sharper questions",
   "ok": true,
-  "ms": 292.6,
+  "ms": 306.6,
   "errors": [],
   "note": "Can embodiment in VR increase empathy or perspective-taking toward others? | Does adding interaction or multisensory feedback deepen the VR experience? | Do VR locomotion techniques change cognitive load and spatial learning?"
  },
  {
   "case": "ask: open question",
   "ok": true,
-  "ms": 234.6,
+  "ms": 268.4,
   "errors": [],
   "note": "Do standard accessibility checkers and guidelines miss barriers disabled users actually meet? | Do HCI's research practices produce reliable, cumulative knowledge? | Do LLM-based assistants give blind users reliable access to visual information?"
  },
  {
   "case": "ask: a real question gets its counts",
   "ok": true,
-  "ms": 593.0,
+  "ms": 618.3,
   "errors": [],
-  "note": "{\"support\": 2, \"reframe\": 22, \"challenge\": 0}"
+  "note": "{\"support\": 5, \"reframe\": 19, \"challenge\": 0}"
  },
  {
   "case": "ask: typos fixed against the program's words",
   "ok": true,
-  "ms": 538.8,
+  "ms": 610.8,
   "errors": [],
   "note": "Does haptic feedback improve typing?"
  },
  {
   "case": "ask: off-topic and non-English notes",
   "ok": true,
-  "ms": 486.2,
+  "ms": 424.2,
   "errors": [],
   "note": "CHI may not cover this. Try a question about people and technology."
  },
  {
   "case": "topic Arc: edit and detail use the same question",
   "ok": true,
-  "ms": 6981.9,
+  "ms": 7357.2,
   "errors": [],
   "note": "Do role-based simulations improve older adults' learning about online fraud?"
  },
  {
   "case": "one word: on topic when talks name it, narrowed with its own words",
   "ok": true,
-  "ms": 3041.5,
+  "ms": 2893.7,
   "errors": [],
   "note": "Can wearable or interaction signals reliably detect stress, fatigue or sleepiness in everyday work? | Does HCI research frame older adults through deficits rather than their own practices?"
  },
  {
   "case": "off-topic word: no made-up question, tribe a guess; AI names its tribe",
   "ok": true,
-  "ms": 816.5,
+  "ms": 766.2,
   "errors": [],
   "note": "quantization · Privacy, Safety & Responsible AI (guess) · AI -> AI & Agents"
  },
  {
   "case": "spelling: English words left alone, typos fixed",
   "ok": true,
-  "ms": 1496.8,
+  "ms": 1457.1,
   "errors": [],
   "note": "Does haptic feedback improve presence in VR?"
  },
  {
   "case": "tribe: what was typed counts",
   "ok": true,
-  "ms": 1741.2,
+  "ms": 1533.3,
   "errors": [],
   "note": "generative AI: AI & Agents (also Creativity, Design & Play) | gaming: Creativity, Design & Play | artificial intelligence in classrooms: Learning & Children | VR: XR & Immersive | older adults: Accessibility & Aging | Do AI tools reduce critical thinking?: AI & Agents (also Learning & Children)"
  },
  {
   "case": "tribe: the library's vote, corner and shelf-note questions",
   "ok": true,
-  "ms": 1366.7,
+  "ms": 1294.0,
   "errors": [],
   "note": "trust: AI & Agents (LLM sycophancy and user trust) | loneliness: Health & Wellbeing (Online peer support for wellbeing) | haptic feedback: Haptics & the Body (Multisensory haptics for VR) | data visualization: Data & Visualization (Visualization design tools and AI assistants) | Do AI certifications and trust labels raise trust in AI systems? -> By count, it depends. Many results hold only sometimes."
  },
  {
+  "case": "app contract: parse, overlap, two neighbourhoods, stable fields",
+  "ok": true,
+  "ms": 847.4,
+  "errors": [],
+  "note": "AI & Agents 12.5 / Health & Wellbeing 9.5"
+ },
+ {
   "case": "rings: Answers, Angles, Wildcards, each with a reason from the abstract",
   "ok": true,
-  "ms": 5482.7,
+  "ms": 5820.9,
   "errors": [],
   "note": "Do AI explanations incre: 3/2/2 | Does self-tracking incre: 1/4/2 | loneliness: 1/4/2 | Do conversational agents: 0/5/2"
  },
  {
   "case": "reasons: read as sentences, the question's words, costs for the people asked about",
   "ok": true,
-  "ms": 7890.4,
+  "ms": 8317.7,
   "errors": [],
   "note": "Do smart glasses hel: 7 | dating: 7 | Do robots make older: 7 | accessibility: 7 | Does VR increase emp: 7 | Do older adults trus: 7"
  },
  {
   "case": "v7: topic themes, answer card, title hits, first author",
   "ok": true,
-  "ms": 2681.8,
+  "ms": 2697.8,
   "errors": [],
   "note": "AI explanations: 3 themes, 3 questions | accessibility: 3 themes, 3 questions | loneliness: 3 themes, 3 questions"
  },
  {
   "case": "angles: acronyms upper case on chips",
   "ok": true,
-  "ms": 392.2,
+  "ms": 401.8,
   "errors": [],
-  "note": "Action fidelity | Personalized avatars | Digital twin instructor | Ego-centric perspectives"
+  "note": "Action fidelity | Haptic feedback using humanoid robots | Ego-centric perspectives | Personalized avatars | Digital twin instructor | Wayfinding in VR"
  },
  {
   "case": "shared: hand-set angles survive the link (18-19)",
   "ok": true,
-  "ms": 1864.8,
+  "ms": 1901.7,
   "errors": [],
   "note": "222872: engine says None, user says support; map, list, detail, link agree"
  },
  {
   "case": "judge: a Trade-off needs the X to help as well",
   "ok": true,
-  "ms": 42.7,
+  "ms": 41.9,
   "errors": [],
   "note": "Visualization of Tra: challenge/cost | What to Expect When: challenge/cost | Quantifying Latencie: reframe/measure | Metacognitive Demand: reframe/measure"
  },
  {
   "case": "ask: verb-phrase outcomes read as outcomes",
   "ok": true,
-  "ms": 457.0,
+  "ms": 462.3,
   "errors": [],
   "note": "web browsing speed; loneliness; motivation; target selection; sleep quality; 5 nodes"
  },
  {
   "case": "topic: suggestions keep the topic, the Arc is full",
   "ok": true,
-  "ms": 7524.6,
+  "ms": 7682.8,
   "errors": [],
   "note": "Can AI or video tools generate usable haptic feedback automatically? | Do human-like conversational timing and turn-taking make agents feel more natural? | Can LLM agents simulate individual people's survey responses?"
  },
  {
   "case": "edit: swap keeps the angle, add, search, debut, wildcard",
   "ok": true,
-  "ms": 2171.9,
+  "ms": 2362.2,
   "errors": [],
-  "note": "0 swaps (0 clash), 6 wildcards, 5 debut"
+  "note": "2 swaps (0 clash), 6 wildcards, 6 debut"
  },
  {
   "case": "angles: chips per angle steer the Arc",
   "ok": true,
-  "ms": 766.5,
+  "ms": 813.2,
   "errors": [],
-  "note": "Supports: Action fidelity | Reframes: Personalized avatars, Digital twin instructor, Ego-centric perspectives | Challenges: "
+  "note": "Supports: Action fidelity, Haptic feedback using humanoid robots, Ego-centric perspectives | Reframes: Personalized avatars, Digital twin instructor, Wayfinding in VR | Challenges: "
  },
  {
   "case": "home: My Arcs, today and all heard, empty",
   "ok": true,
-  "ms": 393.2,
+  "ms": 416.7,
   "errors": [],
   "note": "Today | Tue · all heard"
  },
  {
   "case": "node: why, session, authors",
   "ok": true,
-  "ms": 3.4,
+  "ms": 4.4,
   "errors": [],
   "note": "Goes the way your question expects. Interaction fidelity increases interaction presence."
  },
  {
   "case": "shared: same angles on the receiver's phone",
   "ok": true,
-  "ms": 528.5,
+  "ms": 561.0,
   "errors": [],
   "note": "It's 09:12 · 6 of 7 stops still ahead · first one 11:24, Rm 116"
  },
  {
   "case": "summary: groups, reading list, still open",
   "ok": true,
-  "ms": 451.3,
+  "ms": 484.2,
   "errors": [],
-  "note": "{\"support\": 2, \"reframe\": 5, \"challenge\": 0}"
+  "note": "{\"support\": 3, \"reframe\": 4, \"challenge\": 0}"
  },
  {
   "case": "meta: 12 tribes, 3 angles",
   "ok": true,
-  "ms": 0.0,
+  "ms": 0.1,
   "errors": [],
   "note": null
  },
@@ -317,21 +324,21 @@
  {
   "case": "error: unknown format",
   "ok": true,
-  "ms": 0.9,
+  "ms": 1.0,
   "errors": [],
   "note": "unknown format \"videos\"; use talks, posters, demos, panels, sigs, work"
  },
  {
   "case": "error: unknown day",
   "ok": true,
-  "ms": 0.6,
+  "ms": 0.7,
   "errors": [],
   "note": "unknown day \"sat\"; the conference days are 2026-04-13 (Mon 13), 2026-0"
  },
  {
   "case": "error: unknown id",
   "ok": true,
-  "ms": 1.8,
+  "ms": 1.9,
   "errors": [],
   "note": "no program item with id 1"
  },

@@ -73,3 +73,22 @@ These screens need a server or come from the app itself:
 - Live translation (33, 34)
 - Sharing and QR (17–19)
 - The day plan's overlaps and walking times (23, 27): the app works these out from the nodes' `start`, `end` and `room`
+
+## For the app: public calls and fields that stay (12/3)
+
+- **Reading a question:** `{"screen": "parse", "text": …}` returns `{text, kind, x, y, direction, context, versus, corrected}`. It gives the same `x` and `y` as `question()`, after spelling fixes.
+  - `versus` is what X is compared with ("AI tutors vs human tutors for learning": x `ai tutors`, versus `human tutors`). It is empty otherwise.
+  - `question()` and `_shared()` keep their names and behaviour, but new app code should call these screens.
+- **Shared words:** `{"screen": "overlap", "id": <talk id>, "text": …}` returns `{id, words: [{word, start, end}]}`. These are the words of the text that the talk's abstract uses too, with their character positions in the abstract.
+- **Two neighbourhoods to pick from:** `ask` and `topic` return `neighbourhoods`, the two tribes the first 20 talks vote for most. Each has `{id, name, shape, symbol, color, desc, votes, share, corner, close}`.
+  - `close` is true on the second one when it has at least half the first one's votes.
+  - `neighbourhood` and `tribe` still name the first.
+- **Fields that stay:**
+  - `matching`, `warning`
+  - `tribe.votes`, `tribe.also`
+  - `neighbourhood.corner`
+  - on every node: `confidence`, `why.sentence`, `mix.{tag, why, q}`
+  - on topic questions: `yes`, `depends`
+  
+  Their names and meaning do not change. A change of meaning will be announced in the PR first.
+- **Starting from one's own paper:** `mine` with `paper` returns, besides `questions`, the paper's own `tribe`, its `neighbourhood` with its corner, and `shelf_questions`. The shelf questions are the corner's questions, the ones the paper itself answers first, each with `yours` (the paper's stance) and `your_why`. An `arc` with `mine` uses the paper's own tribe.

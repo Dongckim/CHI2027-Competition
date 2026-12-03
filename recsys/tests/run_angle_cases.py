@@ -362,6 +362,44 @@ def main():
         return errs, " | ".join(seen)
     case("tribe: the library's vote, corner and shelf-note questions", tribe_library)
 
+    def app_contract():
+        # 12/3: what the app relies on: the public parse and overlap screens, two neighbourhoods to
+        # pick from, and the fields that stay (matching, warning, tribe.votes / also, confidence,
+        # why.sentence); more ways of asking are read as relations
+        errs, seen = [], []
+        for t, x, y, d, vs in (("Why do people distrust AI advice?", "ai advice", "trust", "-", ""),
+                               ("AI tutors vs human tutors for learning", "ai tutors", "learning", "+", "human tutors"),
+                               ("Is VR training better than video training for skill learning?", "vr training", "skill learning", "+", "video training"),
+                               ("Do older adults benefit from voice assistants?", "voice assistants", "", "+", ""),
+                               ("We found that haptic feedback improved presence in VR.", "haptic feedback", "presence", "+", ""),
+                               ("Do people trust robots less than humans?", "robots", "trust", "-", "humans"),
+                               ("AI explanations increase user trust", "ai explanations", "user trust", "+", "")):
+            p = eng.handle({"screen": "parse", "text": t})
+            got = (p["kind"], p["x"], p["y"], p["direction"], p["versus"])
+            if got != ("relation", x, y, d, vs):
+                errs.append(f"{t!r}: {got}")
+        for t in ("older adults", "LLM agents", "chatbots and mental health"):
+            if eng.handle({"screen": "parse", "text": t})["kind"] != "topic":
+                errs.append(f"{t!r} is no longer a topic")
+        o = eng.handle({"screen": "overlap", "id": 222323, "text": "Does VR fidelity really raise presence?"})
+        if not o["words"] or any(eng.items[eng.pos[222323]]["abstract"][w["start"]:w["end"]] != w["word"] for w in o["words"]):
+            errs.append(f"overlap: {o}")
+        a = eng.handle({"screen": "ask", "text": "chatbots for loneliness"})
+        nbs = a.get("neighbourhoods") or []
+        if len(nbs) != 2 or any(k not in nbs[0] for k in ("name", "shape", "votes", "share", "corner", "close")):
+            errs.append(f"neighbourhoods: {nbs}")
+        for k in ("matching", "warning"):
+            if k not in a:
+                errs.append(f"ask without {k}")
+        if "votes" not in a["tribe"] or "also" not in a["tribe"]:
+            errs.append("tribe without votes or also")
+        arc = eng.handle({"screen": "arc", "question": "Does VR fidelity really raise presence?", "when": "week", "view": "rings"})
+        if any("confidence" not in nd or "sentence" not in (nd.get("why") or {}) for nd in arc["nodes"]):
+            errs.append("a node without confidence or why.sentence")
+        seen.append(" / ".join(f"{n['name']} {n['votes']}" for n in nbs))
+        return errs, " | ".join(seen)
+    case("app contract: parse, overlap, two neighbourhoods, stable fields", app_contract)
+
     def rings():
         # 11/29: "view": "rings" groups the stops by distance from the question; every stop says
         # why, and what it quotes is the abstract's own words

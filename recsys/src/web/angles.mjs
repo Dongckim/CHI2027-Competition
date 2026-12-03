@@ -47,6 +47,10 @@ const ACRONYMS = "vr ar xr mr ai llm ui ux hci bci eeg ecg emg gpt vlm nlp iot a
 const ACRONYM_RE = new RegExp(`\\b(${ACRONYMS.split(" ").join("|")})(s?)\\b`, "g");
 export const show = (s) => s.replace(ACRONYM_RE, (m, a, z) => a.toUpperCase() + z);
 // the library's tribe shapes as a sentence says them ("Look for the half circle.")
+// the words before a card's outcome that deny its effect ("did not improve"), not "did not merely"
+const RE_NEGATED = /\b(?:did not|didn't|does not|doesn't|do not|don't|was not|were not|not significantly|no significant|failed to|neither|no (?:effect|difference|improvement|change|increase|decrease))\b(?! (?:merely|only|just)\b)[^.;]{0,40}$/;
+// abstract words that only look like a question's word (12/3: "Shares 'themselves'", "games and being")
+const SHARED_SKIP = new Set(["themselves", "itself", "himself", "herself", "ourselves", "yourself", "means", "being"]);
 const SHAPE_WORD = { down: "upside-down triangle", half: "half circle" };
 const COLOR_NAME = { "#9B6BFF": "purple", "#4C7DFF": "blue", "#2FBF71": "green", "#FF6B6B": "coral",
   "#FFC234": "yellow", "#FF7AC6": "pink", "#19C3D6": "teal", "#E6E6E6": "white" };
@@ -80,7 +84,7 @@ const MIX_WORDS = 4;  // a phrase longer than this stays out of the short why
 // left out of a sentence the person reads
 const ABBR_RE = /\b(?:e\.g|i\.e|et al|vs|cf|approx|fig|eq)\.$/i;
 // v7 topic mode (12/2): a typed word opens as themes, the named sub-clusters of its first talks
-const TOPIC_POOL = 48, TOPIC_THEMES = 3, TOPIC_MIX = 3, TOPIC_MORE = 3, TOPIC_WILD = 3, TOPIC_WILD_FROM = 120;
+const TOPIC_POOL = 48, TOPIC_THEMES = 3, TOPIC_FEW = 5, TOPIC_MIX = 3, TOPIC_MORE = 3, TOPIC_WILD = 3, TOPIC_WILD_FROM = 120;
 // the answer card of a question's mixes (v7): a count, not a verdict
 const ANSWER_NOTE = (n) => `A count of the ${n} talks ARC picked, not a verdict. Read them before you quote it.`;
 const CUT_END = new Set(["with", "of", "to", "for", "in", "on", "and", "or", "the", "a", "an", "by", "from", "at", "as", "than"]);
@@ -113,7 +117,7 @@ export const P = { JUDGE_N: 40, POOL: 200, SIZE: 7, MAX_READ: 2, GAP_MIN: 5, CAL
                    THEME_COS: 0.45, CLOSE_COS: 0.50,
                    MATCH: 0.70, STRICT: 0.80, COS_LO: 0.45, COS_HI: 0.80, CLAIM_W: 0.95, GEN_W: 0.95, ABOUT_W: 0.9, UP_W1: 0.8, UP_W2: 0.75,
                    NEAR_SCORE: 1.5, NEAR_TOP: 5, NEAR_CONF: 0.2, TOPIC_CONF: 0.1, COST: true, COST_BOTH: true, COST_TOP: 10,
-                   MINE_K: 8, MINE_Q: 3, BALANCE: true, SUGGEST_K: 3, WARN_WORDS: 3, WARN_MATCH: 5, TRIBE_NB: 0.5, TRIBE_ALSO: 0.5, TRIBE_BLEND: 0.0, LIB_SUB: 0.5, LIB_TOP: 20, LIB_CONF: 0.95, PAIR_MIN: 5, PAIR_OUT: 0.6, CARDQ_COS: 0.75, CARDQ_X: 0.40, CQ_ONE: true, CQ_ONE_WORDS: 10, NARROW: true, RING_ANSWERS: 3, RING_WILD: 2, WILD_K: 4,
+                   MINE_K: 8, MINE_Q: 3, BALANCE: true, SUGGEST_K: 3, WARN_WORDS: 3, WARN_MATCH: 5, TRIBE_NB: 0.5, TRIBE_ALSO: 0.5, TRIBE_BLEND: 0.0, LIB_SUB: 0.5, LIB_TOP: 20, LIB_CONF: 0.95, RING_MIN_CONF: 0.3, MOD_COS: 0.8, XTOP: 20, PAIR_MIN: 5, PAIR_OUT: 0.6, CARDQ_COS: 0.75, CARDQ_X: 0.40, CQ_ONE: true, CQ_ONE_WORDS: 10, NARROW: true, RING_ANSWERS: 3, RING_WILD: 2, WILD_K: 4,
                    CQ_SUGGEST: true, CQ_SAME: 0.85, CQ_ONLY: 1, CQ_TOPIC: 0.40, CQ_WORDS: 12 };
 
 const set = (s) => new Set(s.split(/\s+/).filter(Boolean));
@@ -349,8 +353,8 @@ function doing(y) {
   return [[...toks, ...(state ? [state] : [])].join(" "), people, flip];
 }
 
-const GOOD_ADJ = new Set(["good", "beneficial", "helpful", "healthy", "useful", "safe"]);
-const BAD_ADJ = new Set(["bad", "harmful", "unhealthy", "dangerous", "detrimental"]);
+const GOOD_ADJ = new Set(["good", "beneficial", "helpful", "healthy", "useful", "safe", "effective", "valuable"]);
+const BAD_ADJ = new Set(["bad", "harmful", "unhealthy", "dangerous", "detrimental", "ineffective", "counterproductive"]);
 const RE_GOODBAD = new RegExp("^(?<be>is|are)\\s+(?<x>.+?)\\s+(?:really\\s+|actually\\s+)?(?<a>"
   + [...GOOD_ADJ, ...BAD_ADJ].sort().join("|") + ")\\s+(?:for|to)\\s+(?<y>.+)$");
 // inputs that are only the field's own short names ("AI", "VR"): CHI covers them, though the
@@ -370,11 +374,109 @@ const TRIBE_RX = [
 ];
 const FIELD_TERMS = new Set(["ai", "vr", "ar", "xr", "mr", "llm", "llms", "ux", "ui", "hci", "iot", "ml", "nlp", "bci", "hri", "cscw", "ehmi"]);
 
+// 12/3: more ways of asking (the app team's list), rewritten into the forms parseQuestion reads
+const STMT_LEAD = new RegExp("^(?:we\\s+(?:found|find|show|showed|demonstrate|demonstrated|observed)|"
+  + "(?:our\\s+)?(?:results?|findings?|analys[ie]s)\\s+(?:show|showed|shows|suggest|suggested|suggests|"
+  + "indicate|indicated|indicates|reveal|revealed|reveals)|this\\s+(?:paper|study|work)\\s+(?:shows|finds|found))"
+  + "\\s+that\\s+");
+const NEG_PSYCH = { distrust: "trust", mistrust: "trust", dislike: "like", reject: "accept", avoid: "use" };
+const RE_NEGPSYCH = /^(?:why\s+)?(?<aux>do|does|did|would|will)\s+(?<p>.+?)\s+(?<v>distrust|mistrust|dislike|reject|avoid)\s+(?<x>.+)$/;
+const RE_BENEFIT = /^(?:(?<aux>do|does|did|can|will|would)\s+(?<p>.+?)|who)\s+(?:really\s+|actually\s+)?benefits?\s+(?:the\s+)?(?:most\s+)?from\s+(?<x>.+?)(?:\s+(?:for|in|with|when)\s+(?<y>.+))?$/;
+const RE_VS = /^(?<a>.+?)\s+(?:vs\.?|versus)\s+(?<b>.+?)(?:\s+(?:for|in|on|at)\s+(?<y>.+))?$/;
+const RE_BETTER = new RegExp(`^(?:${AUX}\\s+)?(?<a>.+?)\\s+(?:(?<w>better|more effective|worse|less effective)\\s+than|`
+  + "(?<o>outperforms?|beats?|(?:works?|does|do|performs?)\\s+better\\s+than))\\s+(?<b>.+?)"
+  + "(?:\\s+(?:for|in|on|at|when)\\s+(?<y>.+))?$");
+const RE_MAKEAT = new RegExp(`^(?<aux>${AUX})\\s+(?<x>.+?)\\s+make\\s+(?<p>.+?)\\s+(?<w>better|worse)\\s+(?:at|in)\\s+(?<y>.+)$`);
+const RE_LEDTO = /\s+(?:led|leads|lead|resulted|results|result)\s+(?:to|in)\s+(?:a\s+|an\s+)?(?:(?<up>higher|greater|more|increased|better|improved|stronger)|(?<down>lower|less|reduced|decreased|weaker|fewer|worse))\s+/;
+const RE_STMT = new RegExp(`^(?<x>.+?)\\s+${ADV}(?<v>${alt([...POSV, ...NEGV, ...NEUV].filter((v) => !NOUN_VERBS.has(v.split(" ")[0])))})\\s+(?<y>.+)$`);
+const RE_ASKS = new RegExp(`^(?:${AUX}|${WH.join("|")})\\b`);
+const NOT_X_END = new Set(["to", "for", "that", "which", "who", "can", "may", "might", "will", "would", "should", "could", "not",
+  "and", "or"]);
+const RE_THAN = /\s+(?:compared\s+(?:to|with)|rather\s+than|instead\s+of|than)\s+(?<b>.+)$/;
+const RE_XTHAN = /\s+(?<w>less|more|fewer)\s+than\s+(?<b>.+)$/;
+
+// more ways of asking, rewritten into the forms parseQuestion reads: a paper's own sentence ("We
+// found that X improved Y."), a statement without a question mark, "A vs B for Y", "Is A better than
+// B for Y", "Do P benefit from X", "Why do P distrust X", "make P worse at Y".
+// -> [text, versus: what X is compared with, flip: the direction turns]
+function rewrite(low, raw) {
+  let versus = "", flip = false;
+  const lead = STMT_LEAD.exec(low);
+  if (lead) low = low.slice(lead[0].length);
+  let m = RE_NEGPSYCH.exec(low);
+  if (m) return [`${m.groups.aux} ${m.groups.p} ${NEG_PSYCH[m.groups.v]} ${m.groups.x}`, versus, true];
+  if (low.startsWith("why ") && RE_PSYCH.exec(low.slice(4)) && !RE_YESNO.exec(low.slice(4))) low = low.slice(4);
+  m = RE_BENEFIT.exec(low);
+  if (m) {
+    const y = m.groups.y ? ` with ${m.groups.y}` : "";
+    return [`${m.groups.aux || "does"} ${m.groups.x} help ${m.groups.p || "people"}${y}`, versus, flip];
+  }
+  m = RE_MAKEAT.exec(low);
+  if (m) return [`${m.groups.aux} ${m.groups.x} ${m.groups.w === "better" ? "improve" : "harm"} ${m.groups.y} for ${m.groups.p}`, versus, flip];
+  m = RE_VS.exec(low);
+  if (m) {
+    versus = clean(m.groups.b);
+    return [m.groups.y ? `does ${m.groups.a} improve ${m.groups.y}` : low, versus, flip];
+  }
+  m = RE_BETTER.exec(low);
+  if (m) {
+    const y = m.groups.y || (m.groups.o ? "performance" : "effectiveness");
+    return [`does ${m.groups.a} improve ${y}`, clean(m.groups.b), ["worse", "less effective"].includes(m.groups.w)];
+  }
+  // a statement: "AI explanations increase user trust", "Explanations increased trust."
+  if (!RE_ASKS.test(low)) {
+    const s = low.replace(RE_LEDTO, (...a) => (a[a.length - 1].up ? " increased " : " reduced "));
+    m = RE_STMT.exec(s);
+    if (m) {
+      const xs = m.groups.x.split(/\s+/).filter(Boolean);
+      if (!NOT_X_END.has(xs[xs.length - 1]) && (lead || raw.endsWith(".") || m.groups.v.endsWith("d")
+          || s.split(/\s+/).filter(Boolean).length >= 4)) return ["does " + s, versus, flip];
+    }
+  }
+  return [low, versus, flip];
+}
+
+// what X is compared with goes to "versus" ("Do people trust robots less than humans?": x robots,
+// versus humans, the direction down), and a turned direction is applied
+function finish(out, versus, flip) {
+  if (out.kind === "relation") {
+    let x = out.x, y = out.y;
+    let m = RE_XTHAN.exec(x);
+    if (m && !versus) {
+      versus = clean(m.groups.b);
+      x = clean(x.slice(0, m.index));
+      flip = flip !== ["less", "fewer"].includes(m.groups.w);
+    }
+    m = RE_THAN.exec(y);
+    if (m && !versus) {
+      versus = clean(m.groups.b);
+      y = clean(y.slice(0, m.index));
+    }
+    if (x.includes(" or ") && /\s(?:more|better)$/.test(y) && !versus) {
+      const k = x.indexOf(" or ");
+      versus = clean(x.slice(k + 4));
+      x = clean(x.slice(0, k));
+      y = y.replace(/\s(?:more|better)$/, "");
+    }
+    out.x = x;
+    out.y = y;
+    if (flip && (out.dir === "+" || out.dir === "-")) out.dir = out.dir === "+" ? "-" : "+";
+  }
+  out.versus = versus;
+  return out;
+}
+
 export function parseQuestion(text) {
   const raw = pyStr(text).split(/\s+/u).filter(Boolean).join(" ");
   let low = pyStrip(raw.toLowerCase().replaceAll("’", "'").trim(), "?.! ");
   low = low.replace(/^(?:i wonder |i want to know |i'm curious |i am curious )(?:if |whether |how )?/, "");
   low = low.replace(/^(?:whether|if)\s+/, "does ");
+  let versus, flip;
+  [low, versus, flip] = rewrite(low, raw);
+  return finish(parseLow(raw, low), versus, flip);
+}
+
+function parseLow(raw, low) {
   // "Is TikTok bad for teenagers?" asks what "Does TikTok harm teenagers?" asks
   const gb = RE_GOODBAD.exec(low);
   if (gb) low = `${gb.groups.be === "is" ? "does" : "do"} ${gb.groups.x} ${GOOD_ADJ.has(gb.groups.a) ? "improve" : "harm"} ${gb.groups.y}`;
@@ -731,6 +833,8 @@ export class Angles {
       q.V = Float64Array.from(e, (x) => x / nrm);
     }
     if (q.kind === "relation" && close) q.close = await this._close(q.text);
+    // the first XTOP talks the factor alone finds (see _xtop; Python finds them when first asked)
+    if (q.kind === "relation") q._xtop = new Set(argsortDesc(await this._rank(q.x)).slice(0, P.XTOP));
     return q;
   }
 
@@ -777,7 +881,7 @@ export class Angles {
     for (const w of content(text.toLowerCase())[0]) {
       if (PLAIN.has(w) || VAGUE.has(w)) continue;
       for (const [t, a, b] of toks) {
-        if (same(w, lemma(t)) && !seen.has(t)) {
+        if (same(w, lemma(t)) && !seen.has(t) && !SHARED_SKIP.has(t)) {
           seen.add(t);
           let word = ab.slice(a, b);
           // "Thinking" at the start of a sentence is the word "thinking"; "AI", "VR" stay
@@ -855,6 +959,13 @@ export class Angles {
              highlight: spans.filter(([, x, y]) => a <= x && y <= b).map(([, x, y]) => [x - a, y - a]) };
   }
 
+  // the abstract sentence of a talk's first result card (else of its first card), or null
+  _firstResult(i) {
+    const cards = (this.info.get(i) || {}).cards || [];
+    const cd = cards.find((c) => c.st === "result") || cards[0] || null;
+    return cd ? this._sentence(i, cd) : null;
+  }
+
   // the Arc's stops by ring, inner to outer, each with what an empty ring says
   static _ringGroups(nodes) {
     return RINGS.map(([k, n, short]) => {
@@ -907,6 +1018,9 @@ export class Angles {
       }
       if (sh.length && quote === null) quote = this._sentenceAt(i, sh);
     }
+    // nothing quoted yet: what the talk found, its first result sentence, so that "From the
+    // abstract" always quotes the abstract (12/3: 144 of 557 Arc talks showed a made-up line)
+    if (quote === null) quote = this._firstResult(i);
     if (!because) {
       because = show(Angles._whyText(v, { factor: card ? Angles._tidy(this._said(i, card, "f")) : "",
                                           outcome: card ? Angles._tidy(this._said(i, card, "o")) : "" }));
@@ -1079,13 +1193,38 @@ export class Angles {
     return null;
   }
 
+  // the words just before a card's outcome in the abstract deny the effect ("did not significantly
+  // improve trust")
+  _negated(i, c) {
+    const ab = this.items[i].abstract || "";
+    const a = c.os[0];
+    return a > 0 && RE_NEGATED.test(ab.slice(Math.max(0, a - 60), a).toLowerCase());
+  }
+
+  // the first XTOP talks the question's factor alone finds (set by question())
+  _xtop(q) {
+    return q._xtop || new Set();
+  }
+
+  // the question's phrase and a card's share only a modifier ("dark mode", "dark patterns"): the
+  // heads differ and neither head is a word of the other phrase
+  _modifierOnly(Q, p) {
+    if (Q === null || Q === undefined) return false;
+    const qt = Q.toks, ct = this.ptoks[p];
+    if (qt.length < 2 || ct.length < 2) return false;
+    const hq = qt[qt.length - 1], hc = ct[ct.length - 1];
+    if (same(hq, hc) || ct.some((w) => same(hq, w)) || qt.some((w) => same(hc, w))) return false;
+    return qt.slice(0, -1).some((a) => ct.slice(0, -1).some((b) => same(a, b)));
+  }
+
   _judgeCards(i, q) {
     const info = this.info.get(i);
     const typ = this.items[i].type;
     const absset = this._absset(i);
     if (!info) return null;
     const { X, Y, C } = q;
-    const rows = [], direct = new Map(), xdirect = new Map();
+    const rows = [], direct = new Map(), xdirect = new Map(), inst = new Set();
+    const xtop = Y !== null ? this._xtop(q) : new Set();
     info.cards.forEach((c, k) => {
       let mx = this._pmg(X, c.f, info, absset);
       let my = Y !== null ? this._pmg(Y, c.o, info, absset) : 0.75;
@@ -1104,6 +1243,16 @@ export class Angles {
       xdirect.set(k, swapped ? 0.0 : mx);
       if (mx < 1.0) mx = Math.max(mx, this._up(X, c.f, info, absset));
       if (Y !== null && my < 1.0) my = Math.max(my, this._up(Y, c.o, info, absset));
+      // (12/3) a match on a modifier alone is no match ("dark mode" is not "dark patterns")
+      if (!swapped && mx < P.MOD_COS && this._modifierOnly(X, c.f)) mx = Math.min(mx, pyRound(P.MATCH - 0.01, 3));
+      if (!swapped && Y !== null && my < P.MOD_COS && this._modifierOnly(Y, c.o)) my = Math.min(my, pyRound(P.MATCH - 0.01, 3));
+      // (12/3) the talk is one the factor alone finds first and the card's outcome is the
+      // question's: its factor is an instance of the question's ("LingoLift" for "generative
+      // AI", "eHMI" for "external displays")
+      if (mx < P.MATCH && my >= P.MATCH && !swapped && c.st === "result" && xtop.has(i)) {
+        mx = P.MATCH;
+        inst.add(k);
+      }
       rows.push([k, c, mx, my]);
     });
     const both = rows.filter((r) => r[2] >= P.MATCH && r[3] >= P.MATCH);
@@ -1142,19 +1291,28 @@ export class Angles {
         if (a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2])))) best = r;
       }
       const [k, c, mx, my] = best;
-      const pol = polarity(c);
+      let pol = polarity(c);
+      // (12/3) the sentence says the effect did not happen ("did not improve trust"): no effect,
+      // whatever the card's direction (an Agrees the wrong way round, the app team's list)
+      if ((pol === "agree" || pol === "agree_weak") && this._negated(i, c)) pol = "null";
       const m = Math.min(mx, my);
       const w = 1.0 - 0.08 * k;
       if (pol === "agree" || pol === "agree_weak") {
         if (otherPeople(c)) return { angle: "reframe", subtype: "people", conf: pyRound(0.8 * m * w, 3), card: k, caveat: null };
-        const cv = told.find((r) => r !== best && r[1].st === "result" && ["oppose", "null"].includes(polarity(r[1])));
+        // (12/3) a caveat also from another result in the talk on the same outcome, near the
+        // factor ("correct rationales" raised trust, "incorrect" lowered it)
+        const cv = rows.find((r) => r !== best && r[1].st === "result" && r[3] >= P.MATCH
+          && r[2] >= P.COS_LO && ["oppose", "null"].includes(polarity(r[1])));
         const cav = cv ? cv[0] : null;
         const sub = (c.st === "claim" || NO_FINDINGS.has(typ)) ? "try" : "evidence";
         const conf = m * w * (c.st === "result" ? 1.0 : 0.8) * (pol === "agree" ? 1.0 : 0.85);
         return { angle: "support", subtype: sub, conf: pyRound(conf, 3), card: k, caveat: cav };
       }
       if (pol === "related") return { angle: "reframe", subtype: "related", conf: pyRound(0.6 * m * w, 3), card: k, caveat: null };
-      const can = c.st === "result" && !NO_FINDINGS.has(typ) && direct.get(k) >= P.STRICT;
+      // (12/3) or, for no effect or a mixed one, on an instance of the factor ("XAI support"
+      // had no effect on accuracy, for "human-AI collaboration")
+      const can = c.st === "result" && !NO_FINDINGS.has(typ)
+        && (direct.get(k) >= P.STRICT || (inst.has(k) && (pol === "null" || pol === "mixed")));
       if (can) {
         const sub = { oppose: "opposite", null: "null", mixed: "only_when" }[pol];
         return { angle: "challenge", subtype: sub, conf: pyRound(m * w, 3), card: k, caveat: null };
@@ -1194,10 +1352,12 @@ export class Angles {
         }
       }
     }
-    const yOnly = rows.filter((r) => r[3] >= P.MATCH && Y !== null && r[2] < P.MATCH);
-    const xOnly = rows.filter((r) => r[2] >= P.MATCH && (Y === null || r[3] < P.MATCH));
+    // (12/3) a reframe rests on the talk's own results: never on the prior work it cites, and on a
+    // result before an aim or a system claim (28 of 112 reasons quoted an aim or prior work)
+    const yOnly = rows.filter((r) => r[3] >= P.MATCH && Y !== null && r[2] < P.MATCH && r[1].st !== "prior");
+    const xOnly = rows.filter((r) => r[2] >= P.MATCH && (Y === null || r[3] < P.MATCH) && r[1].st !== "prior");
     if (yOnly.length && Y !== null) {
-      const [k, , , my] = maxBy(yOnly, (r) => [r[3], -r[0]]);
+      const [k, , , my] = maxBy(yOnly, (r) => [r[1].st === "result" ? 1 : 0, r[3], -r[0]]);
       return { angle: "reframe", subtype: "factor", conf: pyRound(0.8 * my, 3), card: k, caveat: null };
     }
     if (Y !== null) {
@@ -1207,7 +1367,7 @@ export class Angles {
       }
     }
     if (xOnly.length) {
-      const [k, , mx] = maxBy(xOnly, (r) => [r[2], -r[0]]);
+      const [k, , mx] = maxBy(xOnly, (r) => [r[1].st === "result" ? 1 : 0, r[2], -r[0]]);
       return { angle: "reframe", subtype: "measure", conf: pyRound(0.7 * mx, 3), card: k, caveat: null };
     }
     const ix = this._about(X, info.about.f, absset);
@@ -1519,7 +1679,7 @@ export class Angles {
     const top = new Set(idx.slice(0, P.LIB_TOP));
     const typed = content(text || "")[0];
     const per = [];
-    for (const [cid] of this._libCorners(score, idx)) {
+    for (const [cid, n] of this._libCorners(score, idx)) {
       const c = this.corners.get(cid);
       const qs = [];
       (c.questions || []).forEach((qq, j) => {
@@ -1530,6 +1690,8 @@ export class Angles {
         // how many of the typed words it uses (same word, stem or head; "sleep" in "sleepiness")
         const qw = content(qq.q)[0];
         const on = typed.filter((w) => qw.some((u) => same(w, u) || (w.length >= 4 && u.startsWith(w)))).length;
+        // a corner with one talk among the first: only a question in the typed words' own words
+        if (n < 2 && !on) return;
         qs.push({ question: qq.q, corner: cid, corner_name: c.name, hits, j, on,
                   yes: ev.filter((e) => e.stance === "yes").length,
                   depends: ev.filter((e) => e.stance === "depends" || e.stance === "no").length,
@@ -1687,6 +1849,7 @@ export class Angles {
     out.on_topic = out.warning === null;
     // v7 05b: the neighbourhood (a named sub-cluster) and up to two talks whose title holds the words
     out.neighbourhood = this._neighbourhood(score, pool);
+    if (this.library) out.neighbourhoods = this._libNeighbourhoods(score, pool);
     out.talks = this._titleHits(q.text, types);
     if (q.kind === "relation") {
       out.counts = this._counts(judged);
@@ -1820,8 +1983,16 @@ export class Angles {
     const days = this._days(req, now);
     const on = pool.filter((i) => this._onDays(i, days));
     const tribe = this._tribe(score, pool, q.text, warn !== null, q.V);
+    // a word few talks name gets one theme, none when no talk names it (12/3: 0-1 talks got 3)
+    const nThemes = nMatch === 0 ? 0 : nMatch <= TOPIC_FEW ? 1 : TOPIC_THEMES;
     const mixes = [], nodes = [], used = new Set();
+    const usedC = new Set();
     const addTheme = async (name, desc, cluster, source, members) => {
+      // a talk listed twice (two ids) counts once (12/3: "Breathing Inward" twice in one theme)
+      // (the same title under another type counts as the same talk)
+      members = members.filter((i) => { const k = this.arc._canon(i), t = this.items[i].title.trim().toLowerCase();
+        if (usedC.has(k) || usedC.has(t)) return false; usedC.add(k); usedC.add(t); return true; });
+      if (members.length < 2) return;
       const ids = members.slice(0, TOPIC_MIX), more = members.slice(TOPIC_MIX, TOPIC_MIX + TOPIC_MORE);
       const mid = `t${mixes.length + 1}`;
       mixes.push({ id: mid, tag: "theme", name, desc, cluster, source,
@@ -1835,26 +2006,30 @@ export class Angles {
     // the library's corners most of the first talks sit in, with their talks on the chosen days in
     // the search's order; a theme needs 2 talks left
     if (this.library) {
-      for (const [cid] of this._libCorners(score, pool)) {
-        if (mixes.length === TOPIC_THEMES) break;
+      // a corner needs 2 of the first LIB_TOP talks, and only its talks near the top of the search
+      // go in (12/3: a corner with one talk among the 20 filled its theme with unrelated talks)
+      for (const [cid, n] of this._libCorners(score, pool)) {
+        if (mixes.length === nThemes) break;
+        if (n < 2) continue;
         const c = this.corners.get(cid);
         let members = c.ids.filter((x) => this.pos.has(x)).map((x) => this.pos.get(x));
-        members = members.filter((i) => this.aliveSet.has(i) && types.has(this.items[i].type) && this._onDays(i, days) && !used.has(i));
-        members = sortedBy(members, (i) => [rank.has(i) ? rank.get(i) : pool.length, i]);
+        members = members.filter((i) => this.aliveSet.has(i) && types.has(this.items[i].type) && this._onDays(i, days) && !used.has(i)
+          && rank.has(i) && rank.get(i) < TOPIC_POOL);
+        members = sortedBy(members, (i) => [rank.get(i), i]);
         if (members.length >= 2) await addTheme(c.name, c.desc, cid, "library", members);
       }
     }
     // themes written offline for this word (Opus, 12/2), with the talks on the chosen days, in the
     // search's order; a theme needs 2 talks left
     for (const th of this.topicThemes[Angles._narrowKey(q.x || q.text)] || []) {
-      if (mixes.length === TOPIC_THEMES) break;
+      if (mixes.length === nThemes) break;
       let members = th.ids.filter((x) => this.pos.has(x)).map((x) => this.pos.get(x));
       members = members.filter((i) => this.aliveSet.has(i) && types.has(this.items[i].type) && this._onDays(i, days) && !used.has(i));
       members = sortedBy(members, (i) => [rank.has(i) ? rank.get(i) : pool.length, i]);
       if (members.length >= 2) await addTheme(th.name, th.desc, null, "written", members);
     }
     // else (or to fill up): the named sub-clusters of the first talks that use the topic's words
-    if (mixes.length < TOPIC_THEMES) {
+    if (mixes.length < nThemes) {
       const top = on.slice(0, TOPIC_POOL).filter((i) => !used.has(i) && this._shared(i, q.text).length);
       const groups = new Map(), weight = new Map(), meta = new Map();
       for (const i of top) {
@@ -1864,7 +2039,7 @@ export class Angles {
         weight.set(sb[0], weight.get(sb[0]) + score[i]);
       }
       const ranked = sortedBy([...groups.keys()], (g) => [groups.get(g).length >= 2 ? -1 : 0, -weight.get(g), g])
-        .filter((g) => g !== "other").slice(0, TOPIC_THEMES - mixes.length);
+        .filter((g) => g !== "other").slice(0, nThemes - mixes.length);
       for (const g of ranked) {
         const [, label, desc] = meta.get(g);
         await addTheme(label, desc, g, "cluster", groups.get(g));
@@ -1880,7 +2055,7 @@ export class Angles {
       wild.push(i);
       if (wild.length === TOPIC_WILD * 2) break;
     }
-    if (wild.length) {
+    if (wild.length && nThemes) {
       const wid = `t${mixes.length + 1}`;
       mixes.push({ id: wid, tag: "wild", name: "Off your map", desc: "Outside your topic, worth a look", cluster: null,
                    ids: wild.slice(0, TOPIC_WILD).map((i) => this.items[i].id), pool: wild.slice(TOPIC_WILD).map((i) => this.items[i].id) });
@@ -1888,7 +2063,7 @@ export class Angles {
     }
     // what CHI talks study about it: the sharper questions, each with its yes and it-depends counts
     const questions = [];
-    if (!warn && q.kind !== "relation") {
+    if (!warn && q.kind !== "relation" && nThemes) {
       const k = truthy(req.k) ? pyInt(req.k) : 3;
       if (this.library) {
         for (const x of this._libQuestions(score, pool, k, q.text)) {
@@ -1903,7 +2078,9 @@ export class Angles {
     }
     const inThemes = new Set(nodes.filter((nd) => mixes.some((m) => m.ids.includes(nd.id))).map((nd) => nd.id)).size;
     return { topic: q.text, kind: q.kind, corrected: q.corrected, warning: warn, tribe,
-             neighbourhood: this._neighbourhood(score, pool), matching: nMatch, in_themes: inThemes,
+             neighbourhood: this._neighbourhood(score, pool),
+             ...(this.library ? { neighbourhoods: this._libNeighbourhoods(score, pool) } : {}),
+             matching: nMatch, in_themes: inThemes,
              summary_line: `${inThemes} talks in your themes \u00b7 about ${nMatch} at CHI`,
              questions, mixes, nodes, days, data_version: this.version, latency_ms: pyRound(performance.now() - t0, 1) };
   }
@@ -2459,12 +2636,18 @@ export class Angles {
     const keep = [...this._ids(st.locked, "state.locked"), ...this._ids(st.added, "state.added")]
       .map((i) => [i, this._angle(i, q, overrides.get(i))]);
     const warn = await this._warning(typed, types);
-    const tribe = asked ? await this._tribeOf(asked, types, warn !== null) : this._tribe(score, pool, typed.text, warn !== null, typed.V);
+    let tribe = asked ? await this._tribeOf(asked, types, warn !== null) : this._tribe(score, pool, typed.text, warn !== null, typed.V);
+    // an Arc from one's own paper (12/3): the paper's own tribe in the library, not the question's vote
+    const mineIds = this._ids(req.mine, "mine");
+    if (mineIds.length && this.library) tribe = this._paperShelf(mineIds[0]).tribe || tribe;
     // rings (11/29): Answers, Angles, Wildcards; the Wildcards also from other tribes
     const rings = req.view === "rings";
     if (rings && q.kind === "relation") {
       judged = judged.concat(this._wildcards(q, pool, [...new Set([...judged.map(([i]) => i), ...mine])], P.WILD_K, tribe));
     }
+    // (12/3) the rings are not filled up with talks the engine is unsure of: at most RING_MIN_CONF,
+    // the app hides them anyway, so the Arc has fewer stops and the counts say what is shown
+    if (rings && !asked) judged = judged.filter(([, v]) => (v.conf || 0) > P.RING_MIN_CONF || v.lib_why);
     const [placed, reads, chosen] = this._build(q, judged, req, days, keep, prefer, rings);
     const heard = this._ids(st.heard, "state.heard").map((i) => this.items[i].id);
     const nodes = this._route(placed, reads, chosen, now, heard);
@@ -3002,7 +3185,8 @@ export class Angles {
     if (req.paper !== undefined && req.paper !== null) {
       const i = this._ids([req.paper], "paper")[0];
       const it = this.items[i];
-      return { paper: { id: it.id, title: it.title, type: it.type }, questions: await this._paperQuestions(i) };
+      const out = { paper: { id: it.id, title: it.title, type: it.type }, questions: await this._paperQuestions(i) };
+      return this.library ? Object.assign(out, this._paperShelf(i)) : out;
     }
     const typed = fold(truthy(req.name) ? pyStr(req.name) : "").split(" ").filter(Boolean);
     if (!typed.length || typed.reduce((n, w) => n + w.length, 0) < 2) throw new InputError("name must have at least 2 letters");
@@ -3014,13 +3198,80 @@ export class Angles {
              more: Math.max(0, hits.length - P.MINE_K) };
   }
 
+  // the two sections (tribes) the first LIB_TOP talks vote for most, for the person to pick one
+  // (12/3): each with its votes, share and busiest corner; close when the second has at least
+  // TRIBE_ALSO of the first's votes
+  _libNeighbourhoods(score, idx) {
+    const v = new Map(), w = new Map();
+    for (const i of idx.slice(0, P.LIB_TOP)) {
+      const lb = this.libOf.get(i);
+      if (!lb) continue;
+      v.set(lb[0], (v.get(lb[0]) || 0) + 1);
+      w.set(lb[0], (w.get(lb[0]) || 0) + score[i]);
+      if (lb[1] !== null && lb[1] !== undefined) v.set(lb[1], (v.get(lb[1]) || 0) + P.LIB_SUB);
+    }
+    const s = sortedBy([...v.keys()], (k) => [-v.get(k), -(w.get(k) || 0), k]).slice(0, 2);
+    let tot = 0;
+    for (const x of v.values()) tot += x;
+    const corners = this._libCorners(score, idx);
+    return s.map((k, r) => {
+      const t = this.tribes[k];
+      const top = corners.find(([cid]) => this.corners.get(cid).tribe === t.id);
+      const c = top ? this.corners.get(top[0]) : null;
+      return { id: t.id, name: t.name, shape: t.shape, symbol: t.symbol, color: t.color, desc: t.desc,
+               votes: v.get(k), share: pyRound(v.get(k) / tot, 3),
+               corner: c ? { id: c.id, name: c.name, desc: c.desc } : null,
+               close: r === 1 && v.get(k) >= P.TRIBE_ALSO * v.get(s[0]) };
+    });
+  }
+
+  // public reading of a question (12/3, for the app): what parse gives, after spelling fixes
+  async parse(req) {
+    const q = await this.question(req.text);
+    return { text: q.text, kind: q.kind, x: q.x, y: q.y, direction: q.dir, context: q.ctx, versus: q.versus || "",
+             corrected: q.corrected };
+  }
+
+  // public: the words of a text that a talk's abstract uses too, with where (12/3, for the app)
+  async overlap(req) {
+    const i = this._ids([req.id], "id")[0];
+    return { id: this.items[i].id, words: this._shared(i, pyStr(req.text || "")).map(([word, start, end]) => ({ word, start, end })) };
+  }
+
+  // a paper's place in the library (12/3): its own tribe (sub tribe as also) and corner, and the
+  // corner's questions, the ones the paper itself answers first, each with how it answers and how
+  // the other talks of the corner do
+  _paperShelf(i) {
+    const lb = this.libOf.get(i);
+    if (!lb) return { tribe: null, neighbourhood: null, shelf_questions: [] };
+    const sub = lb[1] === null || lb[1] === undefined ? null : this.tribes[lb[1]].name;
+    const tr = { ...this.tribes[lb[0]], margin: 1.0, runner_up: sub, also: sub, votes: [] };
+    tr.look_for = `Look for the ${SHAPE_WORD[tr.shape] || tr.shape}.`;
+    const c = lb[2] ? this.corners.get(lb[2]) : null;
+    const me = this.arc._canon(i);
+    const isMe = (x) => this.pos.has(x) && this.arc._canon(this.pos.get(x)) === me;
+    const qs = [];
+    for (const [j, qq] of (c ? c.questions || [] : []).entries()) {
+      const mine = qq.evidence.find((e) => isMe(e.id));
+      const ev = qq.evidence.filter((e) => !isMe(e.id) && this.pos.has(e.id) && this.aliveSet.has(this.pos.get(e.id)));
+      if (!ev.length) continue;
+      qs.push({ question: qq.q, yours: mine ? mine.stance : null, your_why: mine ? mine.why : null, j,
+                yes: ev.filter((e) => e.stance === "yes").length,
+                depends: ev.filter((e) => e.stance === "depends" || e.stance === "no").length,
+                angle: ev.filter((e) => e.stance === "angle").length, ids: ev.map((e) => e.id) });
+    }
+    return { tribe: tr,
+             neighbourhood: c ? { id: tr.id, name: tr.name, desc: tr.desc, corner: { id: c.id, name: c.name, desc: c.desc } } : null,
+             shelf_questions: sortedBy(qs, (x) => [x.yours === null ? 1 : 0, x.j]).map(({ j, ...x }) => x) };
+  }
+
   async handle(req) {
     if (req === null || typeof req !== "object" || Array.isArray(req)) throw new InputError("request must be a JSON object");
     const screens = { ask: (r) => this.ask(r), angles: (r) => this.anglesScreen(r), arc: (r) => this.arcScreen(r),
                       edit: (r) => this.edit(r), node: (r) => this.node(r), shared: (r) => this.shared(r),
                       summary: (r) => this.summary(r), home: (r) => this.home(r), meta: (r) => this.meta(r),
                       hold: (r) => this.hold(r), questions: (r) => this.questions(r), mine: (r) => this.mine(r),
-                      topic: (r) => this.topic(r) };
+                      topic: (r) => this.topic(r), parse: (r) => this.parse(r), overlap: (r) => this.overlap(r) };
     const s = req.screen;
     if (!(typeof s === "string" && Object.hasOwn(screens, s))) throw new InputError(`screen must be one of ${Object.keys(screens).join(", ")}`);
     return screens[s](req);

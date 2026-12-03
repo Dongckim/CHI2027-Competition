@@ -687,7 +687,7 @@
   "id": "ask_korean",
   "input": {
    "screen": "ask",
-   "text": "VR에서 몰입감을 높이려면?"
+   "text": "VR\uc5d0\uc11c \ubab0\uc785\uac10\uc744 \ub192\uc774\ub824\uba74?"
   }
  },
  {
@@ -983,7 +983,7 @@
   "id": "mine_name_accent",
   "input": {
    "screen": "mine",
-   "name": "Müller"
+   "name": "M\u00fcller"
   }
  },
  {
@@ -1297,6 +1297,161 @@
   "input": {
    "screen": "ask",
    "text": "explanations"
+  }
+ },
+ {
+  "id": "parse_0",
+  "input": {
+   "screen": "parse",
+   "text": "Why do people distrust AI advice?"
+  }
+ },
+ {
+  "id": "arc_more_0",
+  "input": {
+   "screen": "arc",
+   "question": "Why do people distrust AI advice?",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "parse_1",
+  "input": {
+   "screen": "parse",
+   "text": "AI tutors vs human tutors for learning"
+  }
+ },
+ {
+  "id": "arc_more_1",
+  "input": {
+   "screen": "arc",
+   "question": "AI tutors vs human tutors for learning",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "parse_2",
+  "input": {
+   "screen": "parse",
+   "text": "Is VR training better than video training for skill learning?"
+  }
+ },
+ {
+  "id": "arc_more_2",
+  "input": {
+   "screen": "arc",
+   "question": "Is VR training better than video training for skill learning?",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "parse_3",
+  "input": {
+   "screen": "parse",
+   "text": "Do older adults benefit from voice assistants?"
+  }
+ },
+ {
+  "id": "arc_more_3",
+  "input": {
+   "screen": "arc",
+   "question": "Do older adults benefit from voice assistants?",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "parse_4",
+  "input": {
+   "screen": "parse",
+   "text": "We found that haptic feedback improved presence in VR."
+  }
+ },
+ {
+  "id": "arc_more_4",
+  "input": {
+   "screen": "arc",
+   "question": "We found that haptic feedback improved presence in VR.",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "parse_5",
+  "input": {
+   "screen": "parse",
+   "text": "Do people trust robots less than humans?"
+  }
+ },
+ {
+  "id": "arc_more_5",
+  "input": {
+   "screen": "arc",
+   "question": "Do people trust robots less than humans?",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "parse_6",
+  "input": {
+   "screen": "parse",
+   "text": "Does using ChatGPT make students worse at writing?"
+  }
+ },
+ {
+  "id": "arc_more_6",
+  "input": {
+   "screen": "arc",
+   "question": "Does using ChatGPT make students worse at writing?",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "parse_7",
+  "input": {
+   "screen": "parse",
+   "text": "AI explanations increase user trust"
+  }
+ },
+ {
+  "id": "arc_more_7",
+  "input": {
+   "screen": "arc",
+   "question": "AI explanations increase user trust",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "overlap_0",
+  "input": {
+   "screen": "overlap",
+   "id": 222323,
+   "text": "Does VR fidelity really raise presence?"
+  }
+ },
+ {
+  "id": "mine_shelf_0",
+  "input": {
+   "screen": "mine",
+   "paper": 222323
+  }
+ },
+ {
+  "id": "arc_mine_0",
+  "input": {
+   "screen": "arc",
+   "question": "Does interaction fidelity increase presence?",
+   "when": "week",
+   "view": "rings",
+   "mine": [
+    222323
+   ]
   }
  }
 ]
