@@ -14,12 +14,14 @@ const TYPE = { '.json': 'application/json', '.npy': 'application/octet-stream' }
  * send(method, params, sessionId) and on(method, f(params, sessionId)) from a CDP page connection.
  * → stats { fromDisk, fetched } (read after the run)
  */
-export async function mirrorModel(send, on) {
+export async function mirrorModel(send, on, { blockWhy = false } = {}) {
   const stats = { fromDisk: 0, fetched: 0 };
-  const patterns = [{ urlPattern: '*/model/*', requestStage: 'Request' }];
+  // blockWhy: /api/why answers "off" in this browser only, so a check against a deploy costs no Claude calls (사용자 12/03)
+  const patterns = [{ urlPattern: '*/model/*', requestStage: 'Request' }, ...(blockWhy ? [{ urlPattern: '*/api/why*', requestStage: 'Request' }] : [])];
   const enable = sessionId => send('Fetch.enable', { patterns }, sessionId);
   on('Fetch.requestPaused', async ({ requestId, request }, sessionId) => {
     const u = new URL(request.url), sha = u.searchParams.get('v');
+    if (u.pathname.startsWith('/api/why')) { stats.whyBlocked = (stats.whyBlocked ?? 0) + 1; return send('Fetch.fulfillRequest', { requestId, responseCode: 503, body: Buffer.from('{"off":true}').toString('base64'), responseHeaders: [{ name: 'content-type', value: 'application/json' }] }, sessionId); }
     if (request.method !== 'GET' || !sha || !/^[0-9a-f]{8,64}$/.test(sha)) return send('Fetch.continueRequest', { requestId }, sessionId);
     const file = join(ROOT, sha, u.pathname.replace(/^\/model\//, '').replace(/\.\.+/g, '_'));
     try {
