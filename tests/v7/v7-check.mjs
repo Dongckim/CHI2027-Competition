@@ -179,7 +179,7 @@ try {
   check('24 empty Home', await has('Start with one question'));
   await layout('24');
   await send('Page.navigate', { url: `${BASE}#/v7/mychi` });
-  check('28 empty My CHI', await has('Nothing here yet'));
+  check('28 empty My CHI', await has('Nothing in your day on'));
   await layout('28');
   await send('Page.navigate', { url: `${BASE}#/v7/find` });
   check('06 find your paper', await has('Find your paper'));
@@ -299,6 +299,7 @@ try {
     await press('Keep 1 talk'); check('21 kept one', await waitFor(`/Kept 1 talk/.test(document.body.innerText)`) != null);
     // My CHI: From friends is always there, and a pasted link opens in this tab (사용자 12/03)
     await send('Page.navigate', { url: `${BASE}#/v7/mychi` });
+    await press('After CHI');
     check('27 From friends with a Paste link card', await has('From friends') && await has('Got a link?', 3000) && await has('Paste link', 1000));
     await press('Type or paste it yourself');
     await type('main input', link);
@@ -313,16 +314,55 @@ try {
     check('20 the same link again says Already in your ARC', await has('Already in your ARC', 8000));
   }
 
-  // 23 This week, 37 After CHI
+  // D1 (사용자 결정 12/03): Home = the question, By mix | By day; My CHI = Today / This week / After CHI
   await send('Page.navigate', { url: `${BASE}#/v7/home` });
   await has('Made for your question', 8000); // Home drawn (with motion on, the move from the received screen is still animating)
-  await press('This week'); check('23 this week', await waitFor(`/talks? across|Timeline|Nothing from your mixes/.test(document.body.innerText)`) != null);
+  check('13 Home has no time segments (they moved to My CHI)', !(await ev(`!![...document.querySelectorAll('main [role=radio], main button')].find(b => b.innerText.trim() === 'This week')`)));
+  await press('By day');
+  check('23 By day shows the five days of this question', await waitFor(`!!document.querySelector('[aria-label="Days of CHI for this question"]')`) != null && await has('in your day · ○ suggested'));
   await layout('23');
-  await press('After CHI'); check('37 after CHI', await has('Your CHI'));
+  // two first talks of parallel paper sessions in different rooms (from data/build) go into your day: they overlap for real
+  const pair = (() => {
+    const ses = JSON.parse(readFileSync(new URL('../../data/build/chi2026/sessions.json', import.meta.url), 'utf8')).filter(x => x.type === 'Paper' && x.timing === 'talks' && x.contentKeys?.length);
+    for (const x of ses) { const y = ses.find(z => z !== x && z.start === x.start && z.roomKey !== x.roomKey); if (y) return [x.contentKeys[0], y.contentKeys[0]]; }
+    return null;
+  })();
+  await ev(`(() => { const d = JSON.parse(localStorage.getItem('arc.device')); d.v7.day = [...new Set([...d.v7.day, ...${JSON.stringify(pair ?? [])}])]; localStorage.setItem('arc.device', JSON.stringify(d)); })()`);
+  await send('Page.reload'); await has('Made for your question', 8000);
+  const dayIdx = await ev(`(() => { const b = [...document.querySelectorAll('[aria-label="Days of CHI for this question"] button')]; const i = b.findIndex(x => x.innerText.includes('⚠')); b[i]?.click(); return i; })()`);
+  const clash = !!pair && dayIdx >= 0 && await waitFor(`!!document.querySelector('[aria-label="Choose one talk"]')`, 3000) != null;
+  check('23 two added talks that overlap ask to choose one', clash);
+  if (clash) {
+    await layout('23-choose');
+    const before = await ev(`JSON.parse(localStorage.getItem('arc.device')).v7.saved.length`);
+    await ev(`[...document.querySelectorAll('[aria-label="Choose one talk"] button')].find(b => b.innerText.startsWith('Keep'))?.click()`);
+    check('23 Keep: toast says the other moved to Saved', await has('The other talk moved to Saved', 3000));
+    const after = await ev(`JSON.parse(localStorage.getItem('arc.device')).v7.saved.length`);
+    check('23 Keep: the other talk is in Saved', after === before + 1, { before, after });
+    await press('Undo');
+    check('23 Undo: the choice comes back and Saved is as before', await waitFor(`!!document.querySelector('[aria-label="Choose one talk"]') && JSON.parse(localStorage.getItem('arc.device')).v7.saved.length === ${before}`, 3000) != null);
+  }
+  await press('By mix'); await has('Made for your question');
+  // My CHI: This week, hide every question → overlaps still show (사용자 결정 「Overlaps are always checked across every question.」)
+  await send('Page.navigate', { url: `${BASE}#/v7/mychi` });
+  await waitFor(`document.querySelector('main h1')?.innerText === 'My CHI'`, 6000);
+  await press('This week'); check('23 My CHI this week', await has('across', 4000) && await has('♡ Saved', 1000));
+  await layout('27-week');
+  if (clash) {
+    await ev(`[...document.querySelectorAll('[aria-label="Days of CHI in your day"] button')].find(b => b.innerText.includes('⚠'))?.click()`);
+    await press('Questions');
+    await ev(`document.querySelectorAll('[role=dialog] input[type=checkbox]').forEach(c => c.checked && c.click())`);
+    check('27 Questions sheet says overlaps are always checked', await has('Overlaps are always checked across every question.'));
+    await ev(`document.querySelector('button.v7-scrim')?.click()`); await sleep(500);
+    check('27 hidden questions still show their overlap', await waitFor(`!!document.querySelector('[aria-label="Choose one talk"]')`, 3000) != null);
+    await press('Questions');
+    await ev(`document.querySelectorAll('[role=dialog] input[type=checkbox]').forEach(c => !c.checked && c.click())`);
+    await ev(`document.querySelector('button.v7-scrim')?.click()`); await sleep(500);
+  }
+  await press('After CHI'); check('37 after CHI', await has('Saved', 3000));
   await layout('37');
-  // ⋯ on the question: delete with Undo (사용자 12/03 「질문 삭제 기능」), and + New question always in reach
-  await press('Today'); await has('Made for your question');
-  check('13 + New question is on Home', await waitFor(`!!document.querySelector('main button[aria-label="New question"]')`, 4000) != null);
+  await send('Page.navigate', { url: `${BASE}#/v7/home` }); await has('Made for your question');
+  check('13 + New is on Home', await waitFor(`!!document.querySelector('main button[aria-label="New question or link"]')`, 4000) != null);
   const askedQ = await ev(`document.querySelector('section[aria-label="How CHI answers your question"] .font-semibold')?.innerText`);
   await press('Question options'); await has('Delete this question', 3000);
   await press('Delete this question');
@@ -338,11 +378,10 @@ try {
     ['34', `#/v7/talk/${enc}/translate`, 'Live translation'],
     ['36', `#/v7/present/${enc}`, 'Questions for the authors'], // 36 hidden: an old presenter link opens the talk
     ['08', `#/v7/confirm/${enc}`, 'Your paper'],
-    ['15b', `#/v7/home`, 'Today', async () => {
-      await press('Today'); await has('Made for your question');
+    ['15b', `#/v7/home`, 'Made for your question', async () => {
       await ev(`[...document.querySelectorAll('main button')].find(b => /AGREES|Agrees/.test(b.innerText) && b.getBoundingClientRect().height > 150)?.click()`);
       await has('Not useful?'); await press('+ Add talks'); return (await waitFor(`!!document.querySelector('[role=dialog] input')`)) != null; }],
-    ['19', `#/v7/home`, 'Today', async () => { await press('Today'); await has('Made for your question'); await press('Share'); await has('The link shows'); return has('How it looks in a chat'); }],
+    ['19', `#/v7/home`, 'Made for your question', async () => { await press('Share'); await has('The link shows'); return has('How it looks in a chat'); }],
   ]) {
     await send('Page.navigate', { url: `${BASE}${hash}` });
     let ok = await has(want);
@@ -389,8 +428,8 @@ try {
   // Another question? opens 05 empty (it used to keep the last question in the box)
   await send('Page.navigate', { url: `${BASE}#/v7/home` });
   await has('Made for your question');
-  await ev(`[...document.querySelectorAll('main button')].find(b => /another question/i.test(b.innerText))?.click()`);
-  check('Another question opens an empty box', await has('What do you want to explore at CHI?') && await waitFor(`document.querySelector('main textarea')?.value === ''`, 3000) != null);
+  await press('New question or link'); await press('Ask a new question');
+  check('+ New → Ask a new question opens an empty box', await has('What do you want to explore at CHI?') && await waitFor(`document.querySelector('main textarea')?.value === ''`, 3000) != null);
   // 13b: a topic (a word, not a question) → themes
   await send('Page.navigate', { url: `${BASE}#/v7/ask` });
   await has('What do you want to explore at CHI?');
