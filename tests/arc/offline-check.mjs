@@ -60,7 +60,7 @@ try {
   const home = await waitFor(`location.hash === '#/v7/home' && /Made for your question/.test(document.body.innerText) && document.querySelectorAll('main .t-title-row').length > 0`, 30000);
   check('offline: a new question from 05 to 13 with the cached programme', when != null && hood != null && home != null, {});
   await ev(`document.querySelector('main .t-title-row').closest('button').click()`);
-  const talk = await waitFor(`location.hash.startsWith('#/v7/talk/') && /from the abstract/i.test(document.body.innerText)`, 20000);
+  const talk = await waitFor(`location.hash.startsWith('#/v7/talk/') && /read the abstract/i.test(document.body.innerText)`, 20000);
   const qaSays = await waitFor(`/Questions need a connection|Questions are not available right now/.test(document.body.innerText)`, 20000);
   check('offline: 16 with the abstract; Q&A says it needs the network', talk != null && qaSays != null, {});
   await send('Page.navigate', { url: BASE + '?offline=2#/v7/home' });
