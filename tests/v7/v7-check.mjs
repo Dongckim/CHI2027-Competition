@@ -229,6 +229,7 @@ try {
   // 16 talk: save and add to my day
   await ev(`document.querySelector('main button .t-title-row')?.closest('button')?.click()`);
   check('16 talk', await has('Why it’s here') || await has('From the abstract') || await has('Questions for the authors'));
+  await waitFor(`!document.querySelector('[aria-busy=true]')`, 20000); // Claude's explanation still streaming moves the page under the pixel check
   await layout('16');
   // Add to my day / Save pinned at the bottom, sitting on top of the mini player and tab bar, never over them
   const bar = await ev(`(() => { const b = [...document.querySelectorAll('main button')].find(x => /Add to my day|In your day/.test(x.innerText))?.parentElement;

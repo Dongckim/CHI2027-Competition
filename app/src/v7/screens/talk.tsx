@@ -237,7 +237,7 @@ export function TalkView({ k }: { k: string }) {
         </div>
         {/* Claude's words stream in place of the engine's; the block keeps its room so nothing below jumps */}
         {(why.state === 'streaming' || why.state === 'done') && (
-          <p className="t-body min-h-[4.2em]" aria-busy={why.state === 'streaming'}>
+          <p className={why.state === 'streaming' ? 't-body min-h-[14em]' : 't-body'} aria-busy={why.state === 'streaming'}>
             {why.text || <span className="text-v7-muted">Writing…</span>}{why.state === 'streaming' && why.text && <span aria-hidden="true" className="ml-[1px] inline-block h-[1em] w-[2px] translate-y-[2px] animate-pulse bg-v7-ink" />}
           </p>
         )}
