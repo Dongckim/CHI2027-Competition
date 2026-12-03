@@ -197,3 +197,20 @@ html[data-nav=tab]::view-transition-old(root) { animation-name: v7-out-fade; ani
 /* the v7 screens stay light in dark mode: the focus ring is the ink colour, not the dark theme's light text (1.1:1) */
 .v7 :focus-visible { outline: 2px solid var(--v7-ink); outline-offset: 2px; }
 .v7 input:focus-visible, .v7 textarea:focus-visible { outline: 2px solid var(--v7-accent); outline-offset: 1px; }
+
+/* 02 Guide: each page's picture moves once when it comes into view (.g-on), nothing under reduced motion */
+.v7 .g-u, .v7 .g-mark { text-decoration: none; background: linear-gradient(var(--v7-accent), var(--v7-accent)) 0 100% / 100% 3px no-repeat; }
+.v7 .g-path { stroke-dasharray: 500; stroke-dashoffset: 500; transition: stroke-dashoffset 1.6s .2s ease; }
+.v7 .g-on .g-path { stroke-dashoffset: 0; }
+.v7 .g-on .g-in, .v7 .g-on .g-up { animation: g-rise .5s cubic-bezier(.2,.8,.2,1) both; }
+.v7 .g-on .g-in:nth-child(2) { animation-delay: 80ms; } .v7 .g-on .g-in:nth-child(3) { animation-delay: 160ms; }
+.v7 .g-on .g-in:nth-child(4) { animation-delay: 240ms; } .v7 .g-on .g-up { animation-delay: .5s; }
+.v7 .g-caret { animation: g-blink 1s steps(1) infinite; }
+.v7 .g-pulse { animation: g-pulse 2s ease-in-out infinite; }
+@keyframes g-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes g-blink { 50% { opacity: 0; } }
+@keyframes g-pulse { 50% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) {
+  .v7 .g-path { transition: none; stroke-dashoffset: 0; }
+  .v7 .g-on .g-in, .v7 .g-on .g-up, .v7 .g-caret, .v7 .g-pulse { animation: none; }
+}

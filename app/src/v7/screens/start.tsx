@@ -65,43 +65,9 @@ export function Welcome() {
       <div className="flex flex-col items-center gap-[12px]">
         <PrimaryButton className="rise" onClick={() => go('ask')}>Get started</PrimaryButton>
         <SecondaryButton className="rise" onClick={() => go('find')}>I have a paper at CHI</SecondaryButton>
-        <PillButton className="rise" onClick={() => go('tour/0')}>New to CHI? 1 min tour</PillButton>
+        <PillButton className="rise" onClick={() => go('tour/0')}>Two short guides</PillButton>
       </div>
       <Credit />
-    </Page>
-  );
-}
-
-// ── 02–04 Tour (about CHI in general; copy and numbers as the prototype TOUR) ──
-const TOUR: [string, string, [string, string][]][] = [
-  ['What is CHI?', 'The biggest meeting for human–computer interaction.', [['4,000', 'people'], ['10+', 'rooms at once'], ['5', 'days']]],
-  ['A day at CHI', 'Short talks run in parallel. You pick, walk, and listen. Posters and demos fill the breaks.', [['15', 'min a talk'], ['~5', 'talks a session'], ['90', 'min a session']]],
-  ['How people talk', 'Ask at the end of a talk, or catch authors after. A good question is the easiest way to meet someone.', [['1', 'question'], ['2', 'minutes'], ['1', 'new contact']]],
-];
-function Stat({ value }: { value: string }) {
-  const [, pre, num, post] = value.match(/^(\D*)([\d,]+)(\D*)$/) ?? ['', '', '0', ''];
-  return <b className="text-[30px] leading-[1.1] font-bold tabular-nums"><span className="sr-only">{value}</span><span aria-hidden="true">{pre}<CountUp value={Number(num.replace(/,/g, ''))} />{post}</span></b>;
-}
-export function Tour({ i }: { i: number }) {
-  const [h, p, stats] = TOUR[i];
-  return (
-    <Page label={h}>
-      <div className="rise"><Back onClick={() => back('welcome')} /></div>
-      <div className="rise flex flex-col gap-[10px] pt-[18px]">
-        <Eyebrow>{i + 1} of 3</Eyebrow>
-        <h1 className={BIG}>{h}</h1>
-        <Lead>{p}</Lead>
-      </div>
-      <ul className="grid grid-cols-3 gap-[8px]">
-        {stats.map(([v, s]) => (
-          <li key={s} className="rise flex flex-col items-center gap-[2px] rounded-[14px] border border-v7-line bg-v7-card p-[12px] text-center">
-            <Stat value={v} /><span className="t-fine text-v7-muted">{s}</span>
-          </li>
-        ))}
-      </ul>
-      {i < 2
-        ? <PrimaryButton className="rise" onClick={() => push(`tour/${i + 1}`)}>Next</PrimaryButton>
-        : <PrimaryButton className="rise" onClick={() => push('ask')}>Ask my first question</PrimaryButton>}
     </Page>
   );
 }

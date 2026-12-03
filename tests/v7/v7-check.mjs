@@ -187,10 +187,17 @@ try {
   await layout('06');
   await send('Page.navigate', { url: `${BASE}#/v7/welcome` });
   await has('Bring one question');
-  await press('New to CHI? 1 min tour'); check('02 tour 1/3', await has('What is CHI?'));
-  await press('Next'); check('03 tour 2/3', await has('A day at CHI'));
-  await press('Next'); check('04 tour 3/3', await has('How people talk'));
-  await press('Ask my first question'); check('05 ask', await has('What do you want to explore at CHI?'));
+  // 02 guide (사용자 12/03): contents → How ARC works (10 pages) → Back to guides → CHI 101 (6 pages) → 05
+  await press('Two short guides'); check('02 guide contents', await has('Get the most out of CHI'));
+  await layout('02');
+  await press('How ARC works'); check('02a How ARC works 1', await has('Start with one question.'));
+  await layout('02a');
+  for (let k = 0; k < 9; k++) await press('Continue');
+  check('02a last page', await has('Ask your first question'));
+  await press('Back to guides'); await press('CHI 101'); check('02b CHI 101 1', await has('The biggest week in HCI'));
+  await layout('02b');
+  for (let k = 0; k < 5; k++) await press('Continue');
+  await press('Ask your first question'); check('05 ask', await has('What do you want to explore at CHI?'));
   await layout('05');
   check('05 grey Next says why', await has('Type a word or question to continue'));
   await type('textarea', 'Do AI explanations increase user trust?');
