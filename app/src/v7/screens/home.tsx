@@ -203,7 +203,7 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
                       className="flex w-[92px] shrink-0 flex-col items-center gap-[2px] text-center">
                       <span aria-hidden="true" className="mb-[4px] grid size-[56px] place-items-center rounded-full text-[14px] font-extrabold text-white" style={{ background: k ? KIND[k].color : 'var(--v7-ink)' }}>{initials(t.first)}</span>
                       <span className="t-label-small line-clamp-2 min-h-[2.4em]">{t.first}</span>
-                      <span className="t-fine text-v7-muted">Presents<br />{t.when}</span>
+                      <span className="t-fine text-v7-muted">Talk<br />{t.when}</span>
                     </button>
                   );
                 })}
@@ -337,7 +337,7 @@ function TopicBlock({ q, onShare }: { q: Question; onShare: () => void }) {
   return (
     <section aria-label="Your topic" className="rise flex flex-col gap-[8px] rounded-[18px] border border-v7-line bg-v7-card px-[14px] pt-[14px] pb-[12px]">
       <div className="flex flex-col gap-[3px]">
-        <Eyebrow>Topic</Eyebrow><span className="text-[19px] leading-[1.25] font-semibold">{q.arc.query}</span>
+        <div className="flex items-start justify-between gap-[8px]"><div className="flex min-w-0 flex-col gap-[3px]"><Eyebrow>Topic</Eyebrow><span className="text-[19px] leading-[1.25] font-semibold">{q.arc.query}</span></div><QuestionMenu arc={q.arc} /></div>
         <UnderTitle arc={q.arc} />
         <Fine>{plural(n, 'talk')} in your themes{count ? ` · about ${count} at CHI` : ''}</Fine>
         {count === 0 && <p className="t-body-small">No talk at CHI uses “{q.arc.query}”. Try another word or a question.</p>}
@@ -438,7 +438,7 @@ function QuestionRail({ current }: { current: string }) {
   const chip = (a: Arc, wide = false) => {
     const on = a.id === current, friend = a.source === 'received';
     return (
-      <button key={a.id} type="button" aria-pressed={on} onClick={() => { setAll(false); setCurrent(a.id); }}
+      <button key={a.id} type="button" aria-pressed={on} onClick={e => { const rail = e.currentTarget.closest('.v7-rail'); setAll(false); setCurrent(a.id); rail?.scrollTo({ left: 0 }); }}
         className={cx('relative inline-flex h-[32px] shrink-0 items-center gap-[6px] rounded-full border px-[12px] before:absolute before:-inset-y-[6px] before:inset-x-0 before:content-[""]',
           wide ? 'max-w-full' : 'max-w-[220px]', on ? 'border-v7-ink bg-v7-card text-v7-ink t-label-semibold' : 'border-v7-line bg-transparent text-v7-muted t-body-small')}>
         <span className="block truncate">{a.query}</span>
