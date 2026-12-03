@@ -227,7 +227,7 @@ try {
   await layout('15');
   check('15 rows carry no angle tag inside their own mix', await ev(`document.querySelectorAll('main .t-label-tag').length`) === 0);
   const firstTitle = await ev(`document.querySelector('main button .t-title-row')?.innerText`);
-  const swapped = await press(`More for ${firstTitle}`);
+  const swapped = await press(`More for ${firstTitle}`) && await has('Swap for the next best talk', 3000) && await press('Swap for the next best talk'); // ⋯ asks first
   check('15c ⋯ swaps with Undo', swapped && await waitFor(`/Swapped for the next best talk|Removed from this mix/.test(document.body.innerText)`) != null);
   await press('Undo');
   check('15c Undo puts it back', await waitFor(`document.body.innerText.includes(${JSON.stringify(firstTitle ?? '')})`) != null);
@@ -301,7 +301,7 @@ try {
   await layout('37');
   // ⋯ on the question: delete with Undo (사용자 12/03 「질문 삭제 기능」), and + New question always in reach
   await press('Today'); await has('Made for your question');
-  check('13 + New question is on Home', await waitFor(`[...document.querySelectorAll('main button')].some(b => b.innerText.trim() === '+New question' || b.innerText.trim() === '+ New question' || /New question/.test(b.innerText))`, 4000) != null);
+  check('13 + New question is on Home', await waitFor(`!!document.querySelector('main button[aria-label="New question"]')`, 4000) != null);
   const askedQ = await ev(`document.querySelector('section[aria-label="How CHI answers your question"] .font-semibold')?.innerText`);
   await press('Question options'); await has('Delete this question', 3000);
   await press('Delete this question');

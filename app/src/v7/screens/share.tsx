@@ -30,6 +30,12 @@ const byKind = <N extends { angle: 'S' | 'R' | 'T' }>(nodes: N[]) => [...nodes].
 
 const tribeName = (t: string) => (TRIBE as Record<string, { name: string }>)[t]?.name ?? '';
 type Extra = { wild?: string[]; picks?: string[] };
+// The line that goes with the link in a chat (사용자 12/03 「공유할때 이게 한줄이 붙는데 … 빅테크 식으로 … 간지가 날까」): short, a
+// hook rather than a summary, since the preview card under it already shows the counts and the talks
+export const shareLine = (arc: Arc) => {
+  const year = arc.edition.replace(/\D/g, '');
+  return isTopic(arc.query) ? `CHI ${year} on “${arc.query}”` : `What CHI ${year} says about “${arc.query}”`;
+};
 export const shareUrl = (arc: Arc, extra: Extra = {}) => `${location.origin}/s/${encodeLink(arc, extra)}`;
 
 // ── 17 share sheet (with 19's chat preview inside) · 18 QR ──
@@ -51,7 +57,7 @@ export function ShareSheet({ arc, open, onClose }: { arc: Arc | null; open: bool
   };
   // a phone: the system share sheet (Messages, KakaoTalk, Slack…) is one tap to a person; a laptop: copy the link
   const canSend = typeof navigator !== 'undefined' && typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
-  const send = async () => { try { await navigator.share({ title: arc.query, text: `CHI talks on “${arc.query}”`, url }); } catch { /* closed by the person */ } };
+  const send = async () => { try { await navigator.share({ title: arc.query, text: shareLine(arc), url }); } catch { /* closed by the person */ } };
   return (
     <>
       <Sheet open={open && view === 'share'} onClose={onClose} label="Share">
