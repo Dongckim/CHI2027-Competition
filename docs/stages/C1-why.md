@@ -115,3 +115,10 @@ POST /api/why   X-ARC-Device: <폰 토큰>   { question, talks: [후보 ≤20] }
 - 발표 줄의 **+** → 열린 질문의 **My picks**(kind `pick`, 잉크색 폴더, 라벨 "Yours"). 첫 + 때 홈 믹스 맨 앞에 생기며 튀어나오고 고리가 두 번 퍼짐(`.pick-new`), 토스트 "Added to My picks · Undo". 폴더 안 ⋯ = 빼기. 질문이 없으면 + = Saved. 폰에만(v7.picks), 질문의 개수·막대에는 안 셈
 - 해석(확인 전), 디자이너 확인 전: 이름 "My picks"/"Yours", 잉크색, 하트(Saved)와 +(My picks)가 한 줄에 같이 있음
 - v7-check에 4개: 사람·발표 묶음, 약칭 기관, + → My picks, 홈 맨 앞 폴더 (184/184)
+
+## ⑪ 뒤로 스크롤·막대 하나·믹스 안 추가 (12/03, fix/back-scroll)
+사용자 「다시 백하면 스크롤이 초기화 … 모든 페이지」, 「Share랑 yourQuestion bar … 통일」, 「agrees 안에 들어와서 add Talk 한 이유가 없어서」
+- 스크롤: (1) 탭 바 같은 평범한 링크로 연 화면에 깊이를 기록(`replaceState v7:0`) — 전에는 거기로 돌아오는 Back이 "탭 전환"으로 읽혀 맨 위로 감(Search → 발표 → Back 700 → 0) (2) 복원은 1초 고정이 아니라 높이가 찰 때까지 또는 사람이 직접 스크롤할 때까지(5초 안) (3) Search의 검색어·펼친 묶음·동네 선택을 기억. 홈은 이미 기억함(세그먼트·요일)
+- 막대: 홈도 공유 미리보기·OG처럼 세 각도만(`BAR_KINDS`). 와일드카드는 링크에 없어 공유 쪽이 그릴 수 없음. 범례의 "3 wildcards"는 그대로
+- 믹스 안 + Add talks: ARC가 "질문과 관련 없음"으로 읽은 발표에도 "Add anyway" → 그 믹스 안에 "You added this…" 줄로(폰에만 v7.added, 개수·막대·링크에는 안 셈 — 계약은 근거 문장이 있어야 해서 Arc에 넣지 않음). ⋯로 빼기
+- v7-check +2: 공유 막대 = 홈 막대, Search → 발표 → Back 스크롤·결과 유지 (187/187)

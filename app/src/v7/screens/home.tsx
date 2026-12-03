@@ -20,9 +20,9 @@ import { useExploreData } from '../../explore/useExplore';
 import { searchTalks } from '../../../../data/scripts/search.mjs';
 import { Page, Eyebrow, Fine, Shelf, Card, Empty, Sheet, toast, useQuestion, isLive, TalkItem, type Question } from '../shell';
 import { Back, Field, GhostButton, Glyph, IconButton, KIND, MixTile, PendingTile, PrimaryButton, Segments, ShareButton, Tag, TextLink, type Kind } from '../ui';
-import { useV7, addToDay, removeFromDay, setCurrent, setWild, choose, unchoose, pairKey, setV7, addPick, removePick, type V7 } from '../state';
+import { useV7, addToDay, removeFromDay, setCurrent, setWild, choose, unchoose, pairKey, setV7, addPick, removePick, addToMix, removeFromMix, type V7 } from '../state';
 import { useProgramme, DAYS, longDay, shortDay, dateNum, initials, type Programme, type Talk } from '../programme';
-import { WHAT, kindIn, plainOf, isOpenQuestion, type Mix } from '../mixes';
+import { WHAT, kindIn, plainOf, isOpenQuestion, BAR_KINDS, type Mix } from '../mixes';
 import { push, tab } from '../nav';
 import { ShareSheet } from './share';
 
@@ -334,7 +334,7 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
         <span className={cx('[grid-area:1/1] transition-[opacity,visibility] duration-200', done && 'invisible opacity-0')}>Reading CHI talks…</span>
       </p>
       <div aria-hidden="true" className="v7-dist flex h-[12px] gap-[2px] overflow-hidden rounded-full bg-v7-line">
-        {QUESTION_KINDS.map(k => <span key={k} className="min-w-0 basis-0" style={{ background: KIND[k].color, flexGrow: grown && shownKind(k) ? c[k] : 0 }} />)}
+        {BAR_KINDS.map(k => <span key={k} data-bar={k} className="min-w-0 basis-0" style={{ background: KIND[k].color, flexGrow: grown && shownKind(k) ? c[k] : 0 }} />)}
       </div>
       <div className="grid grid-cols-2 gap-x-[10px]">
         {QUESTION_KINDS.map(k => {
@@ -731,6 +731,11 @@ export function MixView({ id, mix }: { id: string; mix: string }) {
             <TalkItem k={k} kind={v.anyway[`${arc.id}|${k}`] as Kind | undefined} why={whyOf(arc, k)} onMore={m.kind === 'pick' ? () => { removePick(arc.id, k); toast('Removed from My picks', () => addPick(arc.id, k)); } : canSwap && !leaving ? () => void swap(k) : undefined} />
           </div>
         )) : <Empty>No talks in this mix now.</Empty>}
+        {/* talks you put here that ARC reads as off the question: in the mix, marked as yours, not in its counts */}
+        {(v.added[arc.id]?.[m.id] ?? []).filter(k => !m.keys.includes(k)).map(k => (
+          <TalkItem key={`you-${k}`} k={k} why="You added this. ARC reads it as off your question, so it isn't in the counts."
+            onMore={() => { removeFromMix(arc.id, m.id, k); toast('Removed from this mix', () => addToMix(arc.id, m.id, k)); }} />
+        ))}
       </div>
       {canSwap && m.keys.length > 0 && <Fine className="rise">Not useful? Tap ⋯ to swap a talk for the next best one.</Fine>}
       {canAdd && adding && <AddTalks open={adding} onClose={() => setAdding(false)} arc={arc} mix={m} wild={q.wild} />}
@@ -801,7 +806,10 @@ function AddTalks({ open, onClose, arc, mix, wild }: { open: boolean; onClose: (
               <span className="t-title-row">{t.title}</span>
               <span className="t-fine text-v7-muted">{fits ? 'Fits this mix' : k ? `ARC reads this as “${KIND[k].name}”, not “${KIND[mix.kind].name}”` : 'ARC reads this as not about your question'}</span>
             </button>
-            {node && <GhostButton onClick={() => void add(key, node)}>{fits ? 'Add' : 'Add anyway'}</GhostButton>}
+            {node ? <GhostButton onClick={() => void add(key, node)}>{fits ? 'Add' : 'Add anyway'}</GhostButton>
+              // ARC reads it as off the question: it still goes in this mix, as yours, outside the answer's counts (사용자 12/03 「agrees 안에
+              // 들어와서 add Talk 한 이유가 없어서」 — it used to have no button, so people added it to their day instead)
+              : <GhostButton onClick={() => { addToMix(arc.id, mix.id, key); onClose(); setText(''); toast('Added to this mix', () => removeFromMix(arc.id, mix.id, key)); }}>Add anyway</GhostButton>}
           </div>
         );
       })}

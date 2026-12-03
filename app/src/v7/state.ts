@@ -21,9 +21,10 @@ export type V7 = {
   anyway: Record<string, string>;
   also: Record<string, string>;
   why: Record<string, Record<string, WhyOut>>;
-  picks: Record<string, string[]>;   // Arc id → talk keys added from Search: the "My picks" mix of that question (phone only) // Arc id → talk key → Claude's checked answer (stage C1); phone only, outside the contract      // Arc id → a second neighbourhood (tribe id) the question is also close to; phone only, the Arc keeps one tribe    // "arcId|talk" → the angle ARC read for a talk put in another mix with Add anyway (15 shows only that tag)
+  picks: Record<string, string[]>;
+  added: Record<string, Record<string, string[]>>; // Arc id → mix id → talks you put in that mix that ARC reads as off the question (shown there, not counted)   // Arc id → talk keys added from Search: the "My picks" mix of that question (phone only) // Arc id → talk key → Claude's checked answer (stage C1); phone only, outside the contract      // Arc id → a second neighbourhood (tribe id) the question is also close to; phone only, the Arc keeps one tribe    // "arcId|talk" → the angle ARC read for a talk put in another mix with Add anyway (15 shows only that tag)
 };
-const EMPTY: V7 = { current: null, saved: [], day: [], choice: {}, skip: [], wild: {}, friends: [], consent: false, presenting: null, welcomed: false, asked: [], anyway: {}, themes: {}, also: {}, why: {}, picks: {} };
+const EMPTY: V7 = { current: null, saved: [], day: [], choice: {}, skip: [], wild: {}, friends: [], consent: false, presenting: null, welcomed: false, asked: [], anyway: {}, themes: {}, also: {}, why: {}, picks: {}, added: {} };
 
 export const v7Of = (s: DeviceState): V7 => ({ ...EMPTY, ...((s as DeviceState & { v7?: Partial<V7> }).v7 ?? {}) });
 export const useV7 = () => v7Of(useDevice());
@@ -48,6 +49,8 @@ export const addPick = (arcId: string, key: string) => setV7(v => {
   return { picks: { ...v.picks, [arcId]: [key, ...had] } };
 });
 export const removePick = (arcId: string, key: string) => setV7(v => ({ picks: { ...v.picks, [arcId]: (v.picks[arcId] ?? []).filter(k => k !== key) } }));
+export const addToMix = (arcId: string, mixId: string, key: string) => setV7(v => ({ added: { ...v.added, [arcId]: { ...v.added[arcId], [mixId]: [...new Set([...(v.added[arcId]?.[mixId] ?? []), key])] } } }));
+export const removeFromMix = (arcId: string, mixId: string, key: string) => setV7(v => ({ added: { ...v.added, [arcId]: { ...v.added[arcId], [mixId]: (v.added[arcId]?.[mixId] ?? []).filter(k => k !== key) } } }));
 export const pairKey = (a: string, b: string) => [a, b].sort().join('|');
 /** Keep one of two overlapping talks: it goes to My day, the other is skipped. */
 export const choose = (pair: string, keep: string) => setV7(v => {

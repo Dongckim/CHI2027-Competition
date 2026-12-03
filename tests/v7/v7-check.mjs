@@ -259,11 +259,25 @@ try {
   await waitFor(`!!document.querySelector('main [aria-label="Add to My picks"]')`, 8000);
   await ev(`document.querySelector('main [aria-label="Add to My picks"]').click()`);
   check('26 + adds to My picks', await has('Added to My picks', 4000) && await waitFor(`!!document.querySelector('main [aria-label="In My picks"]')`, 3000) != null);
+  // Back to the search keeps the results and where you were (사용자 12/03 「다시 백하면 스크롤이 초기화」)
+  await ev('window.scrollTo(0, 700)'); await sleep(300);
+  const sy0 = await ev('scrollY');
+  await ev(`[...document.querySelectorAll('main .t-title-row')][6]?.closest('button, a')?.click()`);
+  await waitFor(`location.hash.includes('/talk/')`, 5000);
+  await ev('history.back()');
+  await waitFor(`location.hash.endsWith('/search')`, 5000); await sleep(1200);
+  const sy1 = await ev('scrollY');
+  check('25 search → talk → Back keeps the results and the scroll', sy0 > 300 && Math.abs(sy1 - sy0) < 8 && (await text()).includes('Talks'), { sy0, sy1 });
   await press('Home'); await has('Made for your question');
   check('13 My picks folder leads the mixes', await waitFor(`[...document.querySelectorAll('main .grid-cols-2')].some(g => g.innerText.trim().toLowerCase().startsWith('yours'))`, 6000) != null);
 
   // 17 share → 18 QR, then the link opens 20 → 21
   await press('Share'); check('17 share sheet', await has('The link shows your question and talks'));
+  // one bar: Home's and the share preview's shares of agree / depends / new angle are the same (사용자 12/03)
+  const bars = await ev(`(() => { const share = el => { const m = {}; let t = 0; el.forEach(x => { const g = Number(x.style.flexGrow) || 0; m[x.dataset.bar] = g; t += g; }); return Object.fromEntries(Object.entries(m).filter(([, g]) => g).map(([k, g]) => [k, Math.round(g / t * 100)])); };
+    const home = share([...document.querySelectorAll('section[aria-label="How CHI answers your question"] [data-bar]')]), sheet = share([...document.querySelectorAll('[role=dialog] [data-bar]')]);
+    const map = { agree: 'S', depends: 'T', angle: 'R' }; return { home: Object.fromEntries(Object.entries(home).map(([k, v]) => [map[k], v])), sheet }; })()`);
+  check('17 share bar = Home bar', bars && Object.keys(bars.sheet).length > 0 && JSON.stringify(Object.entries(bars.home).sort()) === JSON.stringify(Object.entries(bars.sheet).sort()), bars);
   await layout('17');
   const link = await ev(`document.querySelector('[data-share-url]')?.getAttribute('data-share-url') ?? null`);
   check('17 share link is a /s/ link', /\/s\/[A-Za-z0-9_.-]+$/.test(link ?? ''), { link: link?.slice(0, 60) });
