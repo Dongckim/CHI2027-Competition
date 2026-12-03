@@ -7,6 +7,7 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tempProfile, portFree, devtools } from '../qa/cdp.mjs';
+import { mirrorModel, prefetchModel } from '../qa/model-mirror.mjs';
 
 const AXE = readFileSync(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
 // --url <deploy>: run against a deploy (e.g. a preview with the ondevice engine) instead of a local vite preview
@@ -28,13 +29,18 @@ const DEVTOOLS = await devtools(PROFILE);
 for (let i = 0; i < 40; i++) { try { targets = await (await fetch(`${DEVTOOLS}/json`)).json(); break; } catch { await sleep(250); } }
 const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
 await new Promise(r => ws.addEventListener('open', r));
-let id = 0; const pending = new Map(); const errors = [];
+let id = 0; const pending = new Map(); const errors = [], listeners = new Map();
 ws.addEventListener('message', e => {
   const m = JSON.parse(e.data);
   if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
-  if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description?.slice(0, 200));
+  if (m.method === 'Runtime.exceptionThrown' && !m.sessionId) errors.push(m.params.exceptionDetails.exception?.description?.slice(0, 200));
+  if (m.method) for (const f of listeners.get(m.method) ?? []) f(m.params, m.sessionId);
 });
-const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+const send = (method, params = {}, sessionId) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params, ...(sessionId ? { sessionId } : {}) })); });
+const on = (method, f) => (listeners.get(method) ?? listeners.set(method, []).get(method)).push(f);
+// against a deploy, the model's 36 MB come from a local mirror after the first run (tests/qa/model-mirror.mjs)
+if (URL_ARG) { const t = Date.now(), m = await prefetchModel(URL_ARG); console.log(`model mirror ${m.sha}: ${m.files} files, ${m.fetched} downloaded now (${Date.now() - t} ms)`); }
+const mirror = URL_ARG ? await mirrorModel(send, on) : null;
 const ev = async expr => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); return !r.result || r.result.exceptionDetails ? undefined : r.result.result?.value; };
 const waitFor = async (expr, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await ev(expr).catch(() => false)) return Date.now() - t; await sleep(120); } return null; };
 const out = {}, fails = [];
@@ -355,5 +361,6 @@ try {
   try { chrome.kill(); } catch {}
   try { if (server) process.kill(-server.pid); } catch {}
 }
+if (mirror) console.log(`model mirror: ${mirror.fromDisk} files from disk, ${mirror.fetched} fetched`);
 console.log(fails.length ? `v7-check: ${fails.length} of ${Object.keys(out).length} failed` : `v7-check: ${Object.keys(out).length}/${Object.keys(out).length}`);
 process.exit(fails.length ? 1 : 0);
