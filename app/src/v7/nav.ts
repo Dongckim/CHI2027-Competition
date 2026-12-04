@@ -85,6 +85,9 @@ let pendingDir: Dir | null = null;
 
 export const useV7Route = () => useSyncExternalStore(cb => { listeners.add(cb); return () => listeners.delete(cb); }, () => route);
 export const v7href = (path: string) => `#/v7/${path}`;
+/** The current tab tapped again: to the top. A Back/tab scroll restore still running would pull the page back down mid-way, so it
+ *  stops first (사용자 12/04 「네브바 두번 터치하면 페이지 중간으로 가는 버그」). */
+export function toTop() { stopRestore?.(); window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' }); }
 
 /** Open a screen on top (Back returns here). */
 export function push(path: string) {
