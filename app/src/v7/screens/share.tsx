@@ -167,7 +167,7 @@ function ChatPreview({ arc, compact, extra }: { arc: Arc; compact?: boolean; ext
       </div>
       <div className="flex flex-col gap-[2px] px-[12px] py-[10px]">
         <span className="t-label-small">arc2027.com</span>
-        <span className="t-fine text-v7-ink">{arc.query}</span>
+        <span className="t-fine line-clamp-2 break-words text-v7-ink">{arc.query}</span>
         <span className="t-fine text-v7-muted">{t.desc}</span>
       </div>
     </div>
