@@ -891,7 +891,14 @@ export function MyChi() {
       <>
         {pairs.map(([x, y]) => <ChooseOne key={`${x.key}|${y.key}`} a={x} b={y} nameOf={nameOf} />)}
         {!rows.length
-          ? <Empty>{`Nothing in your day on ${longDay(d).split(',')[0]}. Pick talks from a question on Home, By day.`}{all.length > rows.length ? ` ${plural(all.length - rows.length, 'talk')} from hidden questions.` : ''}</Empty>
+          ? <>
+              <Empty>{`Nothing in your day on ${longDay(d).split(',')[0]}. Pick talks from a question on Home, By day.`}{all.length > rows.length ? ` ${plural(all.length - rows.length, 'talk')} from hidden questions.` : ''}</Empty>
+              {/* an empty day still points at what comes next, e.g. an author's own talk on Wednesday (V12 P2-25) */}
+              {(() => { const n = list.find(t => !!t.day && DAYS.indexOf(t.day) > DAYS.indexOf(d) && visible(t)); return n?.day && (
+                <button type="button" onClick={() => { setDay(n.day!); setSeg('week'); }} className={cx(LINK, 'self-start text-left')}>
+                  Next in your day: {n.weekday} {n.clock} · {own.includes(n.key) ? 'Your talk' : n.title.length > 40 ? `${n.title.slice(0, 39)}…` : n.title} ›
+                </button>); })()}
+            </>
           : <div>{rows.map((t, i) => <DayRow key={t.key} t={t} before={rows[i - 1]} p={p!} showDay={false} own={own.includes(t.key)} q={nameOf(t.key)}
               tag={t.key === next?.key ? (live ? 'Live now' : 'Up next') : t.end! <= now ? 'Over' : null} />)}</div>}
       </>
