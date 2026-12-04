@@ -7,6 +7,7 @@ import { useArcs } from '../arc/store';
 import { useV7, addToDay, removeFromDay } from './state';
 import { useProgramme } from './programme';
 import { ChromeProvider, PageFallback, Toaster, toast, useMyDay } from './shell';
+import { Splash } from '../splash';
 import { InAppBar, MoveIn, useEscapeKakao, useCarryInAddress, useCarriedIn } from './handoff';
 import { isDemo, setDemoNow, now as clockNow } from '../clock.js';
 import {
@@ -172,7 +173,7 @@ export function V7App() {
     <div className="v7 min-h-dvh">
       {head !== 'move' && <InAppBar />}
       <ChromeProvider value={{ skip }}>
-        <Suspense fallback={<PageFallback />}>{route && <Screen route={route} />}</Suspense>
+        <Suspense fallback={<PageFallback />}>{route ? <Screen route={route} /> : <Splash />}</Suspense>
       </ChromeProvider>
       <Toaster />
     </div>

@@ -27,8 +27,13 @@ export async function planWasHere(): Promise<boolean> {
   try { return !!(await caches.match('/plan-marker', { cacheName: MARKER })); } catch { return false; }
 }
 
+// Registered a few seconds after the page has loaded, not at once: the worker's install fetches every app-data file, and in
+// Safari that download held the first screen's own small files back by ~4 s (a white page on the first visit of arc2027.com,
+// 사용자 12/04). Offline still works after the first visit (the worker installs while the person reads the first screen).
 export function registerServiceWorker() {
-  if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  const go = () => setTimeout(() => navigator.serviceWorker.register('/sw.js').catch(() => {}), 3000);
+  if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
 }
 
 // Offline after one visit: after Today is drawn, when the phone is idle (or a few seconds later where there is no

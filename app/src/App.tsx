@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { Splash } from './splash';
 import { useRoute, go } from './router';
 import { useDevice } from './state/useDevice';
 import { arcOf } from './arc/draft.js';
@@ -121,6 +122,6 @@ export function App() {
   })();
   // 12 ↔ 24b is one screen: the map slides toward an angle and back (prototype, 900 ms). Keyed by the whole address it was
   // thrown away and built again, replaying its first bloom (user 11/28 「영역 열어볼때 애니메이션이 끊기는 문제」)
-  if (head === 'v7') return <V7Guard><Suspense fallback={<div className="min-h-dvh bg-[#f7f8fa]" />}>{screen}</Suspense></V7Guard>; // light, as v7
+  if (head === 'v7') return <V7Guard><Suspense fallback={<Splash />}>{screen}</Suspense></V7Guard>; // the launch screen, not a blank page
   return <ScreenGuard key={route.replace(/^(arc\/[^/]+)\/[SRT]$/, '$1')}><Suspense fallback={<div className="min-h-dvh bg-arc-bg" />}>{screen}</Suspense></ScreenGuard>;
 }
