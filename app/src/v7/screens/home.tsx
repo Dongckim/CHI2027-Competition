@@ -42,23 +42,10 @@ const themeIndex = (mixes: Mix[], m: Mix) => mixes.filter(x => x.kind === 'theme
 
 // ── Pure rules (counts and times only) ──
 
-/** 13 verdict from the counts of Agrees and It depends (prototype answerBlock; zero cases written out). */
-export function verdictOf(agree: number, depends: number, open = false, angle = 0) {
-  // one talk is not a trend: say so instead of "mostly yes" (UX review 12/02, model 12/02d gives many questions 0–1)
-  if (!agree && !depends) return 'No talk here answers it head-on. The new angles come closest.';
-  // 2 of 7 is not "mostly yes" either: when the direct answers are under half of what ARC sorted, say how few (review 12/02)
-  if (agree + depends > 1 && (agree + depends) * 2 < agree + depends + angle) {
-    const what = open ? 'answer it head-on' : depends ? (agree ? `say yes or it depends` : 'say it depends') : 'say yes';
-    return `Only ${agree + depends} of ${agree + depends + angle} talks ${what}. The rest look at it from a new angle.`;
-  }
-  if (open) {
-    if (agree + depends === 1) return `One talk ${agree ? 'answers it head-on' : 'shows where it depends'}. Too few to call it, so read the new angles too.`;
-    return `${agree + depends} talks answer it head-on${depends ? `, ${depends} of them only in some settings` : ''}. Read them side by side.`;
-  }
-  if (agree + depends === 1) return agree ? 'One talk says yes. Too few to call it, so read the new angles too.' : 'One talk shows where it depends. Too few to call it, so read the new angles too.';
-  if (agree > depends) return depends ? `By count, mostly yes. ${depends} talk${depends === 1 ? ' shows' : 's show'} when it doesn't hold.` : "By count, mostly yes. No talk here shows when it doesn't hold.";
-  if (depends > agree) return `By count, it depends. ${depends} talks show it holds only sometimes.`;
-  return 'By count, split between yes and it depends.';
+/** 13: how the talks relate, not a verdict on them (feedback 12/04: 「의도적으로 편을 가르는 방향은 … 학계에서 출판된 논문에 대한 평가는
+ *  peer review system을 거치기 때문에 조금 더 조심」). Only when nothing reports on it head-on does it say so. */
+export function relationLine(agree: number, depends: number) {
+  return !agree && !depends ? 'No talk here reports on it head-on. The other angles come closest.' : 'How CHI talks relate to your question';
 }
 
 // ── Small parts ──
@@ -202,7 +189,7 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
       {done && (
         <>
           {liveList.length > 1 && <><Shelf title="On now" /><div>{liveList.filter(t => t !== liveCard).map(t => <TalkItem key={t.key} k={t.key} kind={kindIn(q.arc, q.wild, t.key)} />)}</div></>}
-          {soon.length > 0 && <><Shelf title={soonTitle} /><div>{soon.slice(0, 3).map(t => <TalkItem key={t.key} k={t.key} kind={kindIn(q.arc, q.wild, t.key)} why={whyOf(q.arc, t.key)} />)}</div></>}
+          {soon.length > 0 && <><Shelf title={soonTitle} /><div>{soon.slice(0, 3).map(t => <TalkItem key={t.key} k={t.key} kind={kindIn(q.arc, q.wild, t.key)} />)}</div></>}
           {people.length > 0 && (
             <>
               <Shelf title={q.mode === 'topic' ? 'People near this topic' : 'People near your question'} />
@@ -289,7 +276,7 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
       {/* both lines sit in one cell, so the card is its final height from the start: it used to grow by ~75 px when the
           reveal ended and push the tiles down (사용자 「질문 등록할때도 한번 튕기는 형상」 12/02) */}
       <p role="status" className="grid text-[15px] leading-[1.35] font-extrabold">
-        <span className={cx('[grid-area:1/1] transition-[opacity,visibility] duration-300', !done && 'invisible opacity-0')}>{verdictOf(c.agree, c.depends, isOpenQuestion(q.arc.query), c.angle)}</span>
+        <span className={cx('[grid-area:1/1] transition-[opacity,visibility] duration-300', !done && 'invisible opacity-0')}>{relationLine(c.agree, c.depends)}</span>
         <span className={cx('[grid-area:1/1] transition-[opacity,visibility] duration-200', done && 'invisible opacity-0')}>Reading CHI talks…</span>
       </p>
       <DistBar value={k => (grown && shownKind(k) ? c[k] : 0)} />
@@ -306,7 +293,7 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
       </div>
       {/* kept in place while the reveal runs (hidden, out of the tab order), then faded in: no jump */}
       <div className={cx('flex flex-col gap-[8px] transition-[opacity,visibility] duration-300', !done && 'invisible opacity-0')}>
-        <Fine>The bar is every talk in your mixes. The verdict counts the {plural(c.agree + c.depends + c.angle, 'talk')} ARC sorted (wildcards and picks aside); read them before you quote it.</Fine>
+        <Fine>Grouped by what each abstract reports, not a judgment of the work. Read the talks before you quote them.</Fine>
         <ShareButton onClick={onShare}>Send to a colleague</ShareButton>
       </div>
     </section>
@@ -319,8 +306,8 @@ function NoDepends({ arc }: { arc: Arc }) {
   const explore = topic && topic.toLowerCase() !== arc.query.toLowerCase() ? topic : null;
   return (
     <Card>
-      <span className="flex items-center gap-[6px]"><Glyph kind="depends" size={16} /><Eyebrow>It depends</Eyebrow></span>
-      <span className="t-body">No talk in the programme shows where it depends.</span>
+      <span className="flex items-center gap-[6px]"><Glyph kind="depends" size={16} /><Eyebrow>{KIND.depends.name}</Eyebrow></span>
+      <span className="t-body">No talk in the programme reports when it holds.</span>
       <div className="flex flex-wrap gap-x-[14px]">
         {explore && <TextLink onClick={() => { update(s => setQuery(s, explore)); push(makePath()); }}>Explore “{explore}” as a topic</TextLink>}
         <TextLink onClick={() => askEdit(arc.query)}>Ask a narrower question</TextLink>
@@ -370,7 +357,7 @@ function TopicBlock({ q, onShare }: { q: Question; onShare: () => void }) {
       try { sessionStorage.setItem('v7.reveal', arc.id); } catch { /* no storage */ }
       setAsking(null);
       setCurrent(arc.id);
-      toast('Added as your question. Here’s who says yes and where it depends');
+      toast('Added as your question. Here’s how CHI talks relate to it');
     } finally { busy.current = false; }
   };
   const askOwn = () => { const t = own.trim(); if (!t) return; update(s => setQuery(s, t)); push(makePath()); };
@@ -387,7 +374,7 @@ function TopicBlock({ q, onShare }: { q: Question; onShare: () => void }) {
       </div>
       <div className="flex flex-col gap-[2px] pt-[4px]">
         <h2 className="text-[15px] leading-[1.35] font-extrabold">What CHI talks study about this</h2>
-        <Fine>Made from the talks in the programme. Pick one to see who says yes and where it depends, or ask your own below.</Fine>
+        <Fine>Made from the talks in the programme. Pick one to see how CHI talks relate to it, or ask your own below.</Fine>
       </div>
       {res === null && <p role="status" className="t-fine text-v7-muted">Finding questions…</p>}
       {res === 'error' && <p role="status" className="t-fine text-v7-muted">Couldn't find questions for this topic. Ask your own below.</p>}
@@ -564,7 +551,7 @@ export function AllTalks({ id }: { id: string }) {
       <Shelf title="Mixes" />
       <Tiles q={q} p={p} />
       <Shelf title="All talks" />
-      <div>{q.keys.length ? q.keys.map(k => <TalkItem key={k} k={k} kind={kindIn(q.arc, q.wild, k)} why={whyOf(q.arc, k)} />) : <Empty>No talks for this question yet.</Empty>}</div>
+      <div>{q.keys.length ? q.keys.map(k => <TalkItem key={k} k={k} kind={kindIn(q.arc, q.wild, k)} />) : <Empty>No talks for this question yet.</Empty>}</div>
       <ShareSheet arc={q.arc} open={share} onClose={() => setShare(false)} />
     </Page>
   );
@@ -645,7 +632,7 @@ export function MixView({ id, mix }: { id: string; mix: string }) {
         {m.keys.length ? m.keys.map(k => (
           <div key={k} style={reduced() ? undefined : { transition: 'opacity .22s ease-in, transform .22s ease-in', ...(leaving === k ? { opacity: 0, transform: 'translateX(-16px)' } : {}) }}>
             {/* inside a mix its own angle goes without saying; only a talk put here with Add anyway shows the angle ARC read (사용자 결정 12/02) */}
-            <TalkItem k={k} kind={v.anyway[`${arc.id}|${k}`] as Kind | undefined} why={whyOf(arc, k)} from={arc.id}
+            <TalkItem k={k} kind={v.anyway[`${arc.id}|${k}`] as Kind | undefined} from={arc.id}
               more={m.kind === 'pick' ? [{ label: 'Remove from My picks', danger: true, run: () => { removePick(arc.id, k); toast('Removed from My picks', () => addPick(arc.id, k)); } }]
                 : canSwap && !leaving ? [{ label: 'Not relevant', sub: `It leaves ${m.title}; ARC puts its next best in its place. Undo in the note.`, run: () => void swap(k) }] : []} />
           </div>

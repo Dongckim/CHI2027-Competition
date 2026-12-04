@@ -64,7 +64,7 @@ const ARC: P[] = [
   { h: 'Start with one question.', p: 'Or just a word. ARC reads every CHI talk for you.', vis: (
     <div className="w-full max-w-[320px]"><Soft className="min-h-[84px] px-[18px] py-[18px] text-[22px] leading-[1.25] font-bold">Do AI explanations increase user trust?<span aria-hidden="true" className="g-caret ml-[2px] inline-block h-[1em] w-[2px] translate-y-[3px] bg-v7-accent" /></Soft>
       <p className="t-fine mt-[10px] text-center text-v7-muted">Works best as: Does X increase Y?</p></div>) },
-  { h: 'Sorted into mixes.', p: 'Agrees, It depends, New angle, Wildcard. Colour only ever means one of these.', vis: (
+  { h: 'Sorted into mixes.', p: 'By how each talk relates to your question, not by who is right. Colour only ever means one of these.', vis: (
     <div className="grid w-full max-w-[320px] grid-cols-2 gap-[10px]">
       {(['agree', 'depends', 'angle', 'wild'] as Kind[]).map(k => (
         <div key={k} className="g-in flex min-h-[110px] flex-col justify-between rounded-[18px] p-[14px] text-white" style={{ background: KIND[k].color }}>
@@ -115,7 +115,7 @@ const ARC: P[] = [
           <div className="flex items-center justify-between px-[12px]"><span className="text-[13px] font-semibold tracking-[0.06em] text-v7-accent">ARC</span><span className="text-[12px] font-semibold text-v7-muted">CHI 2026</span></div>
           <b className="px-[12px] text-[17px] leading-[1.2] font-semibold tracking-[-0.01em]">Do AI explanations increase user trust?</b>
           <div className="mx-[12px] flex h-[8px] gap-[3px] overflow-hidden rounded-full">{(['agree', 'depends', 'angle'] as Kind[]).map((k, j) => <span key={k} style={{ flex: [4, 1, 3][j], background: KIND[k].color }} />)}</div>
-          <span className="px-[12px] text-[12px] font-semibold">4 agree · 1 it depends · 3 new angles</span>
+          <span className="px-[12px] text-[12px] font-semibold">4 report this · 1 shows when it holds · 3 other angles</span>
         </div>
         <div className="px-[12px] py-[8px]"><span className="t-label-semibold block text-[13px] leading-[1.25]">Do AI explanations increase user trust?</span><span className="text-[12px] text-v7-muted">arc2027.com</span></div>
       </div>
