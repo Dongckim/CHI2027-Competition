@@ -24,13 +24,17 @@
   <style>
     #arc-splash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:#f7f8fa;transition:opacity .35s ease}
     #arc-splash.out{opacity:0;pointer-events:none}
-    #arc-splash path{stroke-dasharray:246;stroke-dashoffset:246;animation:arc-draw .6s cubic-bezier(.4,0,.2,1) .05s forwards}
-    #arc-splash text{opacity:0;animation:arc-in .35s ease .35s forwards}
-    @keyframes arc-draw{to{stroke-dashoffset:0}}
+    /* the arc "draws" by a cover in the ground colour turning away (transform), and ARC fades in (opacity): both run on the
+       compositor, so they keep moving while the page's scripts load (a stroke-dashoffset draw ran on the main thread and
+       hitched there, 사용자 12/04 「스플래쉬 잘 되다가 버벅」) */
+    #arc-splash .mark{position:relative;width:168px;height:90px}
+    #arc-splash .cover{position:absolute;left:-6px;top:-6px;width:180px;height:180px;border-radius:50%;background:linear-gradient(#f7f8fa 50%,transparent 50%);will-change:transform;animation:arc-draw .6s cubic-bezier(.4,0,.2,1) .05s both}
+    #arc-splash text{opacity:0;will-change:opacity;animation:arc-in .35s ease .45s forwards}
+    @keyframes arc-draw{from{transform:rotate(0deg)}to{transform:rotate(180deg)}}
     @keyframes arc-in{to{opacity:1}}
-    @media (prefers-reduced-motion:reduce){#arc-splash path,#arc-splash text{animation:none;stroke-dashoffset:0;opacity:1}#arc-splash{transition:none}}
+    @media (prefers-reduced-motion:reduce){#arc-splash .cover{display:none}#arc-splash text{animation:none;opacity:1}#arc-splash{transition:none}}
   </style>
-  <div id="arc-splash" role="status" aria-label="ARC is loading"><svg width="168" height="90" viewBox="0 0 168 90" aria-hidden="true"><path d="M6 84A78 78 0 0 1 162 84" fill="none" stroke="#14161b" stroke-width="4"/><text x="84" y="83" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, system-ui, sans-serif" font-size="32" font-weight="700" letter-spacing="1" fill="#5a6070">ARC</text></svg></div>
+  <div id="arc-splash" role="status" aria-label="ARC is loading"><div class="mark"><svg width="168" height="90" viewBox="0 0 168 90" aria-hidden="true"><path d="M6 84A78 78 0 0 1 162 84" fill="none" stroke="#14161b" stroke-width="4"/><text x="84" y="83" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, system-ui, sans-serif" font-size="32" font-weight="700" letter-spacing="1" fill="#5a6070">ARC</text></svg><div class="cover" aria-hidden="true"></div></div></div>
   <script>
     (function () {
       var gone = false;
