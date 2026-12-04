@@ -63,7 +63,7 @@ const CHI101: P[] = [
 const ARC: P[] = [
   { h: 'Start with one question.', p: 'Or just a word. ARC reads every CHI talk for you.', vis: (
     <div className="w-full max-w-[320px]"><Soft className="min-h-[84px] px-[18px] py-[18px] text-[22px] leading-[1.25] font-bold">Do AI explanations increase user trust?<span aria-hidden="true" className="g-caret ml-[2px] inline-block h-[1em] w-[2px] translate-y-[3px] bg-v7-accent" /></Soft>
-      <p className="t-fine mt-[10px] text-center text-v7-muted">Works best as: Does X increase Y?</p></div>) },
+      <p className="t-fine mt-[10px] text-center text-v7-muted">A word works, or a how or why question.</p></div>) },
   { h: 'Sorted into mixes.', p: 'By how each talk relates to your question, not by who is right. Colour only ever means one of these.', vis: (
     <div className="grid w-full max-w-[320px] grid-cols-2 gap-[10px]">
       {(['agree', 'depends', 'angle', 'wild'] as Kind[]).map(k => (

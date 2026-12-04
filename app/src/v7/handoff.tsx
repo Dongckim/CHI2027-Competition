@@ -107,7 +107,7 @@ export function InAppBar() {
       <div className="flex flex-col gap-[8px] rounded-[14px] border border-v7-line bg-v7-card px-[14px] py-[12px]" style={{ boxShadow: '0 6px 18px rgba(20,22,27,0.10)' }}>
         <div className="flex items-start justify-between gap-[10px]">
           <span className="t-label-semibold">Open ARC in {browser}</span>
-          <button type="button" aria-label="Close" onClick={() => { setGone(true); try { sessionStorage.setItem('arc.inappBar', 'off'); } catch { /* no storage */ } }} className="relative -m-[6px] grid size-[32px] place-items-center text-v7-muted before:absolute before:-inset-[6px] before:content-['']">✕</button>
+          <button type="button" aria-label="Close" onClick={() => { setGone(true); try { sessionStorage.setItem('arc.inappBar', 'off'); } catch { /* no storage */ } }} className="-m-[12px] grid size-[44px] place-items-center text-v7-muted">✕</button>
         </div>
         <span className="t-body-small text-v7-muted">{app.name}&rsquo;s browser keeps its own storage. In {browser}, your questions and saved talks stay on this phone.</span>
         {steps
