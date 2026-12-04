@@ -4,9 +4,9 @@
     {
       "check": "two-tabs",
       "match": "B's talk is still in My day and Saved after both tabs wrote",
-      "why": "Two tabs write My day and Saved at nearly the same moment; now and then tab B's talk is in My day but not in Saved (seen {\"day\":[\"chi2026:223247\"],\"saved\":[]}). Not tied to a code change: it failed on PR #213 and #215 (one-line server text) and passed on #214 and #216. Cause not found yet (a lost write between tabs, or the check reading before the second write lands).",
+      "why": "Two tabs write My day and Saved at nearly the same moment; now and then tab B's talk is in My day but not in Saved (seen {\"day\":[\"chi2026:223247\"],\"saved\":[]}). Not tied to a code change: it failed on PR #213 and #215 (one-line server text) and passed on #214 and #216. Cause not found yet; failing this often it may be a real lost write (tab B's Saved dropped when both tabs write), not only timing.",
       "first_seen": "2026-12-04",
-      "frequency": "2 of 5 full qa:auto runs on 2026-12-04; 1 of 5 when run alone 5 times on PR #215",
+      "frequency": "5 of 8 full qa:auto runs on 2026-12-04 (3 of 3 in the last batch, on #217, #219, #220); 1 of 5 when run alone on PR #215",
       "fix_by": "2026-12-18",
       "owner": "출시 후 정리",
       "flaky": true
