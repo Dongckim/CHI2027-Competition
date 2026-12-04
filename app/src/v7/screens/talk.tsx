@@ -554,7 +554,7 @@ export function Translate({ k }: { k: string }) {
       };
       ws.onmessage = e => {
         const msg = JSON.parse(e.data);
-        if (msg.error_code != null) { setNote(`Interpreting stopped (${msg.error_message ?? msg.error_code}).`); stop(); return; }
+        if (msg.error_code != null) { setNote('Interpreting stopped. Tap to talk to try again.'); stop(); return; } // the service's own words stay off screen (V12 P2-5)
         if (run.current !== r) return;
         r.conv.update(msg);
         setView({ me: r.conv.view(mine), them: r.conv.view(theirs) });
@@ -562,7 +562,7 @@ export function Translate({ k }: { k: string }) {
       };
       ws.onclose = () => { if (run.current === r) { setNote('The connection closed. Tap to talk again.'); stop(); } };
     } catch (err) {
-      setNote(/denied|NotAllowed/i.test(String(err)) ? 'ARC needs the microphone to translate.' : "Live translation isn't available right now. Try again in a moment.");
+      setNote(/denied|NotAllowed/i.test(String(err)) ? 'ARC needs the microphone to translate. Allow it in this site’s settings (Safari: aA › Website Settings › Microphone), then tap to talk again.' : "Live translation isn't available right now. Try again in a moment.");
       stop();
     }
   };
