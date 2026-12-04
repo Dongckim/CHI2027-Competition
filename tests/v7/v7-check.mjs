@@ -264,19 +264,18 @@ try {
   await type('input', 'lee'); check('26 people by name', await waitFor(`/People/.test(document.querySelector('main').innerText) && !!document.querySelector('main button[class*="border-b"]')`, 8000) != null);
   await type('input', 'kaist'); check('26 an institution by its short name', await waitFor(`/Institutions/.test(document.querySelector('main').innerText) && /Korea Advanced Institute/i.test(document.querySelector('main').innerText)`, 8000) != null);
   await type('input', 'trust');
-  // the row has + Add (your day) and ⋯; My picks is in ⋯ (D1 사용자 결정 4)
-  await waitFor(`!!document.querySelector('main [aria-label^="More for "]')`, 8000);
-  await ev(`document.querySelector('main [aria-label^="More for "]').click()`);
-  await has('My picks', 3000); await press('Add to a question’s My picks');
-  check('26 ⋯ adds to My picks', await has('Added to My picks', 4000) && await has('✓ In My picks', 3000));
+  // a search row: + Add = My picks, ♡ = Saved, a tap opens the talk, no ⋯ (사용자 12/03 「통합 검색에서는 ADD를 MyPicks로 … SAVE는 하트」)
+  const addSel = `[...document.querySelectorAll('main button[aria-pressed] .sr-only')].find(e => /to My picks/.test(e.innerText))?.parentElement`;
+  await waitFor(`!!${addSel}`, 8000);
+  check('26 search rows have no ⋯', await ev(`!document.querySelector('main [aria-label^="More for "]')`));
+  await ev(`${addSel}.click()`);
+  check('26 + Add puts it in My picks', await has('Added to My picks', 4000) && await waitFor(`[...document.querySelectorAll('main button[aria-pressed=true] .sr-only')].some(e => /in My picks/.test(e.innerText))`, 3000) != null);
   // the toast's View opens that question's My picks (사용자 12/03 「MYPicks가 어디에 추가 되는지 모르겠어」), Back returns to the results
   await pressNow('View');
   check('26 toast View opens My picks', await waitFor(`location.hash.includes('/mix/') && location.hash.endsWith('/P')`, 4000) != null && await waitFor(`document.querySelector('main')?.getAttribute('aria-label') === 'Yours: My picks'`, 4000) != null);
-  await ev('history.back()'); await waitFor(`!!document.querySelector('main [aria-label^="More for "]')`, 8000);
-  const addLabel = await ev(`document.querySelector('main button[aria-pressed="false"] .sr-only')?.parentElement?.innerText ?? null`);
-  await ev(`document.querySelector('main button[aria-pressed="false"] .sr-only')?.parentElement?.click()`);
-  check('26 + Add puts a talk in your day, then reads ✓ Added', /Add/.test(addLabel ?? '')
-    && await waitFor(`/Added to My CHI|It overlaps|already ended/.test(document.body.innerText) && !!document.querySelector('main button[aria-pressed="true"] .sr-only')`, 4000) != null);
+  await ev('history.back()'); await waitFor(`!!${addSel}`, 8000);
+  await ev(`document.querySelector('main button[aria-label^="Save "]')?.click()`);
+  check('26 ♡ saves it', await has('Saved. It’s in My CHI', 4000) && await waitFor(`!!document.querySelector('main button[aria-label^="Saved: "][aria-pressed=true]')`, 3000) != null);
   // Back to the search keeps the results and where you were (사용자 12/03 「다시 백하면 스크롤이 초기화」)
   await ev('window.scrollTo(0, 700)'); await sleep(300);
   const sy0 = await ev('scrollY');

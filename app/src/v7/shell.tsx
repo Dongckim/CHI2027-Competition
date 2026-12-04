@@ -321,8 +321,9 @@ function TabChrome({ active }: { active: TabId }) {
 // for lists of what is already past (Heard, Saved). `from` is the question the talk is added from (My CHI names it on the row).
 export type MoreItem = { label: string; sub?: string; danger?: boolean; run: () => void };
 const slotOf = (t: Talk) => ({ key: t.key, start: t.start, end: t.end, roomKey: t.roomKey });
-export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: string; kind?: import('./ui').Kind; why?: string | null; more?: MoreItem[];
-  check?: { on: boolean; toggle: () => void }; from?: string | null; noAdd?: boolean; note?: ReactNode }) {
+/** `pick`: the search-style row (사용자 12/03 「통합 검색에서는 ADD를 MyPicks로 … open talks … 굳이 … SAVE는 하트」): + goes to My picks, ♡ saves, no ⋯. */
+export function TalkItem({ k, kind, why, more, check, from, noAdd, note, pick }: { k: string; kind?: import('./ui').Kind; why?: string | null; more?: MoreItem[];
+  check?: { on: boolean; toggle: () => void }; from?: string | null; noAdd?: boolean; note?: ReactNode; pick?: { added: boolean; toggle: () => void } }) {
   const p = useProgramme(), v = useV7(), now = useNow();
   const [open, setOpen] = useState(false);
   const arrive = useUndoArrive<HTMLDivElement>();
@@ -345,7 +346,9 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: 
       {check
         ? <TalkRow kind={kind} title={t.title} meta={meta} checked={check.on} onCheck={check.toggle} />
         : <TalkRow kind={kind} title={t.title} meta={meta} why={why ?? undefined} live={isLive(t, now)} note={note ?? (own ? 'Your talk' : undefined)}
-            onOpen={() => push(`talk/${encodeURIComponent(k)}`)} added={added} onAdd={noAdd ? undefined : add} onMore={() => setOpen(true)} />}
+            onOpen={() => push(`talk/${encodeURIComponent(k)}`)}
+            {...(pick ? { added: pick.added, onAdd: pick.toggle, addTo: 'My picks', saved, onSave: () => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved. It’s in My CHI → After CHI', () => toggleSaved(k)); } }
+              : { added, onAdd: noAdd ? undefined : add, onMore: () => setOpen(true) })} />}
       <Sheet open={open} onClose={() => setOpen(false)} label="Talk options">
         <h2 className="text-[17px] leading-[1.25] font-extrabold break-words">{t.title}</h2>
         <div className="flex flex-col">
