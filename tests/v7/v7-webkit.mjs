@@ -11,11 +11,11 @@ import { buttonsProbe } from '../qa/screens.mjs';
 const R = reporter('v7-webkit');
 const server = await startServer(4386);
 let browser, code = 1;
+const errors = []; // page errors, also reported when a step throws
 try {
   browser = await webkit.launch();
   const ctx = await browser.newContext({ ...devices['iPhone 14'], reducedMotion: process.argv.includes('--motion') ? 'no-preference' : 'reduce', viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
-  const errors = [];
   page.on('pageerror', e => errors.push(String(e).slice(0, 160)));
   const text = (t, timeout = 30000) => page.waitForFunction(x => document.body.innerText.toLowerCase().includes(x.toLowerCase()), t, { timeout }).then(() => true, () => false);
   const tap = async name => { const b = page.getByRole('button', { name, exact: false }).first(); await b.scrollIntoViewIfNeeded(); await b.tap(); };
@@ -122,7 +122,9 @@ try {
   R.check('no page errors', !errors.length, errors.length ? { errors: errors.slice(0, 3) } : {});
   code = R.done();
 } catch (e) {
+  // a step that throws is a failure in the summary too: it used to end "PASS v7-webkit: 21/21" over the stopped line
   console.error(`stopped: ${e.message.slice(0, 300)}`);
+  R.check('ran to the end', false, { stopped: e.message.split('\n')[0].slice(0, 200), ...(errors.length ? { pageErrors: errors.slice(0, 3) } : {}) });
   R.done();
 } finally {
   await browser?.close(); server.stop();
