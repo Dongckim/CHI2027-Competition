@@ -123,6 +123,9 @@
 /* A screen that slides in (push / back) or a tab switch moves once, as a whole: its parts do not rise again inside the slide
    (two motions at once read as busy). Steps of the first visit (fade) still come in one after another. */
 html[data-nav=push] .v7 .v7-page .rise, html[data-nav=pop] .v7 .v7-page .rise, html[data-nav=tab] .v7 .v7-page .rise { animation: none; }
+/* The first Home of a new question: the skeleton gives way to the whole page in one pass, in order, even after a push (same
+   weight as the line above, later, so it wins; reduced motion still stops it below) */
+html .v7 .v7-page .v7-reveal .rise { animation: v7-rise .5s var(--out) both; animation-delay: calc(40ms + var(--i, 0) * 45ms); }
 .v7 .v7-tile-in { animation: v7-tilein .6s var(--out) both; }
 .v7 .v7-pending { animation: v7-pend 1.5s ease-in-out infinite; }
 .v7 .v7-pulse { animation: v7-pulse 1.4s infinite; }

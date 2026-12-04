@@ -121,21 +121,37 @@ export function Home() {
 }
 
 // 12 reveal: tiles one by one, 600 ms apart, when Building has just made this Arc (sessionStorage flag)
-function useReveal(q: Question, n: number, wildLoaded: boolean) {
+function useReveal(q: Question, wildLoaded: boolean) {
+  // the first Home of a new question: a skeleton until every part is in (the wildcards come from a second engine call),
+  // then all of it at once (사용자 12/04 「요소가 제각각으로 와서 … 스켈레톤 UI 있다가 데이터 다 오면 애니메이션으로 깔끔하게」)
   const [on] = useState(() => { try { return sessionStorage.getItem('v7.reveal') === q.arc.id; } catch { return false; } });
-  const [i, setI] = useState(on && !reduced() ? 0 : Infinity);
-  // the wildcards come from a second engine call; a slow or silent engine must not leave "Making mix 4 of 4…" forever:
-  // after 6 s the reveal ends with what is there (the wildcard tile joins when it arrives)
+  // a slow or silent engine must not hold the skeleton: after 6 s the page comes with what is there (the wildcard tile joins)
   const [late, setLate] = useState(false);
-  useEffect(() => { if (!on) return; const t = setTimeout(() => setLate(true), 6000); return () => clearTimeout(t); }, [on]);
-  const done = (i >= n && wildLoaded) || (late && i >= n - (wildLoaded ? 0 : 1));
-  useEffect(() => {
-    if (!on) return;
-    if (done) { try { sessionStorage.removeItem('v7.reveal'); } catch { /* no storage */ } return; }
-    const t = setTimeout(() => setI(x => (x < n ? x + 1 : x)), 600);
-    return () => clearTimeout(t);
-  }, [on, i, n, done]);
-  return { revealed: on && !done ? Math.min(i, n) : undefined, done: !on || done }; // done: every real tile, no grey one left
+  const [held, setHeld] = useState(!on); // at least 0.5 s of skeleton, so it never flashes
+  useEffect(() => { if (!on) return; const a = setTimeout(() => setLate(true), 6000), b = setTimeout(() => setHeld(true), 500); return () => { clearTimeout(a); clearTimeout(b); }; }, [on]);
+  const done = !on || ((wildLoaded || late) && held);
+  useEffect(() => { if (on && done) try { sessionStorage.removeItem('v7.reveal'); } catch { /* no storage */ } }, [on, done]);
+  return { done, revealing: on && done };
+}
+
+/** The first Home's shape while its parts arrive: question card with its bar, people, the four tiles. */
+function HomeSkeleton() {
+  const line = (w: string, h = '.82em') => <span className="why-skel" style={{ width: w, height: h }} />;
+  return (
+    <div role="status" aria-busy="true" className="flex flex-col gap-[14px]">
+      <span className="sr-only">Making your mixes…</span>
+      <div aria-hidden="true" className="flex flex-col gap-[6px] rounded-[18px] border border-v7-line bg-v7-card px-[14px] py-[14px]">
+        {line('28%')}{line('88%', '1.1em')}{line('58%', '1.1em')}
+        <span className="pt-[6px]">{line('100%', '10px')}</span>
+        <div className="grid grid-cols-2 gap-x-[10px]">{[0, 1, 2, 3].map(i => <span key={i}>{line('72%')}</span>)}</div>
+      </div>
+      <div aria-hidden="true" className="flex flex-col gap-[8px]">
+        {line('46%', '1.1em')}
+        <div className="flex gap-[20px]">{[0, 1, 2, 3].map(i => <span key={i} className="why-skel shrink-0" style={{ width: 56, height: 56, borderRadius: 999 }} />)}</div>
+      </div>
+      <div aria-hidden="true" className="grid grid-cols-2 gap-[10px]">{[0, 1, 2, 3].map(i => <PendingTile key={i} />)}</div>
+    </div>
+  );
 }
 
 function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: number; v: V7; onShare: () => void }) {
@@ -144,7 +160,7 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
   // 나타나는 인터렉션」)
   const [pickNew] = useState(() => { try { if (sessionStorage.getItem('v7.pickNew') === q.arc.id) { sessionStorage.removeItem('v7.pickNew'); return true; } } catch { /* no storage */ } return false; });
   const wildLoaded = v.wild[q.arc.id] !== undefined || q.arc.source !== 'mine';
-  const { revealed, done } = useReveal(q, shown.length + (wildLoaded ? 0 : 1), wildLoaded);
+  const { done, revealing } = useReveal(q, wildLoaded);
   const talks = q.keys.map(k => p.talk(k)).filter((t): t is Talk => !!t);
   const pool = [...new Set([...v.day, ...q.keys])].map(k => p.talk(k)).filter((t): t is Talk => !!t);
   // Live now speaks for the question: a wildcard (off the question on purpose) is not promoted there unless it is in the
@@ -166,12 +182,15 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
   const total = chiTalks(p);
   const view = v.view[q.arc.id] ?? 'mix'; // By mix by default; each question keeps the last one chosen (사용자 결정 9)
   const inDay = q.keys.filter(k => v.day.includes(k)).length;
+  if (!done) return <HomeSkeleton />;
   return (
-    <>
-      {q.mode === 'topic' ? <TopicBlock q={q} onShare={onShare} /> : <AnswerBlock q={q} revealed={revealed} done={done} onShare={onShare} />}
+    // everything mounts in one frame and rises once, in order (v7-reveal: also after a push, which turns .rise off);
+    // a real box with the page's own gap (display: contents left axe unsure of the backgrounds under it)
+    <div className={cx('flex flex-col gap-[12px]', revealing && 'v7-reveal')}>
+      {q.mode === 'topic' ? <TopicBlock q={q} onShare={onShare} /> : <AnswerBlock q={q} done onShare={onShare} />}
       {/* who to meet and what to ask, right under the question: ARC is for meeting people and asking at talks, not for sorting
           papers (feedback 12/04; 사용자 「소셜 기능을 앞으로 꺼내요 … 질문 카드 바로 아래에」) */}
-      {done && (people.length > 0 || upcoming[0]) && (
+      {(people.length > 0 || upcoming[0]) && (
         <section aria-label="Meet and ask" className="rise flex flex-col gap-[10px]">
           {people.length > 0 && <>
             <Shelf title={q.mode === 'topic' ? 'People near this topic' : 'People near your question'} />
@@ -205,12 +224,7 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
       <div className="rise"><Segments label="View" value={view} onChange={x => setView(q.arc.id, x as 'mix' | 'day')} options={[{ id: 'mix', name: 'By mix' }, { id: 'day', name: 'By day' }]} /></div>
       {view === 'day' ? <ByDay q={q} p={p} now={now} /> : <>
       <Shelf title={q.mode === 'topic' ? 'Themes' : 'Made for your question'} action={<TextLink arrow={false} onClick={() => push(`q/${q.arc.id}`)}>All talks ›</TextLink>} />
-      {/* one grid for the reveal and after it, tiles keyed by mix: when the reveal ends nothing remounts or rises again */}
-      <div className="rise grid grid-cols-2 gap-[10px]">{revealed != null && !done
-        ? Array.from({ length: shown.length + (wildLoaded ? 0 : 1) }, (_, i) => (i < revealed && shown[i]
-            ? <Tile key={shown[i].id} q={q} p={p} m={shown[i]} className="v7-tile-in" />
-            : <div key={`p${i}`} className="v7-pending"><PendingTile /></div>))
-        : shown.map(m => <Tile key={m.id} q={q} p={p} m={m} className={m.kind === 'pick' && pickNew ? 'pick-new' : undefined} />)}</div>
+      <div className="rise grid grid-cols-2 gap-[10px]">{shown.map(m => <Tile key={m.id} q={q} p={p} m={m} className={m.kind === 'pick' && pickNew ? 'pick-new' : undefined} />)}</div>
       {q.mode === 'question' && done && q.arc.tension === 'none' && <NoDepends arc={q.arc} />}
       {liveCard && (
         <Card onClick={() => openTalk(liveCard.key)} className="border-v7-live shadow-[0_0_0_1px_var(--v7-live)]">
@@ -219,7 +233,7 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
           <span className="t-fine text-v7-muted">{[liveCard.when, liveCard.room].filter(Boolean).join(' · ')} · Tap to ask a question</span>
         </Card>
       )}
-      <Fine className="rise" >{done ? `${plural(shown.length, 'mix', 'mixes')} from ${total.toLocaleString('en-US')} CHI talks` : `Making mix ${Math.min((revealed ?? 0) + 1, shown.length + 1)} of ${shown.length + (wildLoaded ? 0 : 1)}…`}</Fine>
+      <Fine className="rise">{`${plural(shown.length, 'mix', 'mixes')} from ${total.toLocaleString('en-US')} CHI talks`}</Fine>
       {done && (
         <>
           {liveList.length > 1 && <><Shelf title="On now" /><div>{liveList.filter(t => t !== liveCard).map(t => <TalkItem key={t.key} k={t.key} kind={kindIn(q.arc, q.wild, t.key)} />)}</div></>}
@@ -227,7 +241,7 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
         </>
       )}
       </>}
-    </>
+    </div>
   );
 }
 
@@ -272,7 +286,7 @@ const countsOf = (arc: Arc, p: Programme | null, wild: string[] = []) => {
 };
 const countsLine = (c: Record<Kind, number>, query: string) => (['agree', 'depends', 'angle', 'wild'] as Kind[]).filter(k => c[k]).map(k => `${c[k]} ${plainOf(k, c[k], query)}`).join(' · ');
 
-function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: number; done: boolean; onShare: () => void }) {
+function AnswerBlock({ q, done, onShare }: { q: Question; done: boolean; onShare: () => void }) {
   const count = (k: Kind) => q.mixes.filter(m => m.kind === k).reduce((s, m) => s + m.keys.length, 0);
   const c = Object.fromEntries([...QUESTION_KINDS, 'pick' as Kind].map(k => [k, count(k)])) as Record<Kind, number>;
   const legend: Kind[] = [...QUESTION_KINDS, ...(c.pick ? ['pick' as Kind] : [])];
@@ -280,8 +294,7 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
   // the bar grows once the reveal has shown that kind (grows from 0 after mount: v7-dist transition)
   const [grown, setGrown] = useState(reduced());
   useEffect(() => { const t = requestAnimationFrame(() => setGrown(true)); return () => cancelAnimationFrame(t); }, []);
-  const order = q.mixes.filter(m => m.keys.length).map(m => m.kind);
-  const shownKind = (k: Kind) => revealed == null || order.indexOf(k) < revealed;
+  const shownKind = (_k: Kind) => true; // the skeleton waits for every part (useReveal): nothing is held back here
   return (
     <section aria-label="How CHI talks relate to your question" className="rise flex flex-col gap-[8px] rounded-[18px] border border-v7-line bg-v7-card px-[14px] pt-[14px] pb-[10px]">
       <div className="flex items-start justify-between gap-[8px]">
