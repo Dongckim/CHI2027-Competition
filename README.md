@@ -29,7 +29,10 @@ More: live translation, sharing by link, author mode and an *After CHI* reading 
 
 ## Privacy in one line
 
-No accounts. Your questions, plans and history stay on your phone. Two things leave it, and neither is stored: your question goes to Claude for the short "why it's here" note, and your voice goes to Soniox during live translation. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
+No accounts. Your plans, saves and history stay on your phone.
+Sent and not stored: your question and the public abstracts it is matched with go to Claude for the short 'why it's here' note; your voice goes to Soniox during live translation.
+Public on purpose: questions you ask authors (anonymous, deleted on 2027-06-13), and links you share, which carry your question.
+Details: [docs/PRIVACY.md](docs/PRIVACY.md)
 
 ## Run it locally
 
