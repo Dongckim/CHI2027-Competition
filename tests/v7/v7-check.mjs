@@ -194,7 +194,8 @@ try {
   await layout('02a');
   for (let k = 0; k < 9; k++) await press('Continue');
   check('02a last page', await has('Ask your first question'));
-  await press('Back to guides'); await press('CHI 101'); check('02b CHI 101 1', await has('The biggest week in HCI'));
+  await press('Back to guides'); await has('Get the most out of CHI'); // with motion the swap waits for a frame of the view transition
+  await press('CHI 101'); check('02b CHI 101 1', await has('The biggest week in HCI'));
   await layout('02b');
   for (let k = 0; k < 5; k++) await press('Continue');
   await press('Ask your first question'); check('05 ask', await has('What do you want to explore at CHI?'));
