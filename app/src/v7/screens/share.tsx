@@ -115,7 +115,7 @@ function QrOverlay({ arc, url, onClose }: { arc: Arc; url: string; onClose: () =
           {qr.cells.map(([x, y]) => <rect key={`${x}.${y}`} className="v7-qrm" x={x} y={y} width={1} height={1} style={{ animationDelay: `${Math.round(Math.hypot(x - half, y - half) / half * 520)}ms` }} />)}
         </svg>
       </div>
-      <Fine className="max-w-[300px]">Put it on your lock screen or badge. Tap anywhere to close.</Fine>
+      <Fine className="max-w-[300px]">Put it on your lock screen. Tap anywhere to close.</Fine>
       {/* not in Figma: the old 17's lock-screen picture, so "put it on your lock screen" is one tap */}
       <GhostButton onClick={lockScreen} disabled={saving}>Save as lock screen image</GhostButton>
     </FullOverlay>

@@ -588,7 +588,7 @@ export function Hood({ id }: { id: string }) {
             <h1 className={`${MID} rise`} style={{ animationDelay: '.9s' }}>{tribe.name}</h1>
             {/* why this neighbourhood, and a second one only when it is nearly as close (사용자 결정 12/02, 70%) */}
             <Lead className="rise">Most of the talks closest to your {isTopic(arc.query) ? 'topic' : 'question'} are in {tribe.name}.{also ? <><br />Also close to {also.name}.</> : null}</Lead>
-            <Lead className="rise">People with questions like yours get this shape too.<br />Spot it on badges and screens to find them.</Lead>
+            <Lead className="rise">People with questions like yours get this shape too.<br />Hold it up in Find each other to spot them.</Lead>
           </div>
         </div>
         <BottomAction><PrimaryButton onClick={() => toMixes(arc.id)}>See my mixes</PrimaryButton></BottomAction>
