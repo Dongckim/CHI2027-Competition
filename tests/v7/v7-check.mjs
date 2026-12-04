@@ -205,6 +205,10 @@ try {
   await layout('06');
   await send('Page.navigate', { url: `${BASE}#/v7/welcome` });
   await has('Bring one question');
+  // 01 → Search without a question (V13 fresh judge)
+  await press('Browse the programme'); check('01 Browse the programme opens Search', await has('Browse neighbourhoods'));
+  await send('Page.navigate', { url: `${BASE}#/v7/welcome` });
+  await has('Bring one question');
   // 02 guide (사용자 12/03): contents → How ARC works (10 pages) → Back to guides → CHI 101 (6 pages) → 05
   await press('Two short guides'); check('02 guide contents', await has('Get the most out of CHI'));
   await layout('02');
@@ -217,6 +221,8 @@ try {
   await layout('02b');
   for (let k = 0; k < 5; k++) await press('Continue');
   await press('Ask your first question'); check('05 ask', await has('What do you want to explore at CHI?'));
+  // after a move focus lands on the new screen: on Ask, its field (V13 fresh judge: it stayed on <body>)
+  check('05 focus is in the question field', await waitFor(`document.activeElement?.tagName === 'TEXTAREA'`, 3000) != null, { on: await ev('document.activeElement?.tagName') });
   await layout('05');
   check('05 grey Next says why', await has('Type a word or question to continue'));
   await type('textarea', 'Do AI explanations increase user trust?');
@@ -268,6 +274,7 @@ try {
   // 16 talk: save and add to my day
   await ev(`document.querySelector('main button .t-title-row')?.closest('button')?.click()`);
   check('16 talk', await has('Why it’s here') || await has('From the abstract') || await has('Questions for the authors'));
+  check('16 focus is on the talk title', await waitFor(`document.activeElement?.tagName === 'H1'`, 3000) != null, { on: await ev('document.activeElement?.tagName') });
   await waitFor(`!document.querySelector('[aria-busy=true]')`, 20000); // Claude's explanation still streaming moves the page under the pixel check
   await layout('16');
   // Add to my day / Save pinned at the bottom, sitting on top of the mini player and tab bar, never over them

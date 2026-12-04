@@ -346,7 +346,7 @@ export function TalkView({ k }: { k: string }) {
           : abs ? <details className="group">
               <summary className="t-label-semibold relative flex min-h-[25px] cursor-pointer list-none items-center text-v7-accent before:absolute before:-inset-y-[10px] before:inset-x-0 before:content-['']">
                 <span className="group-open:hidden">Read the abstract ›</span><span className="hidden group-open:inline">Hide the abstract</span></summary>
-              <p className="t-body text-v7-muted">{abs}</p>
+              <p className="t-body text-v7-muted">{abs.normalize('NFKC')}</p>
             </details>
           : !node?.evidence && <p className="t-body text-v7-muted">{abs === null ? 'The abstract needs a connection.' : 'No abstract in the programme.'}</p>}
         {t.doi && <a href={t.doi} target="_blank" rel="noreferrer" className="t-label-semibold relative mt-[6px] inline-flex min-h-[25px] items-center self-start text-v7-accent before:absolute before:-inset-y-[10px] before:inset-x-0 before:content-['']">Read the paper (ACM DL) ›</a>}
@@ -477,6 +477,8 @@ export function FindEach({ k }: { k: string }) {
       <p className="rise t-label-semibold">{tr.name}</p>
       <h1 className="rise t-title-page">Hold your phone up.</h1>
       <Lead className="rise max-w-[300px] text-v7-ink">Hold it up at the front so the author and others with your question can spot you.</Lead>
+      {/* what the shape means to the person who sees it (V13 fresh judge: "a black square") */}
+      <Fine className="rise max-w-[300px]">People whose question is close to yours get this same shape, so when they see it they know you are asking about something like theirs.</Fine>
       <GhostButton className="rise mt-[8px]" onClick={() => back(talkPath(k))}>Done</GhostButton>
     </Page>
   );

@@ -41,7 +41,8 @@ export function makeProgramme(s: Schedule) {
       const sess = slot ? (s.index.sessions.get(slot.sessionKey) as { name?: string } | undefined) : undefined;
       const room = slot ? (s.index.rooms.get(slot.roomKey) as { name: string } | undefined)?.name ?? '' : '';
       t = {
-        key, title: p.title, kind: p.feedType, doi: p.doi ?? null,
+        // ﬀ → ff for the screen; the feed stays as published (V13: "Eﬀect" in chi2026:225570)
+        key, title: p.title.normalize('NFKC'), kind: p.feedType, doi: p.doi ?? null,
         first: p.first ? p.first.split(' · ')[0] : null, firstFull: p.first ?? null,
         start, end: slot ? slot.end ?? (start != null ? start + LENGTH_MIN * 60000 : null) : null,
         day: start != null ? localDay(start, tz) : null,

@@ -14,13 +14,16 @@ import { loadArcs, saveArc, useArcs } from '../../arc/store';
 import { loadSchedule, loadPeople } from '../../data/load';
 import { Page, Eyebrow, Lead, Fine, Card, CountUp, Credit, BottomAction, toast, sameArc, AlreadyHave } from '../shell';
 import { PrimaryButton, SecondaryButton, PillButton, Back, Chip, Field, Option, Glyph } from '../ui';
-import { push, replace, back } from '../nav';
+import { push, replace, back, tab } from '../nav';
 import { setV7, setCurrent, setWild, setThemes, setAlso, useV7, v7Of, makePath } from '../state';
 import { useProgramme, chiTalks, DAYS, shortDay } from '../programme';
 
 const BIG = 'text-[30px] leading-[1.12] font-bold tracking-[-0.01em]'; // prototype .t-big
 const MID = 't-title-page'; // one page-title size everywhere (was prototype .t-mid 25 px)
 const hasWords = (q: string) => /[\p{L}\p{N}]/u.test(q);
+// any letter outside the Latin script (한국어, 日本語, …), even beside "AI": ARC reads the programme in English (V12 P2-2, V13)
+const notLatin = (q: string) => /(?=\p{L})\P{Script=Latin}/u.test(q);
+const ENGLISH = 'ARC reads talks in English. Try your question in English.';
 const welcomed = () => setV7(() => ({ welcomed: true }));
 
 // Prototype keyframes not in v7.css (hero lines, step dots, the neighbourhood stamp). All still under reduced motion.
@@ -65,7 +68,11 @@ export function Welcome() {
       <div className="flex flex-col items-center gap-[12px]">
         <PrimaryButton className="rise" onClick={() => go('ask')}>Get started</PrimaryButton>
         <SecondaryButton className="rise" onClick={() => go('find')}>I have a paper at CHI</SecondaryButton>
-        <PillButton className="rise" onClick={() => go('tour')}>Two short guides</PillButton>
+        {/* no question needed to look around: Search, with the neighbourhoods under it (V13 fresh judge) */}
+        <div className="rise flex flex-wrap justify-center gap-[8px]">
+          <PillButton onClick={() => go('tour')}>Two short guides</PillButton>
+          <PillButton onClick={() => { welcomed(); tab('search'); }}>Browse the programme</PillButton>
+        </div>
       </div>
       <Credit />
     </Page>
@@ -164,11 +171,10 @@ export function Ask() {
       </div>
       <div className="rise flex flex-col gap-[6px]">
         <Eyebrow>Topic or question</Eyebrow>
-        <Field multi label="Topic or question" value={q} onChange={set} placeholder="A word, or a how or why question" onEnter={next} />
+        <Field multi landing label="Topic or question" value={q} onChange={set} placeholder="A word, or a how or why question" onEnter={next} />
         {/* the field keeps 200 characters (the AI note's limit): say so when it is full, rather than cut the rest silently (V12 P2-1) */}
         {q.length >= QUERY_MAX && <p role="status" className="t-fine text-v7-muted">Keep it under 200 characters for the AI note.</p>}
-        {/* any letter outside the Latin script (한국어, 日本語, …), even beside "AI" (V12 P2-2) */}
-        {ready && /(?=\p{L})\P{Script=Latin}/u.test(d) && <p role="status" className="t-fine text-v7-muted">ARC reads talks in English. Try your question in English.</p>}
+        {ready && notLatin(d) && <p role="status" className="t-fine text-v7-muted">{ENGLISH}</p>}
         {/* always under the field, not only on the first question (V12 P1-3) */}
         <Fine>Your question and the matched public abstracts are sent to Claude to explain matches. Not stored.</Fine>
       </div>
@@ -522,7 +528,7 @@ export function Building() {
       {empty && (
         <div role="status" className="flex flex-col gap-[2px] rounded-[12px] border-2 border-v7-accent px-[14px] py-[10px]" style={{ background: 'color-mix(in srgb, var(--v7-accent) 7%, var(--v7-card))' }}>
           <span className="t-body font-semibold">ARC found no CHI talks for this</span>
-          <span className="t-body-small text-v7-muted">Try other words, or a ‘how’ or ‘why’ question.</span>
+          <span className="t-body-small text-v7-muted">{notLatin(query) ? ENGLISH : 'Try other words, or a ‘how’ or ‘why’ question.'}</span>
         </div>
       )}
       {empty && <PrimaryButton onClick={() => replace('ask', 'pop')}>Change my words</PrimaryButton>}
@@ -584,7 +590,7 @@ export function Hood({ id }: { id: string }) {
             <h1 className={`${MID} rise`} style={{ animationDelay: '.9s' }}>{tribe.name}</h1>
             {/* why this neighbourhood, and a second one only when it is nearly as close (사용자 결정 12/02, 70%) */}
             <Lead className="rise">Most of the talks closest to your {isTopic(arc.query) ? 'topic' : 'question'} are in {tribe.name}.{also ? <><br />Also close to {also.name}.</> : null}</Lead>
-            <Lead className="rise">People with questions like yours get this shape too.<br />Spot it on badges and screens to find them.</Lead>
+            <Lead className="rise">People with questions like yours get this shape too.<br />Hold it up in Find each other to spot them.</Lead>
           </div>
         </div>
         <BottomAction><PrimaryButton onClick={() => toMixes(arc.id)}>See my mixes</PrimaryButton></BottomAction>

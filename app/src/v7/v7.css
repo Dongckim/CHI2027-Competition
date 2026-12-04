@@ -232,3 +232,6 @@ html.arc-reveal .v7 .v7-page.v7-first { animation: arc-page-in .6s cubic-bezier(
 /* a quick second tap is a tap, not Safari's double-tap zoom, which jumped the page to the middle (사용자 12/04 「네브바 두번 터치하면
    페이지 중간으로」); pinch zoom still works */
 html[data-v7], .v7 { touch-action: manipulation; }
+
+/* a title focused after a move (Page) is where a screen reader starts, not a control: no ring on it */
+.v7 h1[tabindex="-1"]:focus, .v7 main[tabindex="-1"]:focus { outline: none; }

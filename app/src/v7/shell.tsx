@@ -53,6 +53,15 @@ export function Page({ children, className, label, tabs, bg, bare }: { children:
   // the very first screen comes in as one piece after the splash, not part by part (사용자 12/04 「component 별로 뚝뚝 끊겨서」)
   const [first] = useState(() => !firstDrawn);
   const route = useV7Route(), head = route.split('/')[0];
+  // after a move, focus goes to the new screen's title (or its field), so a screen reader says where you are; focus had
+  // stayed on <body> (V13 fresh judge). Not on the first screen, and never by scrolling: Back keeps its place.
+  useEffect(() => {
+    const main = ref.current;
+    if (first || !main || main.contains(document.activeElement)) return;
+    const to = main.querySelector<HTMLElement>('[data-v7-focus]') ?? main.querySelector<HTMLElement>('h1') ?? main;
+    if (!to.matches('input, textarea, button, a, [tabindex]')) to.setAttribute('tabindex', '-1');
+    to.focus({ preventScroll: true });
+  }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
   if (tabs) lastTab = tabs;
   const inApp = tabs ?? (IN_APP.test(route) || head === 'present' ? lastTab : null);
   // one <main>, with its ref (the staggered entry reads it): the app bar on top (not on a full-screen moment), the credit under a tab
