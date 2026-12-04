@@ -184,8 +184,9 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
   const inDay = q.keys.filter(k => v.day.includes(k)).length;
   if (!done) return <HomeSkeleton />;
   return (
-    // everything mounts in one frame and rises once, in order (v7-reveal: also after a push, which turns .rise off)
-    <div className={cx('contents', revealing && 'v7-reveal')}>
+    // everything mounts in one frame and rises once, in order (v7-reveal: also after a push, which turns .rise off);
+    // a real box with the page's own gap (display: contents left axe unsure of the backgrounds under it)
+    <div className={cx('flex flex-col gap-[12px]', revealing && 'v7-reveal')}>
       {q.mode === 'topic' ? <TopicBlock q={q} onShare={onShare} /> : <AnswerBlock q={q} done onShare={onShare} />}
       {/* who to meet and what to ask, right under the question: ARC is for meeting people and asking at talks, not for sorting
           papers (feedback 12/04; 사용자 「소셜 기능을 앞으로 꺼내요 … 질문 카드 바로 아래에」) */}
