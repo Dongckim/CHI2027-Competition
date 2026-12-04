@@ -6,7 +6,7 @@
 
 **Bring one question to CHI. Leave with the talks, the people and the questions that matter to it.**
 
-[**Open arc2027.com**](https://arc2027.com) · [Demo video](#) · [Privacy](docs/PRIVACY.md) · [Accessibility](docs/ACCESSIBILITY.md)
+[**Open arc2027.com**](https://arc2027.com) · [Demo video](https://www.youtube.com/watch?v=yqyV2Qx1Q6I) · [Privacy](docs/PRIVACY.md) · [Accessibility](docs/ACCESSIBILITY.md)
 
 <img src="docs/readme/02-home.png" width="22%" alt="Home: your question and how CHI talks relate to it">
 <img src="docs/readme/04-talk.png" width="22%" alt="A talk: why it is here, quoted from its abstract">
