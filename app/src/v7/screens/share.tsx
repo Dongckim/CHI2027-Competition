@@ -296,7 +296,10 @@ export function Received({ payload }: { payload: string }) {
         landInMyChi([arc.id], 'Added to your questions · it’s on Home too');
       };
       const none = !arc.nodes.length;
-      const allKeys = [...new Set([...arc.nodes.map(x => x.key), ...side.wild, ...side.picks])], seen = allKeys.length; // what this screen lists: the card said the same (sharedTalkCount)
+      // the count and the list are the same talks, counted by the one function the card uses (V12 P0-2)
+      const allKeys = [...new Set([...arc.nodes.map(x => x.key), ...side.wild, ...side.picks])], seen = sharedTalkCount(allKeys.map(k => [k]));
+      const nodeKeys = new Set(arc.nodes.map(x => x.key));
+      const extras = [...new Set([...side.wild, ...side.picks])].filter(k => !nodeKeys.has(k));
       const c = !isTopic(arc.query) && !none ? side.counts : null;
       return (
         <Page label="Shared question">
@@ -331,6 +334,7 @@ export function Received({ payload }: { payload: string }) {
           </div>
           <div className="flex flex-col">
             {byKind(arc.nodes).map(n => <TalkItem key={n.key} k={n.key} kind={kindOfNode(n)} />)}
+            {extras.map(k => <TalkItem key={k} k={k} kind={side.wild.includes(k) ? 'wild' : 'pick'} />)}
           </div>
         </Page>
       );
