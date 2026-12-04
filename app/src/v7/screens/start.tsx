@@ -95,7 +95,9 @@ const openAuthor = (a: Author) => { pick(a); push(a.papers.length === 1 ? `confi
 const paperCount = (n: number) => `${n} paper${n === 1 ? '' : 's'} at CHI`;
 
 // ── 05 / 05b / 05c Ask ──
-const EXAMPLES = ['AI explanations', 'Accessibility', 'Do AI explanations increase user trust?'];
+// examples that come out full on the deployed engine (12/04, arc2027.com): Accessibility ~103 talks, Privacy ~135, and a why
+// question with all four mixes (1 · 2 · 4 · 3); a how/why question, not Does X increase Y (사용자 12/04 「how 질문으로 … 때깔 좋은거로」)
+const EXAMPLES = ['Accessibility', 'Privacy', 'Why do people over-rely on AI recommendations?'];
 type Help = { topic: string; count: number; questions: string[] };
 // 05b: the topic's talk count and up to three of the engine's questions whose Arc is not empty (old 07b, one at a time).
 async function helpFor(topic: string, live: () => boolean): Promise<Help | null> {
