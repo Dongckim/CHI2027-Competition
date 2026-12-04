@@ -50,6 +50,9 @@ flowchart LR
   app -. "question + public abstracts" .-> claude["Claude: why-it's-here note"]
   app -. "voice, while translating" .-> soniox["Soniox: live translation"]
   app -. "anonymous" .-> qa["Talk Q&A"]
+  %% room under the last box: GitHub draws its zoom buttons over the bottom-right corner
+  qa ~~~ pad[" "]
+  style pad fill:none,stroke:none
 ```
 
 - **One source.** Only the official CHI programme feed. No scraping, no made-up papers.
