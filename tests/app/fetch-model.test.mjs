@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { zipSync, gzipSync, strToU8 } from 'fflate';
-import { sha256, unsafeNames, unpack, untar } from '../../app/scripts/fetch-model.mjs';
+import { sha256, unsafeNames, unpack, untar, wireBytes, readByEngine } from '../../app/scripts/fetch-model.mjs';
 
 test('model package: sha256 of the bytes, and no path can leave dist/model', () => {
   assert.equal(sha256(Buffer.from('abc')), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
@@ -39,4 +39,13 @@ test('model package: .zip and .tar.gz give the same files; links are refused', (
   assert.throws(() => untar(tar([['evil', '', '2']])), /type 2/);
   assert.throws(() => unpack(strToU8('not a package')), /neither/);
   assert.deepEqual(unpack(zipSync({ 'pkg/angles.json': strToU8('{}'), 'pkg/web/a.mjs': strToU8('') })).map(f => f.name).sort(), ['angles.json', 'web/a.mjs'], 'one top folder is taken off');
+});
+
+test('model package: the download size counts what the engine reads, compressed', () => {
+  const big = new Uint8Array(200_000).fill(7), mixed = Uint8Array.from({ length: 50_000 }, (_, i) => (i * 2654435761) >>> 24);
+  const files = [{ name: 'a.npy', data: big }, { name: 'b.json', data: mixed }, { name: 'README.md', data: big }, { name: 'sub/c.npy', data: big }, { name: 'example_request.json', data: big }];
+  assert.deepEqual(files.filter(f => readByEngine(f.name)).map(f => f.name), ['a.npy', 'b.json']);
+  const w = wireBytes(files);
+  assert.ok(w > 0 && w < big.length + mixed.length, `compressed ${w}`); // smaller than raw, and only the two read files
+  assert.ok(w > wireBytes([{ name: 'a.npy', data: big }]), 'the second file counts too');
 });
