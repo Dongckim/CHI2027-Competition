@@ -17,7 +17,7 @@ import { storeFrom, namespaceOf } from './qa.mjs';
 
 // Change any of these three together with the fixtures (tests/fixtures/why) and the stage doc's runbook.
 export const MODEL = 'claude-sonnet-5-5';
-export const PROMPT_VERSION = 'why-2026-12-03d'; // d: no internal words ("result cards"), under 90 words (c: Claude's own explanation, streamed)
+export const PROMPT_VERSION = 'why-2026-12-04a'; // a: no yes/no or "answers it" in the explanation (V12 P1-4). 12-03d: no internal words ("result cards"), under 90 words (c: Claude's own explanation, streamed)
 const EFFORTS = ['low', 'medium', 'high'];
 export const effortOf = env => (EFFORTS.includes(env.WHY_EFFORT) ? env.WHY_EFFORT : 'medium');
 
@@ -43,12 +43,13 @@ system descriptions are never evidence.
 highlight: the few words inside that card's sentence that carry the answer, copied character for character.
 
 explanation: three to five plain sentences, written to the person who asked, on why this talk matters for their question.
-Say what the talk did and with whom, what it found that bears on the question, and how that answers it: yes, only under
-some conditions, or from another angle. Name the limit that matters for their question. Write only what the abstract says:
+Say what the talk did and with whom, what it found that bears on the question, and under which conditions or for whom it
+holds. Do not say yes or no, and do not say whether the talk answers, confirms or proves the question: the person reads
+the talk and decides. Name the limit that matters for their question. Write only what the abstract says:
 no results, numbers, methods or people it does not state; a number only exactly as the abstract writes it. No hype, no
 "this paper", no "groundbreaking"; second person is fine ("For your question, …"). Under 90 words. Never mention
-"result cards", "cards" or how you were given the talk: the person only sees the talk and its abstract. For unrelated, one sentence on why it
-does not answer the question.
+"result cards", "cards" or how you were given the talk: the person only sees the talk and its abstract. For unrelated, one sentence on what the
+talk studies instead.
 
 ask_them: one short question (one sentence, one "?", under 100 characters) the person could ask the authors. Ask about
 what the abstract leaves open for the person's question (limits, conditions, who it would hold for). Use a number only if
