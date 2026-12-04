@@ -1,6 +1,6 @@
 // Start flow (01–11): welcome, the CHI tour, the question (or a paper), days and kinds, building, the neighbourhood.
 // Logic ported from the old screens (screens/arc/Ask, Paper, When, Building): the same draft (arc/draft.js), engine and store.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { update, useDevice, currentState } from '../../state/useDevice';
 import { arcOf, setQuery, setPaperStart, setWhen, toggleWhat, buildOptions, whenDays, walkOf } from '../../arc/draft.js';
 import { engine, topicHelp, type Arc } from '../../engine';
@@ -65,7 +65,7 @@ export function Welcome() {
       <div className="flex flex-col items-center gap-[12px]">
         <PrimaryButton className="rise" onClick={() => go('ask')}>Get started</PrimaryButton>
         <SecondaryButton className="rise" onClick={() => go('find')}>I have a paper at CHI</SecondaryButton>
-        <PillButton className="rise" onClick={() => go('tour/0')}>Two short guides</PillButton>
+        <PillButton className="rise" onClick={() => go('tour')}>Two short guides</PillButton>
       </div>
       <Credit />
     </Page>
@@ -279,16 +279,21 @@ export function ConfirmPaper({ paper }: { paper: string }) {
   const t = p?.talk(paper) ?? null;
   const [qs, setQs] = useState<string[] | null>(null);
   const [text, setText] = useState('');
+  const [slow, setSlow] = useState(false);
+  const own = useRef(false); // "Write my own question" was pressed: a late answer from the engine must not overwrite it
+  const warmState = useWarm(), ratio = useWarmRatio();
   useEffect(() => {
     if (!t) return;
     let live = true;
     const fallback = [questionOf(t.title) ?? t.title];
+    void warm().catch(() => {}); // so the loading card can show the one-time download
+    const slowT = setTimeout(() => { if (live) setSlow(true); }, 15000);
     engine.paperQuestions(paper).then(list => list.slice(0, 3), () => fallback).then(list => {
-      if (!live) return;
+      if (!live || own.current) return;
       const l = list.length ? list : fallback;
       setQs(l); setText(l[0]);
     });
-    return () => { live = false; };
+    return () => { live = false; clearTimeout(slowT); };
   }, [paper, !!t]); // eslint-disable-line react-hooks/exhaustive-deps
   const next = () => {
     const q = text.trim();
@@ -314,7 +319,22 @@ export function ConfirmPaper({ paper }: { paper: string }) {
           </div>
           <h2 className="rise pt-[4px] text-[17px] leading-[1.25] font-extrabold">ARC read your abstract. What do you want to explore?</h2>
           {/* one editable question, filled with the first one ARC read (사용자 결정 「08: 질문 카드 빼고 편집칸 하나만」) */}
-          {!qs ? <p role="status" className="t-body text-v7-muted">Reading your paper…</p> : <>
+          {/* a loading card, not one grey line: with the on-device engine the first visit also downloads it (사용자 12/03 「저자라면 CHI PAPER
+              선택해서 읽어오는 과정에 로딩창 넣어줘 하염없이 기다리게 되는거 같아」) */}
+          {!qs ? (
+            <div role="status" className="rise flex flex-col gap-[12px] rounded-[16px] border border-v7-line bg-v7-card p-[16px]">
+              <div className="flex items-center gap-[12px]">
+                <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" className="shrink-0 animate-spin motion-reduce:animate-none"><circle cx="12" cy="12" r="9.5" fill="none" stroke="var(--v7-line)" strokeWidth="3" /><path d="M12 2.5a9.5 9.5 0 0 1 9.5 9.5" fill="none" stroke="var(--v7-accent)" strokeWidth="3" strokeLinecap="round" /></svg>
+                <span className="flex flex-col"><span className="t-label-semibold">Reading your abstract…</span>
+                  <span className="t-fine text-v7-muted">{warmState !== 'ready' && ratio < 0.99 ? `Getting ARC ready on this phone, one time only · ${Math.round(ratio * 100)}%` : 'Finding the questions your paper asks'}</span></span>
+              </div>
+              {warmState !== 'ready' && ratio < 0.99 && (
+                <div className="h-[4px] overflow-hidden rounded-full bg-v7-line"><div className="h-full rounded-full bg-v7-accent transition-[width] duration-300" style={{ width: `${Math.max(4, Math.round(ratio * 100))}%` }} /></div>
+              )}
+              {slow && <div className="flex flex-col gap-[6px]"><Fine>This is taking a while on this connection.</Fine>
+                <SecondaryButton onClick={() => { own.current = true; setQs([]); setText(questionOf(t.title) ?? ''); }}>Write my own question</SecondaryButton></div>}
+            </div>
+          ) : <>
             <div className="rise flex flex-col gap-[6px]">
               <Eyebrow>Edit if you like</Eyebrow>
               <Field multi label="Your question" value={text} onChange={v => setText(v.replace(/\n/g, ' '))} onEnter={next} />

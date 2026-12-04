@@ -583,3 +583,12 @@ Figma 갱신: 07p "Do you have a paper at CHI?"(950:2182)와 07r "Is this your p
 - 움직임: 들어온 페이지에서 한 번(차례로 떠오름, 선 그리기), 커서 깜빡임·내 모양 맥박. 줄인 움직임이면 멈춤. 인용 밑줄은 고정(움직이면 대비 검사가 흔들림).
 - 확인 필요: 처음 쓰는 사람에게 16장은 "1 min"보다 깁니다(버튼 이름을 둘지), Welcome을 지난 뒤 가이드로 돌아오는 입구(Home 등)는 없음, 통역 페이지를 둘지, 옆으로 밀기는 폰 가장자리 뒤로 제스처와 겹칠 수 있어 실기기 확인 필요.
 - 사용자 결정 「버튼 이름 "Two short guides"로 바꾸고 통역 페이지 유지, 그리고 share 부분 약간 chat에 OG Image 올라가서 바로 공유 되는 느낌으로 그 페이지만 수정」: Welcome 버튼은 "Two short guides"(앞의 "New to CHI?"도 뺌, 원문 그대로 읽음), 통역 페이지 유지. Share 페이지 그림은 채팅 화면: 친구 말풍선 하나, 보낸 말풍선 안에 실제 링크 미리보기(/api/og 흰 카드: 파란 띠·ARC·CHI 2026·질문·세 색 막대·개수)를 줄인 것, 아래 제목·arc2027.com, Delivered. 설명 문장을 "The chat shows the card"로 바꾼 것과 친구 말풍선 문구, 예시 개수는 해석(확인 전).
+
+## 45. 다듬기 6가지 (2026-12-03, 디자이너 확인 전)
+사용자 메시지 원문: 「1. [이미지] 이 형태의 UI로 바뀌어주고, 2. Undo 를 직접 하면 해당 항목 애니메이션도 버그없이 튕김 없이 3. MYCHI에서도 아직 뭐가 없어도 explored box 옆에 다 넣어줘 … 4. what you explored 섹션에 다른사람 공유 링크 paste 하는거 하나 더 … 5. All questions 상단에 있는게 … ALL ARC 뭐 이런식으로 다른 워딩으로 해 6. 저자라면 CHI PAPER 선택해서 읽어오는 과정에 로딩창 넣어줘」
+1. **Segments** (By mix | By day, Today | This week | After CHI): 회색 트랙(#eceef2, 12px) 안에 고른 칸이 흰 알약(9px, 그림자)으로 0.25초 미끄러짐. 칸 높이 38 + 위아래 3 = 누르는 영역 44. 줄인 움직임이면 바로 바뀜. My CHI 세 칸도 같은 부품이라 같이 바뀜(해석(확인 전)).
+2. **Undo 움직임**: Undo를 누른 뒤 0.8초 안에 다시 나타난 줄은 왼쪽에서 미끄러지며 나타남(0.3초). 빈자리에 새로 들어오면 높이 0에서 열리고, 같은 자리를 바꾸면 높이 그대로. 15 Not relevant의 Undo는 바꿔 넣은 발표가 먼저 빠져나간 뒤(0.22초) 원래 발표가 들어옴. 측정: 스크롤·줄 수 변화 0. 발표 줄(TalkItem)과 Q&A 줄에 적용.
+3. **After CHI 숫자 상자**: 0이어도 네 칸 모두(explored · heard · saved · asked at talks, explored가 첫 칸).
+4. **What you explored**: 목록 끝에 "+ Open a link someone sent"(설명 "A friend’s shared ARC joins this list"), 누르면 Paste link 상자가 열림. 문구는 해석(확인 전).
+5. **My CHI 버튼**: "All questions" → "All ARCs", 일부만이면 "2 of 3 ARCs". 시트 제목 "Your ARCs", 안내 "Each ARC is one question and its mixes. Overlaps are always checked across every ARC." 시트 문구는 해석(확인 전).
+6. **08 Your paper 로딩**: 회색 한 줄 대신 카드: 도는 원 + "Reading your abstract…" + 처음이면 "Getting ARC ready on this phone, one time only · N%"와 진행 막대, 아니면 "Finding the questions your paper asks". 15초가 지나면 "Write my own question"(제목에서 만든 질문을 칸에 넣고 바로 편집, 늦게 온 결과가 덮어쓰지 않음).

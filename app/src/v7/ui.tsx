@@ -98,13 +98,17 @@ export function Chip({ selected, children, ...p }: Btn & { selected: boolean }) 
   );
 }
 
+/** A segmented control: a grey track, the chosen part a white pill that slides there (사용자 12/03, screenshot of By mix | By day). */
 export function Segments<T extends string>({ options, value, onChange, label }: { options: { id: T; name: string }[]; value: T; onChange: (v: T) => void; label: string }) {
+  const i = Math.max(0, options.findIndex(o => o.id === value)), n = options.length;
   return (
-    <div role="tablist" aria-label={label} className="flex gap-[6px]">
+    <div role="tablist" aria-label={label} className="relative flex rounded-[12px] bg-[#eceef2] p-[3px]">
+      <span aria-hidden="true" className="absolute inset-y-[3px] left-[3px] rounded-[9px] bg-v7-card shadow-[0_1px_3px_rgba(20,25,40,.14),0_0_0_0.5px_rgba(20,25,40,.06)] transition-transform duration-[250ms] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
+        style={{ width: `calc((100% - 6px) / ${n})`, transform: `translateX(${i * 100}%)` }} />
       {options.map(o => (
         <button data-v7-button data-v7-wrap key={o.id} type="button" role="tab" aria-selected={o.id === value} onClick={() => onChange(o.id)}
-          className={cx('t-label-semibold relative inline-flex min-h-[32px] items-center rounded-full border px-[13px] py-[7px] before:absolute before:-inset-y-[6px] before:inset-x-0 before:content-[""]',
-            o.id === value ? 'border-v7-ink bg-v7-ink text-v7-app' : 'border-v7-line bg-v7-card text-v7-ink')}>{o.name}</button>
+          className={cx('relative z-[1] inline-flex min-h-[38px] flex-1 basis-0 items-center justify-center rounded-[9px] px-[8px] text-center text-[15px] leading-[1.2] font-semibold transition-colors before:absolute before:-inset-y-[3px] before:inset-x-0 before:content-[""]',
+            o.id === value ? 'text-v7-ink' : 'text-[#4d5363]')}>{o.name}</button>
       ))}
     </div>
   );

@@ -2,7 +2,7 @@
 // question's Arc, the Q&A server (/api/qa, decision 007), Soniox interpreting (/api/soniox-key). Nothing here invents a
 // line: where Figma shows words only an LLM could write (question themes, a "why" summary) the slot is left out.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Page, Card, Shelf, Empty, Eyebrow, Lead, Fine, Sheet, toast, useQuestion, useMyDay, isLive, TalkItem, Credit, BottomAction } from '../shell';
+import { Page, Card, Shelf, Empty, Eyebrow, Lead, Fine, Sheet, toast, useQuestion, useUndoArrive, useMyDay, isLive, TalkItem, Credit, BottomAction } from '../shell';
 import { Back, GhostButton, PrimaryButton, LiveBadge, Tag, Field, Glyph, Segments, type Kind } from '../ui';
 import { useProgramme, abstractOf, longDay, shortDay, DAYS, type Programme, type Talk } from '../programme';
 import { kindIn, WHAT } from '../mixes';
@@ -87,8 +87,9 @@ type QA = ReturnType<typeof useQA>;
 function QuestionRow({ q, qa }: { q: Question; qa: QA }) {
   const [pop, setPop] = useState(0);
   const on = qa.isVoted(q);
+  const arrive = useUndoArrive<HTMLLIElement>();
   return (
-    <li className="flex items-start gap-[8px] border-b border-v7-line py-[8px] last:border-b-0">
+    <li ref={arrive} className="flex items-start gap-[8px] border-b border-v7-line py-[8px] last:border-b-0">
       <div className="min-w-0 flex-1">
         <p className="t-body break-words">{q.text}</p>
         {q.hidden && <p className="t-fine text-v7-muted">Hidden after reports. Only you can see it.</p>}
@@ -915,7 +916,7 @@ export function MyChi() {
     <Page label="My CHI" tabs="mychi">
       <div className="rise flex items-center justify-between gap-[8px]">
         <h1 className="t-title-page">My CHI</h1>
-        {qs.length > 0 && <GhostButton onClick={() => setQsOpen(true)}>{shownQ === qs.length ? 'All questions' : `${shownQ} of ${plural(qs.length, 'question')}`}</GhostButton>}
+        {qs.length > 0 && <GhostButton onClick={() => setQsOpen(true)}>{shownQ === qs.length ? 'All ARCs' : `${shownQ} of ${qs.length} ARCs`}</GhostButton>}
       </div>
       {just && (
         <div role="status" className="rise flex flex-col gap-[6px] rounded-[14px] bg-v7-ink px-[14px] py-[12px] text-white">
@@ -951,8 +952,8 @@ export function MyChi() {
           <h2 className="rise text-[19px] leading-[1.2] font-extrabold">{longDay(day)}{day === today && !over ? ' · Today' : ''}</h2>
           {dayView(day)}
         </> : <AfterChi just={just?.ids ?? []} now={now} />}
-      <Sheet open={qsOpen} onClose={() => setQsOpen(false)} label="Questions shown in My CHI">
-        <h2 className="text-[17px] leading-[1.25] font-extrabold">Questions</h2>
+      <Sheet open={qsOpen} onClose={() => setQsOpen(false)} label="ARCs shown in My CHI">
+        <h2 className="text-[17px] leading-[1.25] font-extrabold">Your ARCs</h2>
         <div className="flex flex-col">
           {qs.map(a => (
             <label key={a.id} className="flex min-h-[52px] items-center gap-[12px] border-b border-v7-line py-[8px] last:border-b-0">
@@ -961,7 +962,7 @@ export function MyChi() {
             </label>
           ))}
         </div>
-        <Fine>Overlaps are always checked across every question.</Fine>
+        <Fine>Each ARC is one question and its mixes. Overlaps are always checked across every ARC.</Fine>
       </Sheet>
     </Page>
   );
