@@ -20,7 +20,7 @@ ARC is an independent entry to the CHI 2027 Digital Experience Competition. It i
 
 ## What it does
 
-- **Four mixes for your question.** ARC sorts every CHI talk into **Closest**, **In another setting**, **Another lens** and **Wildcard**. Each pick shows the sentence from its own abstract that put it there. ARC shows how talks relate to your question, not which ones are right.
+- **Four mixes for your question.** ARC reads every CHI talk and picks about a dozen for your question, in four mixes: **Closest**, **In another setting**, **Another lens** and **Wildcard**. Each pick shows the sentence from its own abstract that put it there. ARC shows how talks relate to your question, not which ones are right.
 - **People and questions.** See the authors near your question, ask them during their talk, and tap **Me too** on questions others asked.
 - **Your week.** Add talks to **My CHI**. ARC shows real overlaps, walking times and what's next.
 - **For first-timers.** Two short guides: *CHI 101* and *How ARC works*.
