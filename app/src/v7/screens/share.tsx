@@ -373,10 +373,11 @@ export function Pick({ payload }: { payload: string }) {
 // 22
 export function Yours({ payload }: { payload: string }) {
   const [text, setText] = useState<string | null>(null);
+  const [going, setGoing] = useState(false); // one press moves on once (V12 P2-23)
   return (
     <WithReceived payload={payload} label="Make it yours">{arc => {
       const q = text ?? arc.query;
-      const go = () => { const t = q.trim().slice(0, QUERY_MAX); if (!t) return; update(s => setQuery(s, t)); push(makePath()); };
+      const go = () => { const t = q.trim().slice(0, QUERY_MAX); if (!t || going) return; setGoing(true); update(s => setQuery(s, t)); push(makePath()); };
       return (
         <Page label="Make it yours">
           <div className="rise"><Back onClick={() => back(`r/${payload}`)} /></div>
@@ -388,7 +389,7 @@ export function Yours({ payload }: { payload: string }) {
             <Eyebrow>Your version</Eyebrow>
             <Field label="Your version" multi value={q} onChange={setText} onEnter={go} />
           </div>
-          <div className="rise"><PrimaryButton onClick={go} disabled={!q.trim()} why="Type a question to continue">Make my mixes</PrimaryButton></div>
+          <div className="rise"><PrimaryButton onClick={go} disabled={!q.trim() || going} why={going ? undefined : 'Type a question to continue'}>Make my mixes</PrimaryButton></div>
         </Page>
       );
     }}</WithReceived>
