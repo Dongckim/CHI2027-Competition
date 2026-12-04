@@ -1,7 +1,7 @@
 // ARC v7 parts (Figma "ARC v7 · Components" 1119:446). Screens compose these; none of them reads data or the engine.
 // Sizes follow Figma; where Figma is under the 44 px touch rule only the pressable area grows (shape unchanged).
 import { useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { back } from './nav';
+import { back, toTop } from './nav';
 import agreeSvg from './icons/glyph-agree.svg?raw';
 import dependsSvg from './icons/glyph-depends.svg?raw';
 import angleSvg from './icons/glyph-angle.svg?raw';
@@ -347,7 +347,7 @@ export function TabBar({ active }: { active: TabId }) {
           <li key={t.id} className="flex-1">
             <a href={t.href} aria-current={t.id === active ? 'page' : undefined}
               // the tab you are on, tapped again: back to its top (iOS), not a second copy of the same screen
-              onClick={e => { if (t.id === active && location.hash.split('~arc=')[0] === t.href) { e.preventDefault(); window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }}
+              onClick={e => { if (t.id === active && location.hash.split('~arc=')[0] === t.href) { e.preventDefault(); toTop(); } }}
               className={cx('flex min-h-[54px] flex-col items-center gap-[3px] pt-[9px] pb-[11px]', t.id === active ? 'text-v7-ink' : 'text-v7-muted')}>
               <Svg svg={t.svg} size={22} />
               <span className={cx('t-label-tab', t.id === active && 'font-bold')}>{t.name}</span>
