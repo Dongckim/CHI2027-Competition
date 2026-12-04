@@ -67,7 +67,7 @@ try {
   await A.waitFor(`location.hash === '#/v7/when' && /Make my mixes/.test(document.body.innerText)`, 15000);
 
   // together
-  const [a, b] = await Promise.all([click(A, 'Make my mixes'), click(B, 'Save')]);
+  const [a, b] = await Promise.all([click(A, 'Make my mixes'), click(B, 'Save for later')]);
   const built = await A.waitFor(`location.hash.startsWith('#/v7/hood/')`, 40000);
   const screenA = built == null ? await A.ev(`location.hash + ' | ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 160)`) : undefined;
   R.check('A made its mixes and B saved the talk, pressed together', a && b && built != null, { clickedA: a, clickedB: b, built, screenA });
