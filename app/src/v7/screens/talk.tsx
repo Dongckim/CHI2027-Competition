@@ -12,7 +12,7 @@ import { AfterChi } from './after';
 import { dayClashes } from '../overlap.js';
 import { isOver } from '../../arc/period.js';
 import { localDay } from '../../planner/plan.js';
-import { push, back } from '../nav';
+import { push, back, tab } from '../nav';
 import { useNow } from '../../clock.js';
 import { useDevice, update, LANGUAGES } from '../../state/useDevice';
 import { useOnline } from '../../data/offline';
@@ -189,7 +189,15 @@ function Marked({ sentence, highlight }: { sentence: string; highlight: string }
   return <>“{sentence.slice(0, i)}<mark className="rounded-[3px] px-[1px] text-inherit underline decoration-v7-accent decoration-2 underline-offset-[3px]" style={{ background: 'color-mix(in srgb, var(--v7-accent) 12%, transparent)' }}>{highlight}</mark>{sentence.slice(i + highlight.length)}”</>;
 }
 const Loading = ({ label }: { label: string }) => <Page label={label}><Back /><p role="status" className="t-body text-v7-muted">Loading…</p></Page>;
-const Missing = ({ label }: { label: string }) => <Page label={label}><Back /><p className="t-body">We couldn't find this talk in the CHI programme.</p></Page>;
+// says what was not found, and where to go next (V12 P2-4: a missing person read "this talk", with only Back)
+const WHAT_MISSING: Record<string, string> = { Talk: 'this talk', 'Ask the authors': 'this talk', Institution: 'this institution', Session: 'this session', Person: 'this person' };
+const Missing = ({ label }: { label: string }) => (
+  <Page label={label}>
+    <Back />
+    <p className="t-body">We couldn&rsquo;t find {WHAT_MISSING[label] ?? 'this page'} in the CHI programme. The link may be from another year.</p>
+    <div className="flex flex-wrap gap-[8px]"><GhostButton onClick={() => tab('search')}>Search CHI</GhostButton><GhostButton onClick={() => tab('home')}>Go to Home</GhostButton></div>
+  </Page>
+);
 
 // Every author, in the paper's order, each opening their page (사용자 12/03 「논문 페이지에 모든 저자들 다 보이게 해줘」).
 // Names show at once from the programme; affiliations fill in when the people file has loaded.
