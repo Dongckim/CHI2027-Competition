@@ -204,7 +204,7 @@ export function Ask() {
         )}
       </div>
       <BottomAction>
-        <PrimaryButton disabled={!ready || none} why={none ? 'Change the words to continue' : 'Type a word or question to continue'} onClick={next}>{label}</PrimaryButton>
+        <PrimaryButton disabled={!ready || none} why={none ? 'Change the words to continue' : q.trim() ? 'Add a word. ARC can’t search emoji or symbols alone.' : 'Type a word or question to continue'} onClick={next}>{label}</PrimaryButton>
         <SecondaryButton onClick={() => push('find')}>I have a paper at CHI</SecondaryButton>
       </BottomAction>
       <AlreadyHave arc={dup} onClose={() => setDup(null)} other="Change the words" />
