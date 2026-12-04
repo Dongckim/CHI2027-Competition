@@ -68,7 +68,7 @@ try {
   await tap('Add to my day');
   R.check('16 add to my day', await text('In your day'));
   await page.getByRole('link', { name: 'My CHI' }).tap();
-  R.check('27 My CHI', await text('Your day') && await text('Up next'));
+  R.check('27 My CHI', await page.waitForFunction(() => document.querySelector('main')?.getAttribute('aria-label') === 'My CHI', null, { timeout: 8000 }).then(() => true, () => false) && await text('Up next'));
   await wide('27');
   await page.getByRole('link', { name: 'Search' }).tap();
   await page.locator('main input').fill('trust');

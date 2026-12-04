@@ -661,7 +661,7 @@ function PickRow({ k, kind, why }: { k: string; kind?: Kind; why?: string }) {
       {mine.length > 1 && (
         <Sheet open={choosing} onClose={() => setChoosing(false)} label="Add to My picks">
           <h2 className="text-[17px] leading-[1.25] font-extrabold">Add to My picks</h2>
-          <Fine>Each question has its own My picks, first on its Home. ♡ keeps a talk in My CHI instead.</Fine>
+          <Fine>Each question has its own My picks, first on its Home. Swipe a talk right to save it instead.</Fine>
           <div className="flex flex-col">{mine.map(a => {
             const on = (v.picks[a.id] ?? []).includes(k);
             return (
@@ -771,7 +771,7 @@ export function Search() {
         </>
       ) : (
         <>
-          <Empty>Search every CHI talk, person, institution and session. + Add puts a talk in a question’s My picks; ♡ saves it for later.</Empty>
+          <Empty>Search every CHI talk, person, institution and session. ＋ puts a talk in a question’s My picks. Swipe right to save, hold for more.</Empty>
           <Shelf title="Browse neighbourhoods" />
           <ul aria-label="Neighbourhoods" tabIndex={0} className="v7-rail rise -mx-[18px] flex gap-[10px] px-[18px] pb-[4px]">
             {TRIBES.map(tr => (

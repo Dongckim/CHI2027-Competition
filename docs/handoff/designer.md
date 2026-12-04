@@ -602,3 +602,14 @@ Figma 갱신: 07p "Do you have a paper at CHI?"(950:2182)와 07r "Is this your p
 - 사용자 「터치하면 자동으로 추가되는데, 팝업하나 뜨게 해줘 진짜 추가하냐고 아니면 뭐 RQ로 지정해서 봐볼까요?」: 누르면 시트 "Use this as your research question?"(질문·막대·개수, "ARC adds it to your questions, with its own mixes on Home. Your topic stays.") → Add as my question / Not now. 문구는 해석(확인 전).
 - 사용자 「같은 키워드면 - 이것도 팝업으로 denied 된게 보이면」: 이미 있는 질문(대소문자·공백 무시)이면 시트 "You already have this question … so it wasn’t added again" → Open it / Close. 주제 질문 줄과 05 Ask(Next·Explore, 버튼은 "Change the words") 둘 다. 줄에 "Already one of your questions"도 표시.
 - 사용자 「ARC home 부분에서 ... 누르면 SAVE or Detail 페이지로 들어가잖아 그게 좀 별로 … 그냥 하트랑 open은 그냥 해당 리스트 터치하면 열리는 식으로」: 모든 발표 줄에 ♡(Saved), 줄을 누르면 발표. ⋯는 그 밖의 할 일(Not relevant, Remove from My picks, Remove from this mix)이 있을 때만, 시트에서 Save·Open talk 줄은 뺌.
+
+## 47. 발표 줄: 버튼 하나 + 밀기 + 길게 누르기 (2026-12-03, 디자이너 확인 전)
+사용자 「리스팅에서 버튼이 좀 이상한거 같아 add MYCHI, 하트, remove 이렇게 있는데 빅테크라면 이거 포지션을 어떻게 잡을꺼 같아?」 → 제안 A(밀기 없음)/B(밀기 포함) 중 사용자 결정 「B로 가자」.
+- **줄**: 누르면 발표. 끝에 둥근 ＋ 하나(36px, 누르는 영역 44). 넣으면 잉크색 ✓. 검색·사람·기관·세션에서는 My picks, 그 밖에서는 My CHI. 저장한 발표는 메타 줄에 "♥ Saved".
+- **→ 밀기(84px 넘게)**: Save / Unsave(잉크색 판). 줄은 제자리로 돌아오고 토스트 + Undo.
+- **← 밀기**: 그 줄의 첫 할 일(Not relevant, Remove from My picks → "Remove", Remove from this mix → "Remove"), 없으면 들어 있을 때 Remove(빨강 판). 줄이 밀려 나간 뒤 실행, 토스트 + Undo.
+- **길게 누르기(0.48초)**: 메뉴 시트(Save, Add to / Remove from My CHI 또는 My picks, 그 밖의 할 일, 안내 "swipe right to save, swipe left to …, hold for this menu"). 데스크톱 오른쪽 클릭도 같은 메뉴.
+- **접근성**: 화면에 안 보이는 "More for …" 버튼(초점을 받으면 44px로 보임)이 같은 메뉴를 엶. 밀기와 길게 누르기만 할 수 있는 일은 없음.
+- **뒤로 제스처**: 화면 가장자리 28px에서 시작한 터치는 밀기로 받지 않음(nav.ts와 같은 값). 세로 스크롤은 그대로(touch-action: pan-y).
+- 안내 문구: 믹스 "Not useful? Swipe it left: ARC swaps in the next best talk.", 검색 빈 화면 "＋ puts a talk in a question’s My picks. Swipe right to save, hold for more.", After CHI Saved 빈칸 "Swipe a talk right to save it without a time." 해석(확인 전).
+- 확인 필요: 실기기(iOS Safari 가장자리 뒤로 가기와 밀기, 길게 누르기와 글자 선택), 처음 쓰는 사람이 밀기를 알아챌지(한 번 보이는 안내가 필요할 수 있음).
