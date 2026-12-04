@@ -34,7 +34,7 @@ type Extra = { wild?: string[]; picks?: string[] };
 // hook rather than a summary, since the preview card under it already shows the counts and the talks
 export const shareLine = (arc: Arc) => {
   const year = arc.edition.replace(/\D/g, '');
-  return isTopic(arc.query) ? `CHI ${year} on “${arc.query}”` : `What CHI ${year} says about “${arc.query}”`;
+  return isTopic(arc.query) ? `CHI ${year} on “${arc.query}”` : `How CHI ${year} talks relate to “${arc.query}”`;
 };
 export const shareUrl = (arc: Arc, extra: Extra = {}) => `${location.origin}/s/${encodeLink(arc, extra)}`;
 
@@ -243,8 +243,8 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 function AlreadyHave({ arc }: { arc: Arc }) {
   const [open, setOpen] = useState(true);
   return (
-    <Sheet open={open} onClose={() => setOpen(false)} label="Already in your ARC">
-      <h2 className="text-[17px] leading-[1.25] font-extrabold">Already in your ARC</h2>
+    <Sheet open={open} onClose={() => setOpen(false)} label="Already in your questions">
+      <h2 className="text-[17px] leading-[1.25] font-extrabold">Already in your questions</h2>
       <p className="t-body text-v7-muted break-words">&ldquo;{arc.query}&rdquo; is already in your questions (Home and My CHI → After CHI), with the same talks.</p>
       <div className="flex flex-wrap gap-[8px] pt-[4px]">
         <PrimaryButton size="small" onClick={() => { setOpen(false); landInMyChi([arc.id], 'Already in your questions'); }}>Open in My CHI</PrimaryButton>
@@ -317,14 +317,14 @@ export function Received({ payload }: { payload: string }) {
               하나만, 나머지 둘은 그 아래 작은 글자로」). Done reads as done (ink outline, ✓) */}
           <div className="rise flex flex-col items-stretch gap-[6px]">
             {kept
-              ? <GhostButton aria-disabled="true" className="w-full border-v7-ink">✓ In your library</GhostButton>
-              : <PrimaryButton onClick={add} disabled={none} why="None of these talks is in this programme">Add to my library</PrimaryButton>}
+              ? <GhostButton aria-disabled="true" className="w-full border-v7-ink">✓ In your questions</GhostButton>
+              : <PrimaryButton onClick={add} disabled={none} why="None of these talks is in this programme">Add to my questions</PrimaryButton>}
             <div className="flex flex-wrap gap-x-[20px]">
               {!none && <TextLink onClick={() => push(`r/${payload}/pick`)}>Pick some</TextLink>}
-              <TextLink onClick={() => push(`r/${payload}/yours`)}>Make it mine</TextLink>
+              <TextLink onClick={() => push(`r/${payload}/yours`)}>Make it yours</TextLink>
             </div>
             {/* three ways in, told apart in one line (review 12/02: "no explanation of the difference") */}
-            <Fine>Add keeps all {seen} talks. Pick some keeps the ones you choose. Make it mine lets you change the question and builds your own mixes.</Fine>
+            <Fine>Add keeps all {seen} talks. Pick some keeps the ones you choose. Make it yours lets you change the question and builds your own mixes.</Fine>
           </div>
           {/* what ARC is, for a friend who has never seen it: under the shared question, not above it (UX review 12/02: the
               first thing on the screen was the explainer, not what was sent) */}

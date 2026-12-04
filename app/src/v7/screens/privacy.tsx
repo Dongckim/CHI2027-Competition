@@ -17,7 +17,7 @@ const SECTIONS: [string, string, string[]][] = [
     'Live translation: your voice goes to Soniox while you talk and is not recorded. The words on screen are cleared when you stop.',
   ]],
   ['Public', 'Seen by others, on purpose.', [
-    'Questions you post to the authors, their “Me too” counts and reports: no name, e-mail or IP is kept, and all of it is deleted on 13 June 2027.',
+    'Questions you post to the authors, their “Me too” counts and reports: no name or e-mail is kept; your network address is held in memory briefly for request limits, never written to storage; all of it is deleted on 13 June 2027.',
     'A link you share: it carries your question and the talk numbers, nothing about you.',
   ]],
   ['Never', '', [

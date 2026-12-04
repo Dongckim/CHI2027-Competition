@@ -123,7 +123,7 @@ const ARC: P[] = [
     </div>) },
   { h: 'Yours, on your phone.', p: 'No account. Here’s what stays, what’s sent, and what’s public.', vis: (
     <div className="grid w-full max-w-[320px] gap-[10px]">
-      {[['Stays on this phone', 'Your questions, your day, saved and heard talks'], ['Sent, not stored', 'Questions you write (to Claude, to explain matches) and your voice in live translation'], ['Public', 'Questions you post to authors (no name, deleted after CHI) and links you share']].map(([b, s]) => (
+      {[['Stays on this phone', 'Your questions, your day, saved and heard talks'], ['Sent, not stored', 'Questions you write (to Claude, to explain matches) and your voice in live translation'], ['Public', 'Questions you post to authors (no name, deleted on 13 June 2027) and links you share']].map(([b, s]) => (
         <Soft key={b} className="g-in"><b className="t-label-semibold block">{b}</b><span className="t-body-small text-v7-muted">{s}</span></Soft>
       ))}
     </div>) },

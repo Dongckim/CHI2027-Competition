@@ -86,7 +86,7 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await send('Page.enable'); await send('Runtime.enable');
   await send('Page.navigate', { url: `${BASE}/s/${PAYLOAD}` });
-  const ms = await waitFor(`location.hash === '#/v7/r/${PAYLOAD}' && /shared a question/i.test(document.body.innerText) && /Add to my library/.test(document.body.innerText)`);
+  const ms = await waitFor(`location.hash === '#/v7/r/${PAYLOAD}' && /shared a question/i.test(document.body.innerText) && /Add to my questions/.test(document.body.innerText)`);
   check('/s/ link in a phone browser → v7 20 Shared question', ms != null, { ms });
 } catch (e) {
   fails.push(`stopped: ${mask(e.message)}`);

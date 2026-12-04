@@ -111,7 +111,7 @@ export function InAppBar() {
         </div>
         <span className="t-body-small text-v7-muted">{app.name}&rsquo;s browser keeps its own storage. In {browser}, your questions and saved talks stay on this phone.</span>
         {steps
-          ? <span className="t-body-small font-semibold">Now tap ⋯ at the top right, then &ldquo;Open in {browser}&rdquo; (or &ldquo;Open in external browser&rdquo;). Your ARC comes along.</span>
+          ? <span className="t-body-small font-semibold">Now tap ⋯ at the top right, then &ldquo;Open in {browser}&rdquo; (or &ldquo;Open in external browser&rdquo;). Your questions and plans come along.</span>
           : <div className="flex flex-wrap gap-[8px]"><PrimaryButton size="small" onClick={() => void go()}>Open in {browser}</PrimaryButton><GhostButton onClick={() => void copy()}>Copy link</GhostButton></div>}
       </div>
     </div>
@@ -125,8 +125,8 @@ export function MoveIn({ data }: { data: string }) {
   const [b, setB] = useState<Bundle | 'bad' | null>(null);
   const [doneElsewhere, setDoneElsewhere] = useState<string | null>(null);
   useEffect(() => { void decodeMove(data).then(x => setB((x as Bundle | null) ?? 'bad')); }, [data]);
-  if (b === null) return <Page label="Bring your ARC"><p role="status" className="t-body text-v7-muted">Reading…</p></Page>;
-  if (b === 'bad') return <Page label="Bring your ARC"><Eyebrow>Bring your ARC</Eyebrow><Lead>This link is incomplete. Copy it again from the other browser.</Lead><PrimaryButton onClick={() => replace('home')}>Go to Home</PrimaryButton></Page>;
+  if (b === null) return <Page label="Bring your questions"><p role="status" className="t-body text-v7-muted">Reading…</p></Page>;
+  if (b === 'bad') return <Page label="Bring your questions"><Eyebrow>Bring your questions</Eyebrow><Lead>This link is incomplete. Copy it again from the other browser.</Lead><PrimaryButton onClick={() => replace('home')}>Go to Home</PrimaryButton></Page>;
   const questions = b.arcs.filter(a => a.source === 'mine').length;
   const what = [questions && `${questions} question${questions === 1 ? '' : 's'}`, b.v7.saved?.length && `${b.v7.saved.length} saved`, b.v7.day?.length && `${b.v7.day.length} in your day`].filter(Boolean).join(' · ');
   const bring = async () => {
@@ -135,28 +135,28 @@ export function MoveIn({ data }: { data: string }) {
     const have = heardOf(dev) as Set<string>;
     update(s => b.heard.filter(k => !have.has(k)).reduce((st, k) => toggleHeard(st, k) as typeof s, s));
     try { sessionStorage.setItem('arc.escaped', '1'); } catch { /* no storage */ }
-    if (await otherTab()) { tabs?.postMessage({ t: 'moved', from: me, what: what || 'your ARC' }); setDoneElsewhere(what || 'Your ARC'); return; }
+    if (await otherTab()) { tabs?.postMessage({ t: 'moved', from: me, what: what || 'your questions' }); setDoneElsewhere(what || 'Your questions'); return; }
     // land where it now lives, marked (사용자 12/03 「정상 bring되면 MY CHI 에 추가된거 보이는거로 페이지 보이게」)
-    try { sessionStorage.setItem('arc.justAdded', JSON.stringify({ ids: b.arcs.map(a => a.id), note: `Brought from your other browser · ${what || 'your ARC'}`, at: Date.now() })); } catch { /* no storage */ }
+    try { sessionStorage.setItem('arc.justAdded', JSON.stringify({ ids: b.arcs.map(a => a.id), note: `Brought from your other browser · ${what || 'your questions'}`, at: Date.now() })); } catch { /* no storage */ }
     replace('mychi');
   };
   void v;
   if (doneElsewhere) return (
-    <Page label="Added to your ARC">
+    <Page label="Added here">
       <div className="flex flex-col gap-[10px] pt-[24px]">
         <Eyebrow>Added</Eyebrow>
-        <h1 className="t-title-page">It&rsquo;s in your ARC</h1>
-        <Lead>{doneElsewhere} joined the ARC you already had. Your other ARC tab shows it now, so you can close this one.</Lead>
+        <h1 className="t-title-page">It&rsquo;s here now</h1>
+        <Lead>{doneElsewhere} joined what you already had. Your other ARC tab shows it now, so you can close this one.</Lead>
       </div>
       <GhostButton onClick={() => replace('home')}>Stay in this tab</GhostButton>
     </Page>
   );
   return (
-    <Page label="Bring your ARC">
+    <Page label="Bring your questions">
       <div className="flex flex-col gap-[10px] pt-[24px]">
         <Eyebrow>From your other browser</Eyebrow>
-        <h1 className="t-title-page">Bring your ARC here?</h1>
-        <Lead>{what || 'Your ARC'} will be added to this browser. Nothing you have here is removed.</Lead>
+        <h1 className="t-title-page">Bring your questions here?</h1>
+        <Lead>{what || 'Your questions'} will be added to this browser. Nothing you have here is removed.</Lead>
       </div>
       <Card>
         {b.arcs.filter(a => a.source === 'mine').slice(0, 4).map(a => <span key={a.id} className="t-label-semibold">{a.query}</span>)}

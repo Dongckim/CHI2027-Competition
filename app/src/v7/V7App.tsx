@@ -109,7 +109,7 @@ const S = {
 };
 const TITLES: Record<string, string> = { welcome: 'Welcome', tour: 'What is CHI?', ask: 'Ask', find: 'Find your paper', papers: 'Which paper', confirm: 'Your paper',
   when: 'When are you at CHI', building: 'Making your mixes', hood: 'Your neighbourhood', home: 'Home', search: 'Search', mychi: 'My CHI', q: 'All talks',
-  mix: 'Mix', talk: 'Talk', person: 'Person', move: 'Bring your ARC', org: 'Institution', session: 'Session', present: 'Your talk', r: 'Shared question', ui: 'Components' };
+  mix: 'Mix', talk: 'Talk', person: 'Person', move: 'Bring your questions', org: 'Institution', session: 'Session', present: 'Your talk', r: 'Shared question', ui: 'Components' };
 
 function Screen({ route }: { route: string }) {
   const [head, a, b] = route.split('/').map(x => decodeURIComponent(x ?? ''));

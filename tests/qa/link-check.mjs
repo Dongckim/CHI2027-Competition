@@ -1,6 +1,6 @@
 // Share link round trip on v7 20 (QA 6; was 18 before v7): for each question in tests/qa/questions.mjs (& # ? " ', Korean, emoji, 200
 // characters) a link is made from a mock Arc and opened as /s/<payload> on an empty phone. 18 must show the question as
-// written; after "Add to my library" the stored Arc has the same talks, angles and evidence positions. A cut payload shows
+// written; after "Add to my questions" the stored Arc has the same talks, angles and evidence positions. A cut payload shows
 // "This link can't be opened".
 // npm run build && node --experimental-websocket tests/qa/link-check.mjs
 import { buildCorpus } from '../engine/corpus.mjs';
@@ -22,10 +22,10 @@ try {
     const payload = encodeLink(arc);
     await tab.send('Storage.clearDataForOrigin', { origin: server.base.slice(0, -1), storageTypes: 'all' });
     await tab.send('Page.navigate', { url: `${server.base}s/${payload}` });
-    const shown = await tab.waitFor(`/shared a question/i.test(document.body.innerText) && /Add to my library/.test(document.body.innerText)`, 30000);
+    const shown = await tab.waitFor(`/shared a question/i.test(document.body.innerText) && /Add to my questions/.test(document.body.innerText)`, 30000);
     const h1 = await tab.ev(`document.querySelector('h1')?.innerText ?? null`);
-    await tab.ev(`[...document.querySelectorAll('button')].find(b => b.innerText.trim() === 'Add to my library')?.click(), true`);
-    await tab.waitFor(`/In your library|Just added/.test(document.body.innerText)`, 15000); // Add now lands on My CHI with it marked (12/03)
+    await tab.ev(`[...document.querySelectorAll('button')].find(b => b.innerText.trim() === 'Add to my questions')?.click(), true`);
+    await tab.waitFor(`/In your questions|Just added/.test(document.body.innerText)`, 15000); // Add now lands on My CHI with it marked (12/03)
     const got = await tab.ev(`new Promise(r => { const o = indexedDB.open('arc', 1); o.onsuccess = () => { const g = o.result.transaction('arcs').objectStore('arcs').getAll();
       g.onsuccess = () => { const a = g.result.find(x => x.source === 'received'); o.result.close(); r(a ? { query: a.query, nodes: a.nodes.map(n => [n.key, n.angle, n.evidence?.start ?? null, n.evidence?.end ?? null]) } : null); }; }; o.onerror = () => r(null); })`);
     const want = arc.nodes.map(n => [n.key, n.angle, n.evidence?.start ?? null, n.evidence?.end ?? null]);
