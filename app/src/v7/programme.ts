@@ -41,8 +41,7 @@ export function makeProgramme(s: Schedule) {
       const sess = slot ? (s.index.sessions.get(slot.sessionKey) as { name?: string } | undefined) : undefined;
       const room = slot ? (s.index.rooms.get(slot.roomKey) as { name: string } | undefined)?.name ?? '' : '';
       t = {
-        // ﬀ → ff for the screen; the feed stays as published (V13: "Eﬀect" in chi2026:225570)
-        key, title: p.title.normalize('NFKC'), kind: p.feedType, doi: p.doi ?? null,
+        key, title: plain(p.title), kind: p.feedType, doi: p.doi ?? null,
         first: p.first ? p.first.split(' · ')[0] : null, firstFull: p.first ?? null,
         start, end: slot ? slot.end ?? (start != null ? start + LENGTH_MIN * 60000 : null) : null,
         day: start != null ? localDay(start, tz) : null,
@@ -85,6 +84,11 @@ export function useProgramme(): Programme | null {
   }, [attempt]);
   return p;
 }
+
+/** Text from the feed as the screen shows it: ligatures as letters (NFKC: ﬀ → ff) and the one private-use glyph a PDF font
+ *  left in a title (U+E03C for "tt", chi2026:225570 "A\uE03Cention"; the only one in chi2023–2026) as "tt". The feed and
+ *  data/build stay as published (V13). */
+export const plain = (s: string) => s.normalize('NFKC').replace(/\uE03C/g, 'tt');
 
 /** The abstract of a talk (one day file per day, cached by load.ts). */
 export async function abstractOf(p: Programme, key: string): Promise<string | null> {
