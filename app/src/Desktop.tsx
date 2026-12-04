@@ -68,7 +68,7 @@ export function Desktop() {
       </div>
       {side && (
         <aside className="flex flex-col gap-5" style={{ width: SIDE }}>
-          <p className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">ARC finds CHI talks that agree with your question, show where it depends, or look at it from a new angle.</p>
+          <p className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">ARC finds the CHI talks closest to your question, the ones that see it through another lens, and a few wildcards.</p>
           <p className="text-[15px] leading-[22px] text-arc-text-2">It is made for your phone at the conference. This is the same app, framed.</p>
           <div className="flex items-center gap-4">
             <svg role="img" aria-label="QR code: open this page on your phone" viewBox={`-2 -2 ${qr.size + 4} ${qr.size + 4}`} width={132} height={132} className="shrink-0 rounded-xl bg-white" shapeRendering="crispEdges">

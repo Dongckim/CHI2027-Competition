@@ -37,7 +37,7 @@ export function AppBar({ className }: { className?: string }) {
 
 /** The licence line the programme data needs (CLAUDE.md 출처 표기): under each tab, on 01 and on a talk. */
 // the credit line, and Privacy under it on every page that has one (사용자 12/04)
-export const Credit = () => <p className="t-fine mt-auto pt-[16px] text-v7-muted">Programme data © ACM CHI {EDITION.replace(/\D/g, '')}, licensed under CC BY-NC-SA 4.0. ARC is unofficial. <button type="button" onClick={() => push('privacy')} className="relative font-semibold text-v7-accent underline before:absolute before:-inset-y-[14px] before:-inset-x-[6px] before:content-['']">Privacy</button></p>;
+export const Credit = () => <p className="t-fine mt-auto pt-[16px] text-v7-muted">Programme data © ACM CHI {EDITION.replace(/\D/g, '')}, licensed under CC BY-NC-SA 4.0. ARC is unofficial. <a href="https://github.com/Dongckim/CHI2027-Competition" target="_blank" rel="noreferrer" className="relative font-semibold text-v7-accent underline before:absolute before:-inset-y-[15px] before:-inset-x-[6px] before:content-['']">Open source</a> · <button type="button" onClick={() => push('privacy')} className="relative font-semibold text-v7-accent underline before:absolute before:-inset-y-[15px] before:-inset-x-[6px] before:content-['']">Privacy</button></p>;
 
 // ── Page ──
 // Screens opened from a tab keep the tab bar and the mini player under them (prototype inApp); the tab they came from stays lit.

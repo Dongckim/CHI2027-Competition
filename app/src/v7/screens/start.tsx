@@ -162,7 +162,7 @@ export function Ask() {
       </div>
       <div className="rise flex flex-col gap-[6px]">
         <Eyebrow>Topic or question</Eyebrow>
-        <Field multi label="Topic or question" value={q} onChange={set} placeholder="Works best as: Does X increase Y?" onEnter={next} />
+        <Field multi label="Topic or question" value={q} onChange={set} placeholder="A word, or a how or why question" onEnter={next} />
         {ready && !/[A-Za-z]/.test(d) && <Fine>ARC reads questions in English for now.</Fine>}
       </div>
       <div aria-live="polite" className="flex flex-col gap-[8px]">
@@ -191,8 +191,8 @@ export function Ask() {
         ) : null}
         {(none || few) && !named.length && (
           <div role="status" className="flex flex-col gap-[2px] rounded-[12px] border-2 border-v7-accent px-[14px] py-[10px]" style={{ background: 'color-mix(in srgb, var(--v7-accent) 7%, var(--v7-card))' }}>
-            <span className="t-body font-semibold">{none ? 'Nothing at CHI matches this' : `Only ${r!.matching ? `${r!.matching} CHI talk${r!.matching === 1 ? ' matches' : 's match'}` : 'a few CHI talks match'} this`}</span>
-            <span className="t-body-small text-v7-muted">{none ? 'Try another word, or a question about people and technology.' : 'Try a broader word, or ask it as a question: “Does X increase Y?”'}</span>
+            <span className="t-body font-semibold">{none ? 'Nothing at CHI matches this' : 'Only a few CHI talks match this'}</span>
+            <span className="t-body-small text-v7-muted">{none ? 'Try another word, or a question about people and technology.' : 'Try a broader word, or a ‘how’ or ‘why’ question.'}</span>
           </div>
         )}
       </div>
@@ -512,7 +512,7 @@ export function Building() {
       {empty && (
         <div role="status" className="flex flex-col gap-[2px] rounded-[12px] border-2 border-v7-accent px-[14px] py-[10px]" style={{ background: 'color-mix(in srgb, var(--v7-accent) 7%, var(--v7-card))' }}>
           <span className="t-body font-semibold">ARC found no CHI talks for this</span>
-          <span className="t-body-small text-v7-muted">Try other words, or ask it as a question: “Does X increase Y?”</span>
+          <span className="t-body-small text-v7-muted">Try other words, or a ‘how’ or ‘why’ question.</span>
         </div>
       )}
       {empty && <PrimaryButton onClick={() => replace('ask', 'pop')}>Change my words</PrimaryButton>}

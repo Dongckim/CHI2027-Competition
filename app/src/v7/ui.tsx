@@ -118,7 +118,7 @@ const ICON = { heart: heartSvg, 'heart-filled': heartFilledSvg, more: moreSvg, s
 /** `compact`: a top-bar icon drawn at Figma's 32 px, still pressed over 44 px (::before). Rows keep 44 px boxes side by side. */
 export function IconButton({ icon, label, className, compact, ...p }: Omit<Btn, 'children'> & { icon: keyof typeof ICON; label: string; compact?: boolean }) {
   return (
-    <button type="button" aria-label={label} {...p} className={cx('v7-press inline-flex shrink-0 items-center justify-center rounded-[8px]', compact ? 'relative size-[32px] before:absolute before:-inset-[6px] before:content-[""]' : 'size-[44px]', icon === 'heart-filled' ? 'text-v7-accent' : 'text-v7-ink', className)}>
+    <button type="button" aria-label={label} {...p} className={cx('v7-press inline-flex shrink-0 items-center justify-center rounded-[8px]', compact ? 'size-[44px] -m-[6px]' : 'size-[44px]', icon === 'heart-filled' ? 'text-v7-accent' : 'text-v7-ink', className)}>
       <Svg svg={ICON[icon]} size={20} />
     </button>
   );
@@ -323,10 +323,11 @@ export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, added, 
 export function AddButton({ added, onToggle, title, to = 'your day' }: { added: boolean; onToggle: () => void; title: string; to?: string }) {
   // one round ＋ / ✓ at the end of the row (사용자 12/03 B): 36 px drawn, 44 px to press; done reads as done (ink, ✓)
   return (
-    <button type="button" aria-pressed={added} onClick={onToggle}
-      className={`v7-press relative mt-[2px] inline-grid size-[36px] shrink-0 place-items-center rounded-full text-[20px] leading-none font-semibold before:absolute before:-inset-[4px] before:content-[''] ${added ? 'bg-v7-ink text-white' : 'border border-v7-line bg-v7-card text-v7-accent'}`}>
+    // the button itself is 44 × 44 (a 36 px circle drawn inside; the negative margin keeps the row's layout as it was)
+    <button type="button" aria-pressed={added} onClick={onToggle} className="v7-press -m-[4px] mt-[-2px] inline-grid size-[44px] shrink-0 place-items-center">
+      <span aria-hidden="true" className={`grid size-[36px] place-items-center rounded-full text-[20px] leading-none font-semibold ${added ? 'bg-v7-ink text-white' : 'border border-v7-line bg-v7-card text-v7-accent'}`}>{added ? '✓' : '+'}</span>
       {/* the name says what it does and to which talk */}
-      <span aria-hidden="true">{added ? '✓' : '+'}</span><span className="sr-only">{added ? `Added, in ${to}: ${title}` : `Add to ${to}: ${title}`}</span>
+      <span className="sr-only">{added ? `Added, in ${to}: ${title}` : `Add to ${to}: ${title}`}</span>
     </button>
   );
 }
