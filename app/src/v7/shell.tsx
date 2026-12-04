@@ -321,7 +321,7 @@ function TabChrome({ active }: { active: TabId }) {
 // for lists of what is already past (Heard, Saved). `from` is the question the talk is added from (My CHI names it on the row).
 export type MoreItem = { label: string; sub?: string; danger?: boolean; run: () => void };
 const slotOf = (t: Talk) => ({ key: t.key, start: t.start, end: t.end, roomKey: t.roomKey });
-/** `pick`: the search-style row (사용자 12/03 「통합 검색에서는 ADD를 MyPicks로 … open talks … 굳이 … SAVE는 하트」): + goes to My picks, ♡ saves, no ⋯. */
+/** `pick`: the search-style row (사용자 12/03 「통합 검색에서는 ADD를 MyPicks로 … open talks … 굳이 … SAVE는 하트」): ＋ goes to My picks. */
 export function TalkItem({ k, kind, why, more, check, from, noAdd, note, pick }: { k: string; kind?: import('./ui').Kind; why?: string | null; more?: MoreItem[];
   check?: { on: boolean; toggle: () => void }; from?: string | null; noAdd?: boolean; note?: ReactNode; pick?: { added: boolean; toggle: () => void } }) {
   const p = useProgramme(), v = useV7(), now = useNow();
@@ -341,21 +341,25 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note, pick }:
     toast(ct ? `Added to My CHI. It overlaps ${ct.title.length > 40 ? `${ct.title.slice(0, 39)}…` : ct.title} (${ct.when?.split(' ').pop()})` : `Added to My CHI${t.when ? ` · ${t.when}` : ""}`, () => removeFromDay([k]), location.hash.startsWith('#/v7/mychi') ? undefined : () => tab('mychi'));
   };
   const close = (run: () => void) => () => { setOpen(false); run(); };
+  const save = () => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved. It’s in My CHI → After CHI', () => toggleSaved(k)); };
+  // the row (사용자 12/03 B, designer.md §47): tap opens, ＋ is the one button, → saves, ← removes, hold = this menu
+  const inIt = pick ? pick.added : added, toggleIt = pick ? pick.toggle : noAdd ? undefined : add, where = pick ? 'My picks' : 'My CHI';
+  const left = more?.[0] ? { label: more[0].label.replace(/ from .*$/, ''), run: more[0].run } : inIt && toggleIt ? { label: 'Remove', run: toggleIt } : undefined;
   return (
     <div ref={arrive} className="rise">
       {check
         ? <TalkRow kind={kind} title={t.title} meta={meta} checked={check.on} onCheck={check.toggle} />
         : <TalkRow kind={kind} title={t.title} meta={meta} why={why ?? undefined} live={isLive(t, now)} note={note ?? (own ? 'Your talk' : undefined)}
-            onOpen={() => push(`talk/${encodeURIComponent(k)}`)}
-            {...(pick ? { added: pick.added, onAdd: pick.toggle, addTo: 'My picks', saved, onSave: () => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved. It’s in My CHI → After CHI', () => toggleSaved(k)); } }
-              // ♡ on the row and a tap opens the talk; ⋯ only when there is more to do (Not relevant, Remove) (사용자 12/03
-              // 「ARC home 부분에서 ... 누르면 SAVE or Detail 페이지로 … 그냥 하트랑 open은 그냥 해당 리스트 터치하면 열리는 식으로」)
-              : { added, onAdd: noAdd ? undefined : add, saved, onSave: () => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved. It’s in My CHI → After CHI', () => toggleSaved(k)); }, onMore: more?.length ? () => setOpen(true) : undefined })} />}
+            onOpen={() => push(`talk/${encodeURIComponent(k)}`)} added={inIt} onAdd={toggleIt} addTo={where} saved={saved} onSave={save}
+            swipeLeft={left} onMore={() => setOpen(true)} />}
       <Sheet open={open} onClose={() => setOpen(false)} label="Talk options">
         <h2 className="text-[17px] leading-[1.25] font-extrabold break-words">{t.title}</h2>
         <div className="flex flex-col">
+          <SheetLine onClick={close(save)} label={saved ? '♥ Saved' : '♡ Save for later'} sub={saved ? 'Tap to take it out of Saved' : 'Find saved talks in My CHI → After CHI'} />
+          {toggleIt && <SheetLine onClick={close(toggleIt)} label={inIt ? `Remove from ${where}` : `Add to ${where}`} />}
           {more?.map(m => <SheetLine key={m.label} onClick={close(m.run)} label={m.label} sub={m.sub} danger={m.danger} />)}
         </div>
+        <Fine>On the list: swipe right to save, swipe left to {left ? left.label.toLowerCase() : 'remove'}, hold for this menu.</Fine>
       </Sheet>
     </div>
   );

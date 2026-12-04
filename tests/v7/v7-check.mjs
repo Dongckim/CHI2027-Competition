@@ -55,6 +55,13 @@ const press = async label => { await settle(); return pressNow(label); };
 const pressNow = label => ev(`(() => { const L = ${JSON.stringify(label)}; const els = [...document.querySelectorAll('button, a, [role=tab], [role=checkbox]')];
   const b = els.find(b => b.innerText.trim() === L || b.getAttribute('aria-label') === L) ?? els.find(b => b.innerText.trim().startsWith(L) || (b.getAttribute('aria-label') ?? '').startsWith(L));
   if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true; })()`);
+// touch on a talk row (사용자 12/03 B): swipe by dx, or hold; the first row under main, or the one with `title`
+const rowAt = title => ev(`(() => { const rows = [...document.querySelectorAll('main [class*="touch-action"]')]; const r = ${JSON.stringify(title ?? null)} ? rows.find(x => x.innerText.includes(${JSON.stringify(title ?? '')})) : rows[0];
+  if (!r) return null; r.scrollIntoView({ block: 'center' }); const b = r.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + Math.min(30, b.height / 2)) }; })()`);
+const touch = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+async function swipeRow(dx, title) { await settle(); const r = await rowAt(title); if (!r) return false; await sleep(200);
+  await touch('touchStart', r.x, r.y); for (let i = 1; i <= 10; i++) { await touch('touchMove', r.x + Math.round(dx * i / 10), r.y); await sleep(16); } await touch('touchEnd'); return true; }
+async function holdRow(title) { await settle(); const r = await rowAt(title); if (!r) return false; await sleep(200); await touch('touchStart', r.x, r.y); await sleep(650); await touch('touchEnd'); return true; }
 const type = (selector, value) => ev(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; el.focus();
   const set = Object.getOwnPropertyDescriptor(el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value').set;
   set.call(el, ${JSON.stringify(value)}); el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
@@ -68,6 +75,7 @@ const layout = async name => {
     const small = [], tiny = [];
     for (const el of document.querySelectorAll('.v7 button, .v7 a, .v7 [role=checkbox], .v7 input, .v7 textarea')) {
       const b = el.getBoundingClientRect(); if (!b.width || !b.height || getComputedStyle(el).visibility === 'hidden') continue;
+      if (el.classList.contains('sr-only') && document.activeElement !== el) continue; // visually hidden until focused (then 44 px): not a target on screen
       // a ::before laid over the control with negative insets widens what a finger can press (Figma's shape stays)
       const bs = getComputedStyle(el, '::before'), pad = bs.content !== 'none' && bs.position === 'absolute';
       const px = v => (pad ? -Math.min(0, parseFloat(v) || 0) : 0);
@@ -239,6 +247,10 @@ try {
   check('15c ⋯ swaps with Undo', swapped && await waitFor(`/Swapped for the next best talk|Removed from this mix/.test(document.body.innerText)`) != null);
   await press('Undo');
   check('15c Undo puts it back', await waitFor(`document.body.innerText.includes(${JSON.stringify(firstTitle ?? '')})`) != null);
+  // ← on a row is the same Not relevant, with Undo (사용자 12/03 B)
+  check('15c swipe left swaps it', await swipeRow(-170, firstTitle) && await waitFor(`/Swapped for the next best talk|Removed from this mix/.test(document.body.innerText)`, 5000) != null);
+  await press('Undo');
+  check('15c and Undo after the swipe puts it back', await waitFor(`document.body.innerText.includes(${JSON.stringify(firstTitle ?? '')})`) != null);
 
   // 16 talk: save and add to my day
   await ev(`document.querySelector('main button .t-title-row')?.closest('button')?.click()`);
@@ -254,7 +266,7 @@ try {
   await press('Save'); check('16 saved', await has('Saved'));
 
   // tabs
-  await press('My CHI'); check('27 My CHI lists the talk', await has('Your day') && (await text()).includes('Saved'));
+  await press('My CHI'); check('27 My CHI lists the talk', await waitFor(`location.hash.includes('/mychi') && document.querySelector('main')?.getAttribute('aria-label') === 'My CHI'`, 5000) != null && await has('Up next', 4000) && (await text()).includes('Saved'));
   await layout('27');
   await press('Search'); check('25 search', await has('Search every CHI talk'));
   await type('input', 'trust'); check('26 results', await waitFor(`document.querySelectorAll('main .t-title-row').length > 0`) != null);
@@ -267,15 +279,17 @@ try {
   // a search row: + Add = My picks, ♡ = Saved, a tap opens the talk, no ⋯ (사용자 12/03 「통합 검색에서는 ADD를 MyPicks로 … SAVE는 하트」)
   const addSel = `[...document.querySelectorAll('main button[aria-pressed] .sr-only')].find(e => /to My picks/.test(e.innerText))?.parentElement`;
   await waitFor(`!!${addSel}`, 8000);
-  check('26 search rows have no ⋯', await ev(`!document.querySelector('main [aria-label^="More for "]')`));
+  check('26 search rows show one button: ＋', await ev(`(() => { const r = document.querySelector('main [class*="touch-action"]'); return !!r && [...r.querySelectorAll(':scope > button')].filter(b => getComputedStyle(b).position !== 'absolute' && b.getBoundingClientRect().width > 2).length === 2; })()`));
   await ev(`${addSel}.click()`);
   check('26 + Add puts it in My picks', await has('Added to My picks', 4000) && await waitFor(`[...document.querySelectorAll('main button[aria-pressed=true] .sr-only')].some(e => /in My picks/.test(e.innerText))`, 3000) != null);
   // the toast's View opens that question's My picks (사용자 12/03 「MYPicks가 어디에 추가 되는지 모르겠어」), Back returns to the results
   await pressNow('View');
   check('26 toast View opens My picks', await waitFor(`location.hash.includes('/mix/') && location.hash.endsWith('/P')`, 4000) != null && await waitFor(`document.querySelector('main')?.getAttribute('aria-label') === 'Yours: My picks'`, 4000) != null);
   await ev('history.back()'); await waitFor(`!!${addSel}`, 8000);
-  await ev(`document.querySelector('main button[aria-label^="Save "]')?.click()`);
-  check('26 ♡ saves it', await has('Saved. It’s in My CHI', 4000) && await waitFor(`!!document.querySelector('main button[aria-label^="Saved: "][aria-pressed=true]')`, 3000) != null);
+  // → saves (no heart button on the row any more), hold opens the menu (사용자 12/03 B)
+  check('26 swipe right saves it', await swipeRow(170) && await has('Saved. It’s in My CHI', 4000) && await has('♥ Saved', 3000));
+  check('26 hold opens the talk menu', await holdRow() && await waitFor(`!!document.querySelector('[role=dialog][aria-label="Talk options"]')`, 3000) != null && await has('Add to My picks', 2000) || await has('Remove from My picks', 1));
+  await ev(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`); await sleep(400);
   // Back to the search keeps the results and where you were (사용자 12/03 「다시 백하면 스크롤이 초기화」)
   await ev('window.scrollTo(0, 700)'); await sleep(300);
   const sy0 = await ev('scrollY');

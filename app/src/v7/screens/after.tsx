@@ -92,7 +92,7 @@ export function AfterChi({ just, now }: { just: string[]; now: number }) {
         : <Empty>Talks you mark “I heard it” show here.</Empty>}
       <Shelf title="Saved" id="saved" action={v.saved.length ? <GhostButton onClick={() => void copy()}>Copy reading list</GhostButton> : undefined} />
       {v.saved.length ? <div>{byDate(p, v.saved).map(k => <TalkItem key={k} k={k} noAdd />)}</div>
-        : <Empty>Tap ⋯ → Save for later on any talk to keep it without a time.</Empty>}
+        : <Empty>Swipe a talk right to save it without a time.</Empty>}
       <Shelf title="Asked at talks" />
       {asked.length ? (
         <div>

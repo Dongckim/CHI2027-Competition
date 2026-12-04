@@ -1,6 +1,6 @@
 // ARC v7 parts (Figma "ARC v7 · Components" 1119:446). Screens compose these; none of them reads data or the engine.
 // Sizes follow Figma; where Figma is under the 44 px touch rule only the pressable area grows (shape unchanged).
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { back } from './nav';
 import agreeSvg from './icons/glyph-agree.svg?raw';
 import dependsSvg from './icons/glyph-depends.svg?raw';
@@ -223,16 +223,28 @@ export function PendingTile() {
 }
 
 // Talk row: tag, title (Title/Row), when · room · walk, one line why. Trailing: save, save + more, or a checkbox (21 Pick).
-export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, added, onAdd, addTo, onMore, checked, onCheck, live, note, mark }: {
+export type RowAction = { label: string; run: () => void };
+/** A talk row as big apps do it (사용자 12/03 「B로 가자」, designer.md §47): tap = open, one trailing ＋/✓, swipe → = ♡ Save,
+ *  swipe ← = Remove / Not relevant, hold = the menu. A visually hidden "More for …" button (shown on focus) is the same menu
+ *  for a keyboard or a screen reader. Swipes that start at a screen edge are left to the phone's back gesture (nav.ts). */
+export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, added, onAdd, addTo, onMore, swipeLeft, checked, onCheck, live, note, mark }: {
   kind?: Kind; title: string; meta: string; why?: string; onOpen?: () => void; live?: boolean; addTo?: string;
-  saved?: boolean; onSave?: () => void; added?: boolean; onAdd?: () => void; onMore?: () => void; checked?: boolean; onCheck?: () => void;
+  saved?: boolean; onSave?: () => void; added?: boolean; onAdd?: () => void; onMore?: () => void; swipeLeft?: RowAction; checked?: boolean; onCheck?: () => void;
   note?: ReactNode; mark?: ReactNode;
 }) {
+  const right: RowAction | undefined = onSave ? { label: saved ? 'Unsave' : 'Save', run: onSave } : undefined;
+  const [dx, setDx] = useState(0);
+  const [settling, setSettling] = useState(false);
+  const g = useRef<{ x: number; y: number; mode: 'wait' | 'swipe' | 'menu' | 'none'; id: number; timer: number } | null>(null);
+  const swallow = useRef(false), menuAt = useRef(0);
+  const W = 390, COMMIT = 84;
+  const menu = () => { if (!onMore || performance.now() - menuAt.current < 800) return; menuAt.current = performance.now(); navigator.vibrate?.(8); onMore(); };
+  const settle = (to: number, then?: () => void) => { setSettling(true); setDx(to); window.setTimeout(() => { setSettling(false); then?.(); }, 200); };
   const body = (
     <>
       {(kind || live) && <span className="flex items-center gap-[6px]">{live && <LiveBadge />}{kind && <Tag kind={kind} />}</span>}
       <span className="t-title-row text-v7-ink">{title}</span>
-      <span className="t-fine text-v7-muted">{meta}</span>
+      <span className="t-fine text-v7-muted">{meta}{saved ? <> · <span className="text-v7-ink">♥ Saved</span></> : null}</span>
       {why && <span className="t-fine line-clamp-2 text-v7-ink">{why}</span>}
       {note && <span className="t-fine text-v7-muted">{note}</span>}
     </>
@@ -245,24 +257,56 @@ export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, added, 
       </button>
     );
   }
+  const down = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'touch' || e.clientX < 28 || e.clientX > innerWidth - 28) return;
+    const timer = window.setTimeout(() => { if (g.current?.mode === 'wait') { g.current.mode = 'menu'; swallow.current = true; menu(); } }, 480);
+    g.current = { x: e.clientX, y: e.clientY, mode: 'wait', id: e.pointerId, timer };
+  };
+  const move = (e: React.PointerEvent) => {
+    const s = g.current; if (!s || e.pointerId !== s.id) return;
+    const ddx = e.clientX - s.x, ddy = e.clientY - s.y;
+    if (s.mode === 'wait') {
+      if (Math.abs(ddx) > 10 && Math.abs(ddx) > Math.abs(ddy) * 1.2 && (ddx > 0 ? right : swipeLeft)) { s.mode = 'swipe'; clearTimeout(s.timer); (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); }
+      else if (Math.abs(ddx) > 8 || Math.abs(ddy) > 8) { s.mode = 'none'; clearTimeout(s.timer); }
+    }
+    if (s.mode === 'swipe') { const has = ddx > 0 ? right : swipeLeft; const v = has ? ddx : 0; setDx(Math.abs(v) > COMMIT ? Math.sign(v) * (COMMIT + (Math.abs(v) - COMMIT) * 0.35) : v); }
+  };
+  const up = () => {
+    const s = g.current; g.current = null; if (!s) return;
+    clearTimeout(s.timer);
+    if (s.mode !== 'swipe') return;
+    swallow.current = true;
+    if (dx >= COMMIT && right) settle(0, right.run); // a save keeps the row: it springs back, the toast says Saved
+    else if (dx <= -COMMIT && swipeLeft) settle(-W, () => { swipeLeft.run(); setDx(0); }); // a remove slides the row away first
+    else settle(0);
+  };
+  const cancel = () => { const s = g.current; g.current = null; if (s) clearTimeout(s.timer); if (dx) settle(0); };
   return (
-    <div className="flex items-start gap-[4px] border-b border-v7-line py-[12px]">
-      {mark}
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col gap-[4px] text-left">{body}</button>
-      {onAdd && <AddButton added={!!added} onToggle={onAdd} title={title} to={addTo} />}
-      {onSave && <SaveButton saved={!!saved} onToggle={onSave} title={title} />}
-      {onMore && <IconButton icon="more" label={`More for ${title}`} onClick={onMore} />}
+    <div className="relative overflow-hidden border-b border-v7-line">
+      {dx > 0 && right && <div aria-hidden="true" className="absolute inset-y-0 left-0 flex items-center bg-v7-ink px-[18px] t-label-semibold whitespace-nowrap text-white" style={{ width: Math.max(dx, 0) }}><span className={dx >= COMMIT ? '' : 'opacity-70'}>♥ {right.label}</span></div>}
+      {dx < 0 && swipeLeft && <div aria-hidden="true" className="absolute inset-y-0 right-0 flex items-center justify-end bg-v7-live px-[18px] t-label-semibold whitespace-nowrap text-white" style={{ width: Math.max(-dx, 0) }}><span className={dx <= -COMMIT ? '' : 'opacity-70'}>{swipeLeft.label}</span></div>}
+      <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}
+        onClickCapture={e => { if (swallow.current) { swallow.current = false; e.preventDefault(); e.stopPropagation(); } }}
+        onContextMenu={e => { if (!onMore) return; e.preventDefault(); swallow.current = g.current != null; if (g.current) { clearTimeout(g.current.timer); g.current.mode = 'menu'; } menu(); }}
+        className={cx('relative flex items-start gap-[4px] py-[12px] select-none [-webkit-touch-callout:none] [touch-action:pan-y]', dx !== 0 && 'bg-v7-app', settling && 'transition-transform duration-200 ease-out')}
+        style={dx ? { transform: `translateX(${dx}px)` } : undefined}>
+        {mark}
+        <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col gap-[4px] text-left">{body}</button>
+        {onAdd && <AddButton added={!!added} onToggle={onAdd} title={title} to={addTo} />}
+        {onMore && <button type="button" aria-label={`More for ${title}`} onClick={onMore} className="sr-only focus:not-sr-only focus:inline-flex focus:size-[44px] focus:shrink-0 focus:items-center focus:justify-center"><Svg svg={ICON.more} size={20} /></button>}
+      </div>
     </div>
   );
 }
 
 /** + Add / ✓ Added: the one way a suggestion becomes your day (사용자 결정 4). Done reads as done: ink outline and ✓, not a fill. */
 export function AddButton({ added, onToggle, title, to = 'your day' }: { added: boolean; onToggle: () => void; title: string; to?: string }) {
+  // one round ＋ / ✓ at the end of the row (사용자 12/03 B): 36 px drawn, 44 px to press; done reads as done (ink, ✓)
   return (
-    <button data-v7-button type="button" aria-pressed={added} onClick={onToggle}
-      className={`v7-press relative mt-[4px] inline-flex min-h-[34px] shrink-0 items-center gap-[4px] rounded-full px-[12px] t-label-semibold whitespace-nowrap before:absolute before:-inset-y-[5px] before:inset-x-0 before:content-[''] ${added ? 'border-2 border-v7-ink text-v7-ink' : 'border border-v7-line bg-v7-card text-v7-accent'}`}>
-      {/* the name starts with the words on the button (axe label-content-name-mismatch), then says which talk */}
-      <span aria-hidden="true">{added ? '✓' : '+'}</span>{added ? 'Added' : 'Add'}<span className="sr-only">{added ? `, in ${to}: ${title}` : ` to ${to}: ${title}`}</span>
+    <button type="button" aria-pressed={added} onClick={onToggle}
+      className={`v7-press relative mt-[2px] inline-grid size-[36px] shrink-0 place-items-center rounded-full text-[20px] leading-none font-semibold before:absolute before:-inset-[4px] before:content-[''] ${added ? 'bg-v7-ink text-white' : 'border border-v7-line bg-v7-card text-v7-accent'}`}>
+      {/* the name says what it does and to which talk */}
+      <span aria-hidden="true">{added ? '✓' : '+'}</span><span className="sr-only">{added ? `Added, in ${to}: ${title}` : `Add to ${to}: ${title}`}</span>
     </button>
   );
 }

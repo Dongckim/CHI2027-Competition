@@ -635,7 +635,7 @@ export function MixView({ id, mix }: { id: string; mix: string }) {
             more={[{ label: 'Remove from this mix', danger: true, run: () => { removeFromMix(arc.id, m.id, k); toast('Removed from this mix', () => addToMix(arc.id, m.id, k)); } }]} />
         ))}
       </div>
-      {canSwap && m.keys.length > 0 && <Fine className="rise">Not useful? ⋯ → Not relevant swaps it for the next best talk.</Fine>}
+      {canSwap && m.keys.length > 0 && <Fine className="rise">Not useful? Swipe it left: ARC swaps in the next best talk.</Fine>}
       {canAdd && adding && <AddTalks open={adding} onClose={() => setAdding(false)} arc={arc} mix={m} wild={q.wild} />}
       <ShareSheet arc={arc} open={share} onClose={() => setShare(false)} />
     </Page>
