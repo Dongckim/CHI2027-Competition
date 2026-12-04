@@ -436,7 +436,7 @@ export function Building() {
   const count = p ? chiTalks(p) : null; // the same "CHI talks" as Home
   const steps = topic
     ? ['Finding talks about this topic', 'Grouping them into themes', 'Finding the questions CHI is asking', 'Adding wildcards']
-    : [count != null ? `Reading ${count.toLocaleString('en')} CHI talks` : 'Reading CHI talks', 'Finding talks that agree', 'Finding where it depends', 'Looking for new angles and wildcards'];
+    : [count != null ? `Reading ${count.toLocaleString('en')} CHI talks` : 'Reading CHI talks', 'Finding talks that report on it', 'Finding when it holds', 'Looking for other angles and wildcards'];
   // 30 s without download progress, or offline, while the engine is still getting ready. Once the model is in (99%) the
   // phone reads it, with no progress to show and no connection needed: that is not "connect to the internet" (user 12/02
   // screenshot); only if it never finishes is it the phone (a worker crash rejects warm() sooner).

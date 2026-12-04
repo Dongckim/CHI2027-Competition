@@ -27,9 +27,9 @@ function Svg({ svg, size, className }: { svg: string; size: number; className?: 
 // ── Kinds: the four mixes and a theme. Colour + glyph + name always together (never colour alone) ──
 export type Kind = 'agree' | 'depends' | 'angle' | 'wild' | 'theme' | 'pick';
 export const KIND: Record<Kind, { name: string; svg: string; color: string; sub: string }> = {
-  agree: { name: 'Agrees', svg: agreeSvg, color: 'var(--v7-agree)', sub: 'Results that support your question' },
-  depends: { name: 'It depends', svg: dependsSvg, color: 'var(--v7-depends)', sub: 'Results that hold only sometimes' },
-  angle: { name: 'New angle', svg: angleSvg, color: 'var(--v7-angle)', sub: 'Different people, measures or settings' },
+  agree: { name: 'Reports this', svg: agreeSvg, color: 'var(--v7-agree)', sub: 'Findings on what you asked' },
+  depends: { name: 'Shows when it holds', svg: dependsSvg, color: 'var(--v7-depends)', sub: 'Conditions and limits' },
+  angle: { name: 'Other angle', svg: angleSvg, color: 'var(--v7-angle)', sub: 'Other people, measures or settings' },
   wild: { name: 'Wildcard', svg: wildSvg, color: 'var(--v7-wild)', sub: 'Outside your question, worth a look' },
   theme: { name: 'Theme', svg: themeSvg, color: 'var(--v7-accent)', sub: '' },
   // your own folder in the question, made by the first + in Search (사용자 12/03); ink, not an angle colour

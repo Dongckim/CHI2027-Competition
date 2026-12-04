@@ -200,11 +200,14 @@ function Authors({ k, isNew }: { k: string; isNew: boolean }) {
   const [people, setPeople] = useState<Record<string, Person> | null>(null);
   useEffect(() => { let live = true; (peopleFile ??= loadPeople() as Promise<Record<string, Person>>).then(x => live && setPeople(x), () => {}); return () => { live = false; }; }, []);
   const keys = (p && rawOf(p, k)?.authors) ?? [];
+  // the first author shows, the rest fold (feedback 12/04: 「텍스트 heavy … 저자 이름 같은부분은 특정 페이지에서만」)
+  const [all, setAll] = useState(false);
   if (!keys.length) return null;
+  const shown = all ? keys : keys.slice(0, 1);
   return (
     <div className="flex flex-col">
       <span className="t-eyebrow text-v7-muted">{keys.length === 1 ? 'Author' : `${keys.length} authors`}</span>
-      {keys.map((a, i) => {
+      {shown.map((a, i) => {
         const x = people?.[a], aff = x ? [...new Set(x.affiliations.map(f => f.institution))].join(' · ') : '';
         return (
           <button key={a} type="button" onClick={() => push(`person/${encodeURIComponent(a)}`)}
@@ -217,6 +220,7 @@ function Authors({ k, isNew }: { k: string; isNew: boolean }) {
           </button>
         );
       })}
+      {keys.length > 1 && <button type="button" aria-expanded={all} onClick={() => setAll(x => !x)} className="t-label-semibold min-h-[44px] self-start text-v7-accent">{all ? 'Show fewer authors' : `Show ${keys.length - 1} more ${keys.length === 2 ? 'author' : 'authors'}`}</button>}
     </div>
   );
 }

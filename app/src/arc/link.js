@@ -112,7 +112,8 @@ export const angleCounts = n => ({ S: n.filter(x => x[1] === 'S').length, R: n.f
 /** The bar's parts in order, for Home, the share preview and the OG picture: agree · depends · new angle · wildcard · picks. */
 export const BAR = ['S', 'T', 'R', 'W', 'P'];
 /** "2 agree · 1 it depends · 3 new angles · 3 wildcards · 1 pick" (wildcards and picks only when there are some). */
-export const countsText = c => [`${c.S} agree`, `${c.T} it depends`, `${c.R} new angle${c.R === 1 ? '' : 's'}`,
+// how the talks relate, not a verdict (feedback 12/04: peer-reviewed work is not ARC's to take sides on)
+export const countsText = c => [`${c.S} report${c.S === 1 ? 's' : ''} this`, `${c.T} show${c.T === 1 ? 's' : ''} when it holds`, `${c.R} other angle${c.R === 1 ? '' : 's'}`,
   c.W ? `${c.W} wildcard${c.W === 1 ? '' : 's'}` : null, c.P ? `${c.P} pick${c.P === 1 ? '' : 's'}` : null].filter(Boolean).join(' · ');
 
 /** "Mon 13–Thu 16" from the talks' days ("Tue 14" for one day). It was the first talk's day only, which read as "all on

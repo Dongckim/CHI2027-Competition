@@ -643,3 +643,10 @@ Figma 갱신: 07p "Do you have a paper at CHI?"(950:2182)와 07r "Is this your p
 | 82 After CHI Home | 홈이 계획 화면 그대로 → 맨 위 '들은 발표 · 저장한 발표 보기' 카드 | 학회 뒤 Home 맨 위 카드 → My CHI After CHI |
 - 메모 없이 표시만 있는 것(Home "ARC" 글자, 48·49·68·71·73 소속 줄 Highlight, 35 Ask 빨간 테두리)은 고칠 내용을 알 수 없어 그대로. 확인 필요.
 - 파일의 다른 페이지 댓글(10–11월, 옛 와이어프레임 v3·온보딩)은 이번 범위 밖(대부분 이미 반영되었거나 결정 바뀜).
+
+## 49. 외부 피드백: 편 가르기 없애기, 텍스트 줄이기 (2026-12-04, 디자이너 확인 전)
+피드백(동료 연구자) 「의도적으로 편을 가르는 방향은 잘 어울리는지 모르겠음 … 학계에서 출판된 논문에 대한 평가는 peer review system을 거치기 때문에 조금 더 조심」, 「페이지마다 텍스트 heavy … 저자 이름 같은부분은 특정 페이지에서만」. 사용자 결정 「①+② 진행해줘」(① 판정 문장·믹스 이름, ② 목록 텍스트·저자).
+- ① 판정 → 관계: Home 질문 카드의 "By count, mostly yes …"를 "How CHI talks relate to your question"(S·T가 0이면 "No talk here reports on it head-on. The other angles come closest.")으로, 막대 아래 "Grouped by what each abstract reports, not a judgment of the work. Read the talks before you quote them."
+- 이름(화면만, 코드 키 S/T/R·계약 그대로): Agrees → **Reports this**(믹스 "Findings on this", 개수 "N report this"), It depends → **Shows when it holds**("When it holds", "N show when it holds"), New angle → **Other angle**("Looks at it differently", "N other angles"), Wildcard 그대로. 공유 미리보기(share.mjs·og.mjs·채팅 문장 "How CHI talks relate to this question · …"), 가이드, 만들기 단계, 주제 화면 문구도 같이. 해석(확인 전): 영어 이름은 제안 그대로, "Looks at it differently"는 태그엔 길어서 믹스 제목만.
+- ② 목록 줄(Home 다음 발표, All talks, 믹스, 공유받은 질문)에서 초록 발췌·이유 문장을 뺌(발표 화면에서만). 사람 화면의 역할·세션 줄, "You added this …"는 짧아서 남김. 발표 화면 저자는 제1저자만, 나머지 "Show N more authors".
+- 남은 것(제출 뒤): ③ 스텝 줄이기(Welcome에 입력, When·Neighbourhood 생략), ④ 소셜 기능을 질문 카드 아래로.

@@ -238,7 +238,7 @@ try {
   const y1 = await waitFor(`Math.abs(window.scrollY - ${y0}) <= 4`, 3000);
   check('14 → 16 → Back keeps the list where it was', y0 > 300 && y1 != null, { y0, y1: await ev('Math.round(window.scrollY)') });
   await ev('history.back()'); await has('Made for your question');
-  const opened = await ev(`(() => { const t = [...document.querySelectorAll('button')].find(b => /AGREES|Agrees/.test(b.innerText) && b.getBoundingClientRect().height > 150); if (!t) return false; t.click(); return true; })()`);
+  const opened = await ev(`(() => { const t = [...document.querySelectorAll('button')].find(b => /REPORTS THIS|Reports this/.test(b.innerText) && b.getBoundingClientRect().height > 150); if (!t) return false; t.click(); return true; })()`);
   check('15 mix opens from its tile', opened && await has('Not useful?'));
   await layout('15');
   check('15 rows carry no angle tag inside their own mix', await ev(`document.querySelectorAll('main .t-label-tag').length`) === 0);
@@ -423,7 +423,7 @@ try {
     ['36', `#/v7/present/${enc}`, 'Questions for the authors'], // 36 hidden: an old presenter link opens the talk
     ['08', `#/v7/confirm/${enc}`, 'Your paper'],
     ['15b', `#/v7/home`, 'Made for your question', async () => {
-      await ev(`[...document.querySelectorAll('main button')].find(b => /AGREES|Agrees/.test(b.innerText) && b.getBoundingClientRect().height > 150)?.click()`);
+      await ev(`[...document.querySelectorAll('main button')].find(b => /REPORTS THIS|Reports this/.test(b.innerText) && b.getBoundingClientRect().height > 150)?.click()`);
       await has('Not useful?'); await press('+ Add talks'); return (await waitFor(`!!document.querySelector('[role=dialog] input')`)) != null; }],
     ['19', `#/v7/home`, 'Made for your question', async () => { await press('Share'); await has('The link shows'); return has('How it looks in a chat'); }],
   ]) {
