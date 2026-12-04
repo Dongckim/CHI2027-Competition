@@ -10,8 +10,8 @@ import { isAutoDemo, DEMO_TZ } from '../arc/demoClock';
 import { venueClock } from '../time.js';
 import { heardOf } from '../arc/draft.js';
 import { useDevice } from '../state/useDevice';
-import { MiniPlayer, TabBar, TalkRow, type TabId } from './ui';
-import { useV7, setWild, toggleSaved, addToDay, removeFromDay, mineOf } from './state';
+import { MiniPlayer, TabBar, TalkRow, PrimaryButton, SecondaryButton, type TabId } from './ui';
+import { useV7, setWild, toggleSaved, addToDay, removeFromDay, mineOf, setCurrent } from './state';
 import { clashWith } from './overlap.js';
 import { useProgramme, type Programme, type Talk } from './programme';
 import { mixesOf, modeOf, picksMix, type Mix } from './mixes';
@@ -348,13 +348,12 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note, pick }:
         : <TalkRow kind={kind} title={t.title} meta={meta} why={why ?? undefined} live={isLive(t, now)} note={note ?? (own ? 'Your talk' : undefined)}
             onOpen={() => push(`talk/${encodeURIComponent(k)}`)}
             {...(pick ? { added: pick.added, onAdd: pick.toggle, addTo: 'My picks', saved, onSave: () => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved. It’s in My CHI → After CHI', () => toggleSaved(k)); } }
-              : { added, onAdd: noAdd ? undefined : add, onMore: () => setOpen(true) })} />}
+              // ♡ on the row and a tap opens the talk; ⋯ only when there is more to do (Not relevant, Remove) (사용자 12/03
+              // 「ARC home 부분에서 ... 누르면 SAVE or Detail 페이지로 … 그냥 하트랑 open은 그냥 해당 리스트 터치하면 열리는 식으로」)
+              : { added, onAdd: noAdd ? undefined : add, saved, onSave: () => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved. It’s in My CHI → After CHI', () => toggleSaved(k)); }, onMore: more?.length ? () => setOpen(true) : undefined })} />}
       <Sheet open={open} onClose={() => setOpen(false)} label="Talk options">
         <h2 className="text-[17px] leading-[1.25] font-extrabold break-words">{t.title}</h2>
         <div className="flex flex-col">
-          <SheetLine onClick={close(() => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved for later. It’s in After CHI', () => toggleSaved(k)); })}
-            label={saved ? '♥ Saved for later' : 'Save for later'} sub={saved ? 'Tap to take it out of Saved' : 'Keep it without a time. Find saved talks in After CHI'} />
-          <SheetLine onClick={close(() => push(`talk/${encodeURIComponent(k)}`))} label="Open talk" />
           {more?.map(m => <SheetLine key={m.label} onClick={close(m.run)} label={m.label} sub={m.sub} danger={m.danger} />)}
         </div>
       </Sheet>
@@ -367,5 +366,23 @@ function SheetLine({ label, sub, danger, onClick }: { label: string; sub?: strin
       <span className={danger ? 't-label-semibold text-v7-live' : 't-label-semibold'}>{label}</span>
       {sub && <span className="t-fine text-v7-muted">{sub}</span>}
     </button>
+  );
+}
+
+/** Your ARC with these words, if there is one: one ARC per question (사용자 12/03 「같은 키워드면 … 팝업으로 denied 된게 보이면」). */
+export const sameArc = (arcs: Arc[] | null | undefined, words: string) => {
+  const w = words.trim().toLowerCase().replace(/\s+/g, ' ');
+  return (arcs ?? []).find(a => a.source === 'mine' && a.query.trim().toLowerCase().replace(/\s+/g, ' ') === w) ?? null;
+};
+/** The "not added" sheet: you already have this question; open it, or `other` (change the words, keep looking). */
+export function AlreadyHave({ arc, onClose, other = 'Close' }: { arc: Arc | null; onClose: () => void; other?: string }) {
+  return (
+    <Sheet open={!!arc} onClose={onClose} label="You already have this question">
+      <h2 className="text-[17px] leading-[1.25] font-extrabold">You already have this question</h2>
+      {arc && <p className="t-body m-0 font-semibold">“{arc.query}”</p>}
+      <Fine>ARC keeps one ARC per question, so it wasn’t added again.</Fine>
+      <PrimaryButton onClick={() => { const id = arc!.id; onClose(); setCurrent(id); try { sessionStorage.setItem('v7.reveal', id); } catch { /* no storage */ } tab('home'); }}>Open it</PrimaryButton>
+      <SecondaryButton onClick={onClose}>{other}</SecondaryButton>
+    </Sheet>
   );
 }

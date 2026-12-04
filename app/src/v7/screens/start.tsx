@@ -12,7 +12,7 @@ import { TRIBE_ICON } from '../../arc/tribeIcons';
 import { warm, useWarm, useWarmRatio } from '../../arc/live';
 import { saveArc, useArcs } from '../../arc/store';
 import { loadSchedule, loadPeople } from '../../data/load';
-import { Page, Eyebrow, Lead, Fine, Card, CountUp, Credit, BottomAction, toast } from '../shell';
+import { Page, Eyebrow, Lead, Fine, Card, CountUp, Credit, BottomAction, toast, sameArc, AlreadyHave } from '../shell';
 import { PrimaryButton, SecondaryButton, PillButton, Back, Chip, Field, Option, Glyph } from '../ui';
 import { push, replace, back } from '../nav';
 import { setV7, setCurrent, setWild, setThemes, setAlso, useV7, v7Of, makePath } from '../state';
@@ -147,7 +147,10 @@ export function Ask() {
   const ready = hasWords(d);
   const set = (text: string) => update(s => setQuery(s, text.replace(/\n/g, ' ')));
   const asTopic = topic && !named.length ? topic : null; // a name is not a topic: the paper option above is the offer
-  const next = () => { if (!ready || none) return; if (asTopic) set(asTopic); push(makePath()); };
+  // the same words as a question you already have: say so instead of making a second ARC
+  const arcs = useArcs();
+  const [dup, setDup] = useState<Arc | null>(null);
+  const next = () => { if (!ready || none) return; const same = sameArc(arcs, asTopic ?? d); if (same) { setDup(same); return; } if (asTopic) set(asTopic); push(makePath()); };
   const label = !ready || !asTopic ? 'Next' : `Explore “${asTopic.length > 24 ? `${asTopic.slice(0, 22)}…` : asTopic}”`;
 
   return (
@@ -197,6 +200,7 @@ export function Ask() {
         <PrimaryButton disabled={!ready || none} why={none ? 'Change the words to continue' : 'Type a word or question to continue'} onClick={next}>{label}</PrimaryButton>
         <SecondaryButton onClick={() => push('find')}>I have a paper at CHI</SecondaryButton>
       </BottomAction>
+      <AlreadyHave arc={dup} onClose={() => setDup(null)} other="Change the words" />
     </Page>
   );
 }

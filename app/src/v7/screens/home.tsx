@@ -18,11 +18,11 @@ import { loadPeople, loadAbstracts } from '../../data/load';
 import { abstractHit } from '../../arc/snip.js';
 import { useExploreData } from '../../explore/useExplore';
 import { searchTalks } from '../../../../data/scripts/search.mjs';
-import { Page, Eyebrow, Fine, Shelf, Card, Empty, Sheet, toast, useQuestion, isLive, TalkItem, type Question } from '../shell';
-import { Back, Field, GhostButton, Glyph, IconButton, KIND, MixTile, PendingTile, PrimaryButton, Segments, ShareButton, Tag, TextLink, type Kind } from '../ui';
+import { Page, Eyebrow, Fine, Shelf, Card, Empty, Sheet, toast, useQuestion, isLive, TalkItem, sameArc, AlreadyHave, type Question } from '../shell';
+import { Back, Field, GhostButton, Glyph, IconButton, KIND, MixTile, PendingTile, PrimaryButton, SecondaryButton, Segments, ShareButton, Tag, TextLink, type Kind } from '../ui';
 import { makePath, useV7, addToDay, removeFromDay, setCurrent, setWild, choose, unchoose, pairKey, setV7, addPick, removePick, addToMix, removeFromMix, setView, mineOf, type V7 } from '../state';
 import { useProgramme, chiTalks, DAYS, longDay, shortDay, dateNum, initials, type Programme, type Talk } from '../programme';
-import { WHAT, kindIn, plainOf, isOpenQuestion, BAR_KINDS, type Mix } from '../mixes';
+import { WHAT, kindIn, plainOf, isOpenQuestion, BAR_KINDS, mixesOf, type Mix } from '../mixes';
 import { push, tab } from '../nav';
 import { ShareSheet } from './share';
 import { ByDay } from './byday';
@@ -244,6 +244,21 @@ function QuestionMenu({ arc }: { arc: Arc }) {
   );
 }
 
+/** The question's bar: every talk by kind, the same on a saved question and on a topic's questions (사용자 12/03 「똑같은 그래프바」). */
+function DistBar({ value }: { value: (k: Kind) => number }) {
+  return (
+    <div aria-hidden="true" className="v7-dist flex h-[12px] gap-[2px] overflow-hidden rounded-full bg-v7-line">
+      {BAR_KINDS.map(k => <span key={k} data-bar={k} className="min-w-0 basis-0" style={{ background: KIND[k].color, flexGrow: value(k) }} />)}
+    </div>
+  );
+}
+/** Counts by kind of an Arc not saved yet (a topic's question), as its saved mixes would count them. */
+const countsOf = (arc: Arc, p: Programme | null) => {
+  const ms = mixesOf(arc, [], p);
+  return Object.fromEntries(BAR_KINDS.map(k => [k, ms.filter(m => m.kind === k).reduce((n, m) => n + m.keys.length, 0)])) as Record<Kind, number>;
+};
+const countsLine = (c: Record<Kind, number>, query: string) => (['agree', 'depends', 'angle'] as Kind[]).filter(k => c[k]).map(k => `${c[k]} ${plainOf(k, c[k], query)}`).join(' · ');
+
 function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: number; done: boolean; onShare: () => void }) {
   const count = (k: Kind) => q.mixes.filter(m => m.kind === k).reduce((s, m) => s + m.keys.length, 0);
   const c = Object.fromEntries([...QUESTION_KINDS, 'pick' as Kind].map(k => [k, count(k)])) as Record<Kind, number>;
@@ -267,9 +282,7 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
         <span className={cx('[grid-area:1/1] transition-[opacity,visibility] duration-300', !done && 'invisible opacity-0')}>{verdictOf(c.agree, c.depends, isOpenQuestion(q.arc.query), c.angle)}</span>
         <span className={cx('[grid-area:1/1] transition-[opacity,visibility] duration-200', done && 'invisible opacity-0')}>Reading CHI talks…</span>
       </p>
-      <div aria-hidden="true" className="v7-dist flex h-[12px] gap-[2px] overflow-hidden rounded-full bg-v7-line">
-        {BAR_KINDS.map(k => <span key={k} data-bar={k} className="min-w-0 basis-0" style={{ background: KIND[k].color, flexGrow: grown && shownKind(k) ? c[k] : 0 }} />)}
-      </div>
+      <DistBar value={k => (grown && shownKind(k) ? c[k] : 0)} />
       <div className="grid grid-cols-2 gap-x-[10px]">
         {legend.map(k => {
           const m = mixOf(k), on = shownKind(k) && !!m?.keys.length;
@@ -326,20 +339,22 @@ function TopicBlock({ q, onShare }: { q: Question; onShare: () => void }) {
   const [res, setRes] = useState<{ count: number; list: TopicQ[] } | null | 'error'>(null);
   const [own, setOwn] = useState('');
   useEffect(() => { let live = true; topicQuestions(q.arc.query).then(r => live && setRes(r), () => live && setRes('error')); return () => { live = false; }; }, [q.arc.query]);
-  // a topic question you already opened opens that ARC again, not a copy (사용자 12/03 「여러번 클릭하면 똑같은 ARC가 계속 생겨」);
-  // `busy` stops a second tap while the first is still saving
-  const arcs = useArcs(), busy = useRef(false);
+  // a tap asks first (사용자 12/03 「팝업하나 뜨게 해줘 진짜 추가하냐고 … RQ로 지정해서 봐볼까요?」); a question you already have is
+  // not added again and says so (「같은 키워드면 … denied 된게 보이면」); `busy` stops a second tap while saving
+  const arcs = useArcs(), p = useProgramme(), busy = useRef(false);
+  const [asking, setAsking] = useState<TopicQ | null>(null);
+  const [dup, setDup] = useState<Arc | null>(null);
+  const tap = (t: TopicQ) => { const same = sameArc(arcs, t.text); if (same) setDup(same); else setAsking(t); };
   const open = async (t: TopicQ) => {
-    const same = (arcs ?? []).find(a => a.source === 'mine' && a.query.trim().toLowerCase() === t.text.trim().toLowerCase());
-    if (same) { setCurrent(same.id); toast('Opened your ARC for this question'); return; }
     if (busy.current) return;
     busy.current = true;
     try {
       const arc: Arc = { ...t.arc, id: newArcId(), createdAt: Date.now(), source: 'mine', query: t.text };
       await saveArc(arc);
       try { sessionStorage.setItem('v7.reveal', arc.id); } catch { /* no storage */ }
+      setAsking(null);
       setCurrent(arc.id);
-      toast('Now showing who says yes and where it depends');
+      toast('Added as your question. Here’s who says yes and where it depends');
     } finally { busy.current = false; }
   };
   const askOwn = () => { const t = own.trim(); if (!t) return; update(s => setQuery(s, t)); push(makePath()); };
@@ -363,12 +378,12 @@ function TopicBlock({ q, onShare }: { q: Question; onShare: () => void }) {
       {res && res !== 'error' && !res.list.length && <p className="t-fine text-v7-muted">No question in the programme reads right for this topic. Ask your own below.</p>}
       {/* rows split by hairlines, not cards inside the card (사용자 결정 「13b 주제 카드 안쪽 카드 → 구분선」) */}
       {res && res !== 'error' && res.list.length > 0 && <div className="divide-y divide-v7-line border-y border-v7-line">{res.list.map(t => {
-        const a = t.arc.nodes.filter(x => x.angle === 'S').length, d = t.arc.nodes.filter(x => x.angle === 'T').length;
+        const c = countsOf(t.arc, p), had = !!sameArc(arcs, t.text);
         return (
-          <button key={t.text} type="button" onClick={() => void open(t)} className="flex w-full flex-col gap-[6px] py-[12px] text-left">
+          <button key={t.text} type="button" onClick={() => tap(t)} className="flex w-full flex-col gap-[6px] py-[12px] text-left">
             <span className="flex items-start justify-between gap-[10px]"><span className="t-label-small">{t.text}</span><span aria-hidden="true" className="t-label-small text-v7-muted">›</span></span>
-            {a + d > 0 && <span aria-hidden="true" className="flex h-[6px] overflow-hidden rounded-full"><i style={{ flex: a, background: 'var(--v7-agree)' }} /><i style={{ flex: d, background: 'var(--v7-depends)' }} /></span>}
-            <span className="t-fine text-v7-muted">{a} say yes · {d} say it depends · {a && d ? 'Tap to see both sides' : 'Tap to see the talks'}</span>
+            <DistBar value={k => c[k]} />
+            <span className="t-fine text-v7-muted">{[countsLine(c, t.text), had ? 'Already one of your questions' : null].filter(Boolean).join(' · ')}</span>
           </button>
         );
       })}</div>}
@@ -381,6 +396,19 @@ function TopicBlock({ q, onShare }: { q: Question; onShare: () => void }) {
         <Fine>Or skip questions and just browse the themes below.</Fine>
       </div>
       <ShareButton onClick={onShare}>Send to a colleague</ShareButton>
+      <Sheet open={!!asking} onClose={() => setAsking(null)} label="Use this as your research question?">
+        {asking && (() => { const c = countsOf(asking.arc, p); return <>
+          <Eyebrow>From “{q.arc.query}”</Eyebrow>
+          <h2 className="text-[17px] leading-[1.25] font-extrabold">Use this as your research question?</h2>
+          <p className="t-body m-0 font-semibold">“{asking.text}”</p>
+          <DistBar value={k => c[k]} />
+          <span className="t-body-small text-v7-muted">{countsLine(c, asking.text)}</span>
+          <Fine>ARC adds it to your questions, with its own mixes on Home. Your topic stays.</Fine>
+          <PrimaryButton onClick={() => void open(asking)}>Add as my question</PrimaryButton>
+          <SecondaryButton onClick={() => setAsking(null)}>Not now</SecondaryButton>
+        </>; })()}
+      </Sheet>
+      <AlreadyHave arc={dup} onClose={() => setDup(null)} />
     </section>
   );
 }
