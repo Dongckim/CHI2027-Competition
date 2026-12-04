@@ -219,13 +219,16 @@ try {
   const lit = () => ev(`[...document.querySelectorAll('main [aria-pressed=true]')].map(b => b.innerText.replace('✓', '').trim()).join(',')`);
   const lit0 = await lit(); await press('Tue'); const lit1 = await lit(); await press('All week'); const lit2 = await lit();
   check('09 All week, then one day, then All week again', lit0.startsWith('All week') && !lit0.includes('Tue') && lit1.startsWith('Tue') && !lit1.includes('All week') && lit2 === lit0, { lit0, lit1, lit2 });
-  await press('Make my mixes');
+  await settle(); await pressNow('Make my mixes'); await pressNow('Make my mixes'); // a quick second tap (V12 P2-23)
   check('10 building (or already past it)', await waitFor(`/making your mixes|your neighbourhood/i.test(document.body.innerText)`) != null);
   check('11 neighbourhood', await waitFor(`document.body.innerText.includes('Your neighbourhood') || /neighbourhood/i.test(document.body.innerText)`, 60000) != null);
   await layout('11');
   await press('See my mixes');
   check('13 home: mixes', await waitFor(`document.body.innerText.includes('Made for your question')`, 30000) != null);
   await waitFor(`!document.body.innerText.includes('Reading CHI talks')`, 15000);
+  const sameQ = await ev(`new Promise(r => { const o = indexedDB.open('arc'); o.onsuccess = () => { const g = o.result.transaction('arcs').objectStore('arcs').getAll();
+    g.onsuccess = () => r(g.result.filter(a => a.query === 'Do AI explanations increase user trust?').length); }; o.onerror = () => r(-1); })`);
+  check('10 two quick taps on Make my mixes make one question', sameQ === 1, { sameQ });
   await layout('13');
 
   // 15 mix: ⋯ swap and Undo

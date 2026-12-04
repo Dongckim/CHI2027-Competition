@@ -12,7 +12,7 @@ import { AfterChi } from './after';
 import { dayClashes } from '../overlap.js';
 import { isOver } from '../../arc/period.js';
 import { localDay } from '../../planner/plan.js';
-import { push, back } from '../nav';
+import { push, back, tab } from '../nav';
 import { useNow } from '../../clock.js';
 import { useDevice, update, LANGUAGES } from '../../state/useDevice';
 import { useOnline } from '../../data/offline';
@@ -97,12 +97,12 @@ function QuestionRow({ q, qa }: { q: Question; qa: QA }) {
           ? <button type="button" disabled={!qa.online} onClick={() => qa.del(q)} className="t-fine -ml-[6px] min-h-[44px] px-[6px] text-v7-muted underline">Delete</button>
           : <button type="button" disabled={!qa.online} onClick={() => qa.setReporting(q)} className="t-fine -ml-[6px] min-h-[44px] px-[6px] text-v7-muted underline">Report</button>}
       </div>
-      {/* "Me too" in words: an arrow and a number did not read as a vote (designer v8 71) */}
-      <button type="button" aria-pressed={on} disabled={!qa.online} aria-label={`Me too, ${q.votes} ${q.votes === 1 ? 'person' : 'people'}`}
+      {/* "Me too" in words: an arrow and a number did not read as a vote (designer v8 71); not on your own question (V12 P2-24) */}
+      {q.mine ? <span className="t-label-small inline-flex min-h-[44px] shrink-0 items-center px-[4px] text-v7-muted">Me too · {q.votes}</span> : <button type="button" aria-pressed={on} disabled={!qa.online} aria-label={`Me too, ${q.votes} ${q.votes === 1 ? 'person' : 'people'}`}
         onClick={() => { if (!on) { setPop(n => n + 1); qa.meToo(q); } }}
         className={`t-label-small inline-flex min-h-[44px] min-w-[52px] shrink-0 items-center justify-center gap-[4px] rounded-full border px-[10px] ${on ? 'border-v7-accent bg-v7-accent text-v7-on-accent' : 'border-v7-line bg-v7-card text-v7-ink'}`}>
         <span key={pop} aria-hidden="true" className={pop ? 'v7-pop' : ''}>{on ? '✓ ' : ''}Me too</span><span aria-hidden="true">· {q.votes}</span>
-      </button>
+      </button>}
     </li>
   );
 }
@@ -114,7 +114,9 @@ function QuestionList({ qa, limit }: { qa: QA; limit?: number }) {
   if (qa.error) return <p role="alert" className="t-body text-v7-muted">Questions are not available right now. <button type="button" className="min-h-[44px] font-semibold text-v7-accent underline" onClick={qa.reload}>Try again</button></p>;
   if (!qa.list) return <p className="t-body text-v7-muted">Loading questions…</p>;
   if (!qa.list.length) return <p className="t-body text-v7-muted">No questions yet.</p>;
-  const shown = limit && !all ? qa.list.slice(0, limit) : qa.list;
+  // the list is by Me too, then oldest first, so a question you just posted (0, newest) was last and fell behind "All N";
+  // the preview keeps the top ones and yours, in the same order (V12 P2-24)
+  const shown = limit && !all ? qa.list.filter((q, i) => i < limit || q.mine) : qa.list;
   return (
     <>
       <ul className="flex flex-col">{shown.map(q => <QuestionRow key={q.id} q={q} qa={qa} />)}</ul>
@@ -127,7 +129,7 @@ function QuestionList({ qa, limit }: { qa: QA; limit?: number }) {
           <GhostButton onClick={() => qa.setReporting(null)}>Cancel</GhostButton>
         </div>
       </Sheet>
-      {limit && qa.list.length > limit && <button type="button" aria-expanded={all} onClick={() => setAll(a => !a)} className="t-label-semibold min-h-[44px] self-start text-v7-accent">{all ? 'Fewer questions' : `All ${qa.list.length} questions ›`}</button>}
+      {limit && qa.list.length > shown.length && <button type="button" aria-expanded={all} onClick={() => setAll(a => !a)} className="t-label-semibold min-h-[44px] self-start text-v7-accent">{all ? 'Fewer questions' : `All ${qa.list.length} questions ›`}</button>}
     </>
   );
 }
@@ -189,7 +191,15 @@ function Marked({ sentence, highlight }: { sentence: string; highlight: string }
   return <>“{sentence.slice(0, i)}<mark className="rounded-[3px] px-[1px] text-inherit underline decoration-v7-accent decoration-2 underline-offset-[3px]" style={{ background: 'color-mix(in srgb, var(--v7-accent) 12%, transparent)' }}>{highlight}</mark>{sentence.slice(i + highlight.length)}”</>;
 }
 const Loading = ({ label }: { label: string }) => <Page label={label}><Back /><p role="status" className="t-body text-v7-muted">Loading…</p></Page>;
-const Missing = ({ label }: { label: string }) => <Page label={label}><Back /><p className="t-body">We couldn't find this talk in the CHI programme.</p></Page>;
+// says what was not found, and where to go next (V12 P2-4: a missing person read "this talk", with only Back)
+const WHAT_MISSING: Record<string, string> = { Talk: 'this talk', 'Ask the authors': 'this talk', Institution: 'this institution', Session: 'this session', Person: 'this person' };
+const Missing = ({ label }: { label: string }) => (
+  <Page label={label}>
+    <Back />
+    <p className="t-body">We couldn&rsquo;t find {WHAT_MISSING[label] ?? 'this page'} in the CHI programme. The link may be from another year.</p>
+    <div className="flex flex-wrap gap-[8px]"><GhostButton onClick={() => tab('search')}>Search CHI</GhostButton><GhostButton onClick={() => tab('home')}>Go to Home</GhostButton></div>
+  </Page>
+);
 
 // Every author, in the paper's order, each opening their page (사용자 12/03 「논문 페이지에 모든 저자들 다 보이게 해줘」).
 // Names show at once from the programme; affiliations fill in when the people file has loaded.
@@ -416,13 +426,13 @@ export function AskAuthors({ k }: { k: string }) {
           <span className="t-body-small">“{close.question.text}”</span>
           <GhostButton className="mt-[4px] gap-[4px] self-start" disabled={busy} onClick={async () => {
             const was = qa.isVoted(close.question);
-            if (await qa.meToo(close.question)) done(was ? 'You already said “me too” to that one.' : 'Added your “me too”. It moves up the list.');
-          }}><span aria-hidden="true">▲</span>Me too, ask that</GhostButton>
+            if (await qa.meToo(close.question)) done(was ? 'You already said “Me too” to that one.' : 'Added your “Me too”. It moves up the list.');
+          }}>Me too, ask that</GhostButton>
         </div>
       )}
       {!qa.online && <p role="status" className="rise t-body text-v7-muted">Questions need a connection.</p>}
       <PrimaryButton className="rise" disabled={!text.trim() || busy || !qa.online || !qa.ready} why={!qa.online ? 'Questions need a connection' : !text.trim() ? 'Type your question to post it' : undefined} onClick={post}>{busy ? 'Posting…' : 'Post question'}</PrimaryButton>
-      <Fine className="rise">Public · No names · Questions with more “me too” go first. The author answers in the session.</Fine>
+      <Fine className="rise">Public · No names · Questions with more “Me too” go first. The author answers in the session.</Fine>
     </Page>
   );
 }
@@ -546,7 +556,7 @@ export function Translate({ k }: { k: string }) {
       };
       ws.onmessage = e => {
         const msg = JSON.parse(e.data);
-        if (msg.error_code != null) { setNote(`Interpreting stopped (${msg.error_message ?? msg.error_code}).`); stop(); return; }
+        if (msg.error_code != null) { setNote('Interpreting stopped. Tap to talk to try again.'); stop(); return; } // the service's own words stay off screen (V12 P2-5)
         if (run.current !== r) return;
         r.conv.update(msg);
         setView({ me: r.conv.view(mine), them: r.conv.view(theirs) });
@@ -554,7 +564,7 @@ export function Translate({ k }: { k: string }) {
       };
       ws.onclose = () => { if (run.current === r) { setNote('The connection closed. Tap to talk again.'); stop(); } };
     } catch (err) {
-      setNote(/denied|NotAllowed/i.test(String(err)) ? 'ARC needs the microphone to translate.' : "Live translation isn't available right now. Try again in a moment.");
+      setNote(/denied|NotAllowed/i.test(String(err)) ? 'ARC needs the microphone to translate. Allow it in this site’s settings (Safari: aA › Website Settings › Microphone), then tap to talk again.' : "Live translation isn't available right now. Try again in a moment.");
       stop();
     }
   };
@@ -881,7 +891,14 @@ export function MyChi() {
       <>
         {pairs.map(([x, y]) => <ChooseOne key={`${x.key}|${y.key}`} a={x} b={y} nameOf={nameOf} />)}
         {!rows.length
-          ? <Empty>{`Nothing in your day on ${longDay(d).split(',')[0]}. Pick talks from a question on Home, By day.`}{all.length > rows.length ? ` ${plural(all.length - rows.length, 'talk')} from hidden questions.` : ''}</Empty>
+          ? <>
+              <Empty>{`Nothing in your day on ${longDay(d).split(',')[0]}. Pick talks from a question on Home, By day.`}{all.length > rows.length ? ` ${plural(all.length - rows.length, 'talk')} from hidden questions.` : ''}</Empty>
+              {/* an empty day still points at what comes next, e.g. an author's own talk on Wednesday (V12 P2-25) */}
+              {(() => { const n = list.find(t => !!t.day && DAYS.indexOf(t.day) > DAYS.indexOf(d) && visible(t)); return n?.day && (
+                <button type="button" onClick={() => { setDay(n.day!); setSeg('week'); }} className={cx(LINK, 'self-start text-left')}>
+                  Next in your day: {n.weekday} {n.clock} · {own.includes(n.key) ? 'Your talk' : n.title.length > 40 ? `${n.title.slice(0, 39)}…` : n.title} ›
+                </button>); })()}
+            </>
           : <div>{rows.map((t, i) => <DayRow key={t.key} t={t} before={rows[i - 1]} p={p!} showDay={false} own={own.includes(t.key)} q={nameOf(t.key)}
               tag={t.key === next?.key ? (live ? 'Live now' : 'Up next') : t.end! <= now ? 'Over' : null} />)}</div>}
       </>

@@ -2,7 +2,7 @@
 // Logic ported from the old screens (screens/arc/Ask, Paper, When, Building): the same draft (arc/draft.js), engine and store.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { update, useDevice, currentState } from '../../state/useDevice';
-import { arcOf, setQuery, setPaperStart, setWhen, toggleWhat, buildOptions, whenDays, walkOf } from '../../arc/draft.js';
+import { arcOf, setQuery, QUERY_MAX, setPaperStart, setWhen, toggleWhat, buildOptions, whenDays, walkOf } from '../../arc/draft.js';
 import { engine, topicHelp, type Arc } from '../../engine';
 import type { Theme } from '../../engine/types';
 import { isTopic, topicOf, questionOf } from '../../arc/topic.js';
@@ -10,7 +10,7 @@ import { fold, sameName, findAuthors, type Author } from '../../arc/authors.js';
 import { TRIBE } from '../../arc/tribes.js';
 import { TRIBE_ICON } from '../../arc/tribeIcons';
 import { warm, useWarm, useWarmRatio } from '../../arc/live';
-import { saveArc, useArcs } from '../../arc/store';
+import { loadArcs, saveArc, useArcs } from '../../arc/store';
 import { loadSchedule, loadPeople } from '../../data/load';
 import { Page, Eyebrow, Lead, Fine, Card, CountUp, Credit, BottomAction, toast, sameArc, AlreadyHave } from '../shell';
 import { PrimaryButton, SecondaryButton, PillButton, Back, Chip, Field, Option, Glyph } from '../ui';
@@ -165,7 +165,10 @@ export function Ask() {
       <div className="rise flex flex-col gap-[6px]">
         <Eyebrow>Topic or question</Eyebrow>
         <Field multi label="Topic or question" value={q} onChange={set} placeholder="A word, or a how or why question" onEnter={next} />
-        {ready && !/[A-Za-z]/.test(d) && <Fine>ARC reads questions in English for now.</Fine>}
+        {/* the field keeps 200 characters (the AI note's limit): say so when it is full, rather than cut the rest silently (V12 P2-1) */}
+        {q.length >= QUERY_MAX && <p role="status" className="t-fine text-v7-muted">Keep it under 200 characters for the AI note.</p>}
+        {/* any letter outside the Latin script (한국어, 日本語, …), even beside "AI" (V12 P2-2) */}
+        {ready && /(?=\p{L})\P{Script=Latin}/u.test(d) && <p role="status" className="t-fine text-v7-muted">ARC reads talks in English. Try your question in English.</p>}
         {/* always under the field, not only on the first question (V12 P1-3) */}
         <Fine>Your question and the matched public abstracts are sent to Claude to explain matches. Not stored.</Fine>
       </div>
@@ -201,7 +204,7 @@ export function Ask() {
         )}
       </div>
       <BottomAction>
-        <PrimaryButton disabled={!ready || none} why={none ? 'Change the words to continue' : 'Type a word or question to continue'} onClick={next}>{label}</PrimaryButton>
+        <PrimaryButton disabled={!ready || none} why={none ? 'Change the words to continue' : q.trim() ? 'Add a word. ARC can’t search emoji or symbols alone.' : 'Type a word or question to continue'} onClick={next}>{label}</PrimaryButton>
         <SecondaryButton onClick={() => push('find')}>I have a paper at CHI</SecondaryButton>
       </BottomAction>
       <AlreadyHave arc={dup} onClose={() => setDup(null)} other="Change the words" />
@@ -379,6 +382,7 @@ const KINDS = [['talks', 'Talks'], ['posters', 'Posters'], ['demos', 'Demos']] a
 /** 09. Asked once and shared by every question (사용자 12/03 「처음 한 번만, 모든 질문에 공통, My CHI에서 수정 가능」); `edit` = opened from My CHI. */
 export function When({ edit = false }: { edit?: boolean }) {
   const { draft } = arcOf(useDevice());
+  const [going, setGoing] = useState(false); // one press makes one question: a second tap while it moves on does nothing (V12 P2-23)
   const [none, setNone] = useState(false); // no day picked: draft.when has no "none" ('' / all = every day), so it lives here
   const chosen = none ? [] : (whenDays(draft.when, DAYS) as string[]).length ? whenDays(draft.when, DAYS) as string[] : DAYS;
   // 사용자 결정 「09: 기본은 "All week ✓" 하나만 선택된 모양. 날짜 하나 누르면 All week 해제」: every day = All week lit, days unlit
@@ -413,7 +417,7 @@ export function When({ edit = false }: { edit?: boolean }) {
           Claude (Anthropic)… It isn't stored.」, the middle (what for) 해석(확인 전) */}
       <Fine className="rise">ARC builds your mixes on this phone. When you write your own question, it&rsquo;s sent to Claude (Anthropic) to explain why each talk fits. It isn&rsquo;t stored.</Fine>
       <BottomAction>
-        <PrimaryButton disabled={!ok} why={!chosen.length ? 'Pick at least one day to continue' : 'Pick at least one kind of talk to continue'} onClick={() => { setV7(() => ({ whenSet: true })); if (edit) { toast('Saved. New questions use these days'); back('mychi'); } else replace('building'); }}>{edit ? 'Save' : 'Make my mixes'}</PrimaryButton>
+        <PrimaryButton disabled={!ok || going} why={!ok ? (!chosen.length ? 'Pick at least one day to continue' : 'Pick at least one kind of talk to continue') : undefined} onClick={() => { if (going) return; setGoing(true); setV7(() => ({ whenSet: true })); if (edit) { toast('Saved. New questions use these days'); back('mychi'); } else replace('building'); }}>{edit ? 'Save' : 'Make my mixes'}</PrimaryButton>
       </BottomAction>
     </Page>
   );
@@ -466,6 +470,8 @@ export function Building() {
       await new Promise(r => setTimeout(r, Math.max(0, MIN_MS - (Date.now() - started))));
       if (!live) return; // Back during 10 cancels: nothing saved
       if (!arc.nodes.length && !themes?.length) { clearInterval(tick); setEmpty(true); return; }
+      const have = sameArc((await loadArcs()).filter(a => a.id !== arc.id), arc.query);
+      if (have) { clearInterval(tick); setCurrent(have.id); replace('home'); return; } // already yours (two taps, two tabs): open it, don't add it twice (V12 P2-23)
       await saveArc(arc);
       setV7(v => (v.fromPaper ? { paperOf: { ...v.paperOf, [arc.id]: v.fromPaper }, fromPaper: null } : {})); // a question from your paper (35 card)
       if (themes?.length) setThemes(arc.id, themes); // a topic: the library's themes (model 12/02d)

@@ -167,7 +167,7 @@ function ChatPreview({ arc, compact, extra }: { arc: Arc; compact?: boolean; ext
       </div>
       <div className="flex flex-col gap-[2px] px-[12px] py-[10px]">
         <span className="t-label-small">arc2027.com</span>
-        <span className="t-fine text-v7-ink">{arc.query}</span>
+        <span className="t-fine line-clamp-2 break-words text-v7-ink">{arc.query}</span>
         <span className="t-fine text-v7-muted">{t.desc}</span>
       </div>
     </div>
@@ -373,10 +373,11 @@ export function Pick({ payload }: { payload: string }) {
 // 22
 export function Yours({ payload }: { payload: string }) {
   const [text, setText] = useState<string | null>(null);
+  const [going, setGoing] = useState(false); // one press moves on once (V12 P2-23)
   return (
     <WithReceived payload={payload} label="Make it yours">{arc => {
       const q = text ?? arc.query;
-      const go = () => { const t = q.trim().slice(0, QUERY_MAX); if (!t) return; update(s => setQuery(s, t)); push(makePath()); };
+      const go = () => { const t = q.trim().slice(0, QUERY_MAX); if (!t || going) return; setGoing(true); update(s => setQuery(s, t)); push(makePath()); };
       return (
         <Page label="Make it yours">
           <div className="rise"><Back onClick={() => back(`r/${payload}`)} /></div>
@@ -386,9 +387,10 @@ export function Yours({ payload }: { payload: string }) {
           </div>
           <div className="rise flex flex-col gap-[6px]">
             <Eyebrow>Your version</Eyebrow>
-            <Field label="Your version" multi value={q} onChange={setText} onEnter={go} />
+            <Field label="Your version" multi value={q} onChange={x => setText(x.slice(0, QUERY_MAX))} onEnter={go} />
+            {q.length >= QUERY_MAX && <p role="status" className="t-fine text-v7-muted">Keep it under 200 characters for the AI note.</p>}
           </div>
-          <div className="rise"><PrimaryButton onClick={go} disabled={!q.trim()} why="Type a question to continue">Make my mixes</PrimaryButton></div>
+          <div className="rise"><PrimaryButton onClick={go} disabled={!q.trim() || going} why={going ? undefined : 'Type a question to continue'}>Make my mixes</PrimaryButton></div>
         </Page>
       );
     }}</WithReceived>

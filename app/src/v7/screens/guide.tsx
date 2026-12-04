@@ -89,11 +89,11 @@ const ARC: P[] = [
       <div className="g-up rounded-[14px] bg-v7-ink px-[16px] py-[12px] text-v7-app"><span className="text-[12px] opacity-80">Up next · Tue 11:15 · Room 134</span><b className="t-label-semibold block">AI as the Phantom Limb: The Asymmetry of Attribution…</b></div>
       <div className="t-body-small mt-[14px] flex items-center gap-[10px] text-v7-muted"><span>You</span><span className="h-[2px] flex-1 bg-[repeating-linear-gradient(90deg,var(--v7-muted)_0_6px,transparent_6px_12px)]" /><span>3 min walk</span></div>
     </div>) },
-  { h: 'Ask the authors.', p: 'Post a question before or during a talk. Tap ▲ on the ones you want answered too.', vis: (
+  { h: 'Ask the authors.', p: 'Post a question before or during a talk. Tap “Me too” on the ones you want answered too.', vis: (
     <div className="grid w-full max-w-[320px] gap-[10px]">
       {[['Did trust change when the AI was wrong?', 12, true], ['Would this hold outside the lab?', 4], ['How long were the explanations?', 3]].map(([q, n, hi]) => (
         <Soft key={q as string} className="g-in flex items-center justify-between gap-[10px]"><span className="t-label-semibold">{q}</span>
-          <span className={cx('shrink-0 rounded-[10px] px-[9px] py-[6px] text-[13px] font-extrabold tabular-nums', hi ? 'bg-v7-accent text-white' : 'bg-v7-app')}>▲ {n}</span></Soft>
+          <span className={cx('shrink-0 rounded-[10px] px-[9px] py-[6px] text-[13px] font-extrabold tabular-nums', hi ? 'bg-v7-accent text-white' : 'bg-v7-app')}>Me too · {n}</span></Soft>
       ))}
     </div>) },
   { h: 'Find your people.', p: 'Your question gives you a shape. Hold it up after a talk and people asking similar questions can spot you.', vis: (

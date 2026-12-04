@@ -285,7 +285,7 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
   return (
     <section aria-label="How CHI talks relate to your question" className="rise flex flex-col gap-[8px] rounded-[18px] border border-v7-line bg-v7-card px-[14px] pt-[14px] pb-[10px]">
       <div className="flex items-start justify-between gap-[8px]">
-        <div className="flex min-w-0 flex-col gap-[3px]"><Eyebrow>Your question</Eyebrow><span className="text-[19px] leading-[1.25] font-semibold">{q.arc.query}</span></div>
+        <div className="flex min-w-0 flex-col gap-[3px]"><Eyebrow>Your question</Eyebrow>{/* three lines and …; the whole question heads All talks (V12 P2-8) */}<span className="line-clamp-3 text-[19px] leading-[1.25] font-semibold break-words">{q.arc.query}</span></div>
         <QuestionMenu arc={q.arc} />
       </div>
       <UnderTitle arc={q.arc} />
