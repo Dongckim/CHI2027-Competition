@@ -36,7 +36,7 @@ try {
   tab.on('Network.loadingFinished', p => { bytes += p.encodedDataLength; requests++; });
   // the service worker's own fetches (precache) are another target: count them through the browser target
   const t0 = Date.now();
-  await tab.send('Page.navigate', { url: `${base}#/start/1` });
+  await tab.send('Page.navigate', { url: `${base}#/v7/welcome` }); // v7's first screen (old v6 addresses now redirect, V12 P1-2)
   const ms01 = await tab.waitFor(`/Bring one question/.test(document.body.innerText)`, 30000);
   const navMs = await tab.ev(`Math.round(performance.now())`); // from this page's navigation start
   const bytes01 = bytes;
