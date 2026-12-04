@@ -37,10 +37,12 @@
       window.__arcReady = function () {
         if (gone) return; gone = true;
         var el = document.getElementById('arc-splash'); if (!el) return;
-        if (navigator.webdriver) { el.remove(); return; } // automated checks look at the screens, not the launch
+        var root = document.documentElement;
+        if (navigator.webdriver) { root.classList.add('arc-reveal'); el.remove(); return; } // automated checks look at the screens, not the launch
         var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        // at least long enough for the arc to finish drawing, so it never flashes
-        setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, still ? 0 : 400); }, Math.max(0, 750 - performance.now()));
+        // the arc finishes drawing and ARC comes in (~0.95 s), a short rest, then the first screen fades in as one piece as the
+        // splash fades out (사용자 12/04 「애니메이션은 끝나고 한텀 쉬고 화면이 뜨게」)
+        setTimeout(function () { root.classList.add('arc-reveal'); el.classList.add('out'); setTimeout(function () { el.remove(); }, still ? 0 : 400); }, still ? 0 : Math.max(0, 1300 - performance.now()));
       };
       setTimeout(window.__arcReady, 8000);
     })();
