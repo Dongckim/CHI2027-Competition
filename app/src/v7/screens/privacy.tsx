@@ -11,7 +11,9 @@ const SECTIONS: [string, string, string[]][] = [
     'Why-it’s-here notes ARC already wrote for you, so they are not asked for twice',
   ]],
   ['Sent, not kept', 'Only while you use these, never stored or logged by ARC.', [
-    'Why a talk fits: your question and the talks’ public abstracts go to Claude (Anthropic) to write the note. Nothing is stored; a daily count per phone uses a random number, not you.',
+    'Why a talk fits: your question and the public abstracts of the talks matched to it go to Claude (Anthropic) to write the note. That is any question you start from: one you type, an example, a topic’s suggested question or one ARC drafted from your paper.',
+    'Why a person fits: your question, the person’s name and affiliation from the CHI programme, and the public abstracts of their talks go to Claude for the note on their page.',
+    'Nothing of this is stored; a daily count per phone uses a random number, not you.',
     'Live translation: your voice goes to Soniox while you talk and is not recorded. The words on screen are cleared when you stop.',
   ]],
   ['Public', 'Seen by others, on purpose.', [

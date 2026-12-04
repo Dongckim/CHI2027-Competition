@@ -166,6 +166,8 @@ export function Ask() {
         <Eyebrow>Topic or question</Eyebrow>
         <Field multi label="Topic or question" value={q} onChange={set} placeholder="A word, or a how or why question" onEnter={next} />
         {ready && !/[A-Za-z]/.test(d) && <Fine>ARC reads questions in English for now.</Fine>}
+        {/* always under the field, not only on the first question (V12 P1-3) */}
+        <Fine>Your question and the matched public abstracts are sent to Claude to explain matches. Not stored.</Fine>
       </div>
       <div aria-live="polite" className="flex flex-col gap-[8px]">
         {named.length > 0 && (
