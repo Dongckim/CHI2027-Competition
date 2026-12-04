@@ -18,6 +18,8 @@ test('qa: ask, list by votes, one vote per device, mine/voted flags, no device d
   await call(s, 'POST', A, { action: 'vote', id: q2.id });
   await call(s, 'POST', A, { action: 'vote', id: q2.id }); // twice: still one
   await call(s, 'POST', C, { action: 'vote', id: q2.id });
+  const own = await call(s, 'POST', A, { action: 'vote', id: q1.id }); // your own question: refused, not counted
+  assert.equal(own.status, 403);
   const list = (await call(s, 'GET', A, null, `?paper=${paper}`)).body.questions;
   assert.deepEqual(list.map(q => [q.text, q.votes, q.mine, q.voted]), [['Which factor mattered most?', 2, false, true], ['Did presence hold after 20 minutes?', 0, true, false]]);
   const stored = JSON.parse(await s.cmd('GET', `development:qa:q:${q1.id}`));

@@ -369,7 +369,8 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: 
   // ＋ asks which question's My picks it goes into, as All questions in My CHI (사용자 12/03 「add도 어느 arc에 들어갈꺼인지 정하는거로」);
   // with no ARC yet it is your day, as before. Your day is in the menu (and on the talk page).
   const picked = mine.some(a => (v.picks[a.id] ?? []).includes(k));
-  const plus = mine.length ? () => setChoosing(true) : noAdd ? undefined : add;
+  // your own talk is in your day already and is no pick: no ＋ on it (V12 P2-25, j4-06b)
+  const plus = own ? undefined : mine.length ? () => setChoosing(true) : noAdd ? undefined : add;
   const left = more?.[0] ? { label: more[0].label.replace(/ from .*$/, ''), run: more[0].run } : added && !noAdd ? { label: 'Remove', run: add } : undefined;
   return (
     <div ref={arrive} className="rise">
