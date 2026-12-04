@@ -119,7 +119,7 @@ const ARC: P[] = [
         </div>
         <div className="px-[12px] py-[8px]"><span className="t-label-semibold block text-[13px] leading-[1.25]">Do AI explanations increase user trust?</span><span className="text-[12px] text-v7-muted">arc2027.com</span></div>
       </div>
-      <span className="g-up self-end text-[12px] text-v7-muted">Delivered</span>
+      <span className="self-end text-[12px] text-v7-muted">Delivered</span>
     </div>) },
   { h: 'Yours, on your phone.', p: 'No account. Here’s what stays, what’s sent, and what’s public.', vis: (
     <div className="grid w-full max-w-[320px] gap-[10px]">
@@ -163,10 +163,13 @@ function Chapter({ id }: { id: ChapterId }) {
   const c = CHAPTERS[id], n = c.pages.length;
   const [i, setI] = useState(0);
   const pager = useRef<HTMLDivElement>(null);
-  const to = (k: number) => { const el = pager.current; if (!el || k < 0 || k >= n) return; el.scrollTo({ left: k * el.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); setI(k); };
+  // the page Continue is heading to: quick taps during the slide go on from there, not from where the slide is now
+  const target = useRef(0);
+  const to = (k: number) => { const el = pager.current; if (!el || k < 0 || k >= n) return; target.current = k; setI(k); el.scrollTo({ left: k * el.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
   useEffect(() => { const el = pager.current; if (!el) return; let raf = 0;
-    const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setI(Math.round(el.scrollLeft / el.clientWidth))); };
-    el.addEventListener('scroll', on, { passive: true }); return () => { el.removeEventListener('scroll', on); cancelAnimationFrame(raf); }; }, []);
+    // a swipe sets the page once the scroll stops (mid-slide positions would undo quick Continue taps)
+    const on = () => { clearTimeout(raf); raf = window.setTimeout(() => { const k = Math.round(el.scrollLeft / el.clientWidth); target.current = k; setI(k); }, 120); };
+    el.addEventListener('scroll', on, { passive: true }); return () => { el.removeEventListener('scroll', on); clearTimeout(raf); }; }, []);
   useEffect(() => { if (i === n - 1) seen[id] = true; }, [i, n, id]);
   const last = i === n - 1;
   return (
@@ -175,7 +178,7 @@ function Chapter({ id }: { id: ChapterId }) {
         <span className="t-label-semibold text-v7-muted">{c.title}</span>
         <button type="button" onClick={() => back('tour')} className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-end t-label-semibold text-v7-accent">Skip</button>
       </div>
-      <div ref={pager} tabIndex={0} aria-label={`${c.title} pages`} onKeyDown={e => { if (e.key === 'ArrowRight') { e.preventDefault(); to(i + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); to(i - 1); } }}
+      <div ref={pager} tabIndex={0} aria-label={`${c.title} pages`} onKeyDown={e => { if (e.key === 'ArrowRight') { e.preventDefault(); to(target.current + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); to(target.current - 1); } }}
         className="v7-guide flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
         {c.pages.map((pg, k) => (
           <section key={k} aria-roledescription="page" aria-label={`${k + 1} of ${n}`} aria-hidden={k !== i || undefined}
@@ -191,7 +194,7 @@ function Chapter({ id }: { id: ChapterId }) {
       </div>
       <div className="flex flex-col items-center gap-[12px] px-[20px] pt-[14px]">
         <div aria-hidden="true" className="flex gap-[7px]">{c.pages.map((_, k) => <i key={k} className={cx('h-[7px] rounded-full transition-[width,background] duration-200', k === i ? 'w-[20px] bg-v7-ink' : 'w-[7px] bg-v7-line')} />)}</div>
-        <PrimaryButton onClick={() => (last ? push('ask') : to(i + 1))}>{last ? 'Ask your first question' : 'Continue'}</PrimaryButton>
+        <PrimaryButton onClick={() => (last ? push('ask') : to(target.current + 1))}>{last ? 'Ask your first question' : 'Continue'}</PrimaryButton>
         {last && <button type="button" onClick={() => back('tour')} className="relative inline-flex min-h-[44px] items-center t-label-semibold text-v7-accent">Back to guides</button>}
       </div>
     </Page>
