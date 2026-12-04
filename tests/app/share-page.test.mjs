@@ -12,13 +12,13 @@ test('share page: preview tags from the link, escaped, then on to #/r/<payload>'
   assert.match(html, /<meta property="og:title" content="Does &lt;VR&gt; &quot;fidelity&quot; raise presence\?">/);
   // Figma 16b: real counts, the first known talk's day, site arc2027.com
   const talks = { edition: 'chi2026', papers: { 2: ['Tue 14', 'r1', 0] } };
-  const desc = 'How CHI talks relate to this question · 1 reports this · 1 shows when it holds · 0 other angles · Tue 14';
+  const desc = 'How CHI talks relate to this question · 1 closest · 1 in another setting · 0 other lenses · Tue 14';
   const withDay = sharePage(p, 'https://arc.example', talks);
   for (const tag of ['property="og:description"', 'name="twitter:description"', 'name="description"']) assert.ok(withDay.includes(`<meta ${tag} content="${desc}">`), tag);
   assert.ok(withDay.includes('<meta property="og:site_name" content="arc2027.com">'));
   assert.ok(withDay.includes('<meta name="twitter:title" content="Does &lt;VR&gt; &quot;fidelity&quot; raise presence?">'));
-  assert.ok(sharePage(p, 'https://arc.example', null).includes('content="How CHI talks relate to this question · 1 reports this · 1 shows when it holds · 0 other angles">'), 'no index: no day');
-  assert.ok(sharePage(p, 'https://arc.example', { ...talks, edition: 'chi2027' }).includes('other angles">'), 'another edition\'s index: no day');
+  assert.ok(sharePage(p, 'https://arc.example', null).includes('content="How CHI talks relate to this question · 1 closest · 1 in another setting · 0 other lenses">'), 'no index: no day');
+  assert.ok(sharePage(p, 'https://arc.example', { ...talks, edition: 'chi2027' }).includes('other lenses">'), 'another edition\'s index: no day');
   assert.ok(html.includes(`location.replace("/#/r/${p}")`));
   assert.ok(!html.includes('<VR>'), 'no raw question in the page');
   const broken = sharePage('not!valid', 'https://arc.example');
@@ -32,7 +32,7 @@ test('share page: preview tags from the link, escaped, then on to #/r/<payload>'
 
 test('share page: a topic link gives no agree/depends counts (UX review 12/02: they read as a verdict)', () => {
   assert.equal(describe([[1, 'R'], [2, 'R']], 'chi2026', null, 'VR'), '2 CHI talks on this topic');
-  assert.match(describe([[1, 'S']], 'chi2026', null, 'Does VR help?'), /1 reports this/);
+  assert.match(describe([[1, 'S']], 'chi2026', null, 'Does VR help?'), /1 closest/);
 });
 
 test('share: the day is the span of the talks\' days, not the first talk\'s (review 12/02)', async () => {

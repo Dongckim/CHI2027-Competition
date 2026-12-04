@@ -91,7 +91,7 @@ export async function ogPng(payload) {
       // the answer: bar + counts (a question), or the talk count (a topic)
       d.ok && !topic ? h('div', { display: 'flex', flexDirection: 'column', gap: 20 }, [bar,
         // wildcards and picks join the three when there are some; with five the row is set a little smaller to fit
-        h('div', { display: 'flex', flexWrap: 'wrap', columnGap: c.W && c.P ? 20 : c.W || c.P ? 28 : 40, rowGap: 6, fontSize: c.W && c.P ? 27 : c.W || c.P ? 33 : 38, fontWeight: 600 }, [count('S', c.S, c.S === 1 ? 'reports this' : 'report this'), count('T', c.T, c.T === 1 ? 'shows when it holds' : 'show when it holds'), count('R', c.R, c.R === 1 ? 'other angle' : 'other angles'),
+        h('div', { display: 'flex', flexWrap: 'wrap', columnGap: c.W && c.P ? 20 : c.W || c.P ? 28 : 40, rowGap: 6, fontSize: c.W && c.P ? 27 : c.W || c.P ? 33 : 38, fontWeight: 600 }, [count('S', c.S, 'closest'), count('T', c.T, 'in another setting'), count('R', c.R, c.R === 1 ? 'another lens' : 'other lenses'),
           ...(c.W ? [count('W', c.W, c.W === 1 ? 'wildcard' : 'wildcards')] : []), ...(c.P ? [count('P', c.P, c.P === 1 ? 'pick' : 'picks')] : [])])])
         : d.ok ? h('div', { display: 'flex', fontSize: 38, fontWeight: 600, color: INK }, `${sharedTalkCount(d.link.n)} CHI talks on this topic`) : h('div', { display: 'flex' }, ''),
       // bottom: talks line and the site

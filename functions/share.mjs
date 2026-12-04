@@ -29,7 +29,7 @@ export function sharePage(payload, origin, talks = TALKS) {
   const d = decodeLink(payload);
   const to = `/#/r/${d.ok || /^[A-Za-z0-9_.-]{1,4000}$/.test(payload) ? payload : ''}`; // a broken link still opens the app, which says why (the payload kept when it is safe to carry)
   const title = d.ok ? d.link.q : 'An Arc for CHI';
-  const desc = d.ok ? describe(d.link.n, d.link.e, talks, d.link.q) : 'ARC finds the CHI talks that relate to a question: findings on it, when it holds, and other angles. Unofficial.';
+  const desc = d.ok ? describe(d.link.n, d.link.e, talks, d.link.q) : 'ARC finds the CHI talks that relate to a question: the closest ones, ones in another setting, and another lens. Unofficial.';
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · ARC</title>

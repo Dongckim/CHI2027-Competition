@@ -13,31 +13,31 @@ export type Mix = { id: string; kind: Kind; title: string; sub: string; keys: st
 const KIND_OF: Record<ArcNode['angle'], Kind> = { S: 'agree', T: 'depends', R: 'angle' };
 export const kindOfNode = (n: ArcNode): Kind => KIND_OF[n.angle];
 export const TITLE: Record<Exclude<Kind, 'theme'>, string> = {
-  agree: 'Findings on this',
+  agree: 'Closest to your question',
   pick: 'My picks',
-  depends: 'When it holds',
-  angle: 'Looks at it differently',
+  depends: 'In another setting',
+  angle: 'Another lens',
   wild: 'Off your map',
 };
 export const SUB: Record<Kind, string> = {
-  agree: 'Findings on what you asked',
-  depends: 'Conditions and limits',
-  angle: 'Other people, measures or settings',
+  agree: 'Talks that study what you asked most directly',
+  depends: 'The same idea under other conditions',
+  angle: 'Other people, measures or ways of looking',
   wild: 'Outside your question, worth a look',
   theme: 'One part of the topic',
   pick: 'Talks you added from Search',
 };
 /** The longer line on 15 under the cover (prototype WHAT). */
 export const WHAT: Record<Kind, string> = {
-  agree: 'Their abstracts report findings on what you asked.',
-  depends: 'Their abstracts report the conditions under which it holds. Hear these to know the limits.',
-  angle: 'Same topic, but they ask about other people, other measures or other settings.',
+  agree: 'Their abstracts study what you asked most directly.',
+  depends: 'They study the same idea under other conditions or with other people. Hear these to know where it holds.',
+  angle: 'Same topic, seen through another lens: other people, other measures, other ways of looking.',
   wild: 'Not about your question. ARC picked them for a method or idea you could borrow.',
   theme: 'ARC grouped these talks because they study the same part of the topic.',
   pick: 'You added these from Search. They stay with this question on this phone.',
 };
-export const PLAIN: Record<Kind, string> = { agree: 'report this', depends: 'show when it holds', angle: 'other angles', wild: 'wildcards', theme: 'themes', pick: 'picks' };
-const ONE: Record<Kind, string> = { agree: 'reports this', depends: 'shows when it holds', angle: 'other angle', wild: 'wildcard', theme: 'theme', pick: 'pick' };
+export const PLAIN: Record<Kind, string> = { agree: 'closest', depends: 'in another setting', angle: 'other lenses', wild: 'wildcards', theme: 'themes', pick: 'picks' };
+const ONE: Record<Kind, string> = { agree: 'closest', depends: 'in another setting', angle: 'another lens', wild: 'wildcard', theme: 'theme', pick: 'pick' };
 // "How do blind people use …?" has no yes or no: the Agrees talks answer it head-on (UX review 12/02, production)
 export const isOpenQuestion = (q: string) => /^\s*(how|what|why|which|who|whom|where|when|in what|to what)\b/i.test(q);
 /** "1 says yes", "2 say yes", "1 wildcard"; an open question's Agrees "answer it" (review 12/02: "1 wildcards"). */
