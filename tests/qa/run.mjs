@@ -56,10 +56,11 @@ for (const [name, script, ...rest] of CHECKS) {
   const status = unknown.length ? 'FAIL' : fails.length ? 'PASS (known)' : 'PASS';
   rows.push({ name, status, known: fails.length - unknown.length, unknown, s: Math.round((Date.now() - t) / 1000) });
   console.log(`${status.padEnd(12)} ${name.padEnd(9)} ${String(rows.at(-1).s).padStart(4)} s${fails.length - unknown.length ? `  ${fails.length - unknown.length} known` : ''}`);
+  for (const u of fails.filter(l => !unknown.includes(l))) console.log(`    known: ${u.slice(0, 300)}`); // quarantined, still reported
   for (const u of unknown) console.log(`    ${u.slice(0, 300)}`);
   if (unknown.length) console.log(out.split('\n').filter(Boolean).slice(-25).map(l => `    | ${l.slice(0, 240)}`).join('\n'));
 }
-const stale = known.filter(k => CHECKS.some(([n]) => n === k.check) && !seen.has(k));
+const stale = known.filter(k => !k.flaky && CHECKS.some(([n]) => n === k.check) && !seen.has(k)); // a flaky one passing says nothing
 for (const k of stale) console.log(`note: known failure not seen any more (fixed? remove it from tests/qa/known-failures.json): ${k.check} "${k.match}"`);
 const bad = rows.filter(r => r.status === 'FAIL');
 console.log(bad.length ? `qa:auto FAIL: ${bad.map(r => r.name).join(', ')}` : `qa:auto PASS: ${rows.length} checks${rows.some(r => r.known) ? `, ${rows.reduce((n, r) => n + r.known, 0)} known failures (tests/qa/known-failures.json)` : ''}`);
