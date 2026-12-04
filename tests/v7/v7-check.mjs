@@ -151,6 +151,9 @@ async function pixelContrast(selectors) {
     const sel = JSON.stringify(b.sel);
     await ev(`document.querySelector(${sel}).scrollIntoView({ block: 'center', inline: 'center' })`);
     await sleep(250); // a snapping row (people near your question) settles after the scroll
+    // …and may still be moving: wait until the box stops, or the two captures differ by the move, not the glyphs (a name at the
+    // end of the people row measured 1:1 once the first Home was whole)
+    for (let k = 0, last = ''; k < 12; k++) { const at = await ev(`JSON.stringify(document.querySelector(${sel}).getBoundingClientRect())`); if (at === last) break; last = at; await sleep(100); }
     const r = await ev(`(() => { const el = document.querySelector(${sel}); const q = el.getBoundingClientRect();
       return { x: q.x + scrollX, y: q.y + scrollY, w: q.width, h: q.height, off: q.right <= 0 || q.left >= innerWidth || q.bottom <= 0 || q.top >= innerHeight }; })()`);
     if (!r || r.w < 2 || r.h < 2) continue;
