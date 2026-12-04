@@ -152,3 +152,23 @@
 P1-4 실제 출력: 미확인. #213 프리뷰는 로그인 없이 열리지만 `/api/why`가 `{"off":true}`(프리뷰 환경에 WHY_ENABLED·키 없음). 프로덕션은 쓰지 않음.
 
 검사: npm test 204/204, typecheck 통과, contracts:check 통과, v7-check 261/261, v7-webkit 56/56, qa:auto 10/10.
+
+## 작은 동작 P2 묶음 (2026-12-04, 브랜치 `fix/v12-p2-small`, 사용자 붙여넣기 「작은 동작 P2 묶음. 새 브랜치, PR 하나, 항목마다 커밋 하나」)
+
+| ID | 무엇을 | 증거 (`V12-p2/{before,after}/`) |
+|---|---|---|
+| P2-23 | When·Make it yours의 Make my mixes는 한 번 누르면 꺼짐, Building은 같은 질문이 이미 있으면 새로 저장하지 않고 그 질문을 엶. v7-check가 두 번 연달아 누르고 IndexedDB에서 그 질문 1개 확인 | v7-check |
+| P2-8 | Home 질문 카드 3줄 + …, 채팅 미리보기 링크 줄 2줄. 전체 문장은 All talks 제목 | `home-long.png` |
+| P2-17 | 투표 표시 "Me too · N" 하나(가이드, After CHI, "Me too, ask that", 안내 문장) | `guide-ask.png`, `after-asked.png` |
+| P2-4 | 못 찾은 talk/person/institution/session을 그 이름으로, "The link may be from another year." + Search CHI · Go to Home | `person-missing.png` |
+| P2-1 | 입력칸이 200자(서버와 같은 AI 설명 한도)에 닿으면 "Keep it under 200 characters for the AI note." Make it yours도 200자에서 멈춤. 조사: 입력칸이 이미 200자에서 잘라 서버 한도를 넘는 일은 없음 — 조용히 잘리던 것이 문제 | `ask-long.png` |
+| P2-2 | 라틴 문자가 아닌 글자가 하나라도 있으면 "ARC reads talks in English. Try your question in English."(전에는 "AI"처럼 영문이 섞이면 안 나옴) | `ask-korean.png` |
+| P2-3 | 이모지·기호만: "Add a word. ARC can’t search emoji or symbols alone." | `ask-emoji.png` |
+| P2-5 | 마이크 거부: "…Allow it in this site’s settings (Safari: aA › Website Settings › Microphone), then tap to talk again." 경로는 해석(확인 전, 실기기 미확인). 통역 서비스 오류는 원문 대신 "Interpreting stopped. Tap to talk to try again." 스크린숏은 거부를 흉내 냄(헤드리스는 마이크가 없어 NotSupportedError) | `mic-denied.png` |
+| P2-24 | 원인: 목록이 Me too 많은 순 → 먼저 올린 순이라 방금 올린 내 질문(0표, 최신)이 맨 뒤, 발표 카드는 위 몇 개만 보여 "All N" 뒤로 숨음. 수정: 미리보기는 위 몇 개 + 내 질문(순서 그대로), 내 질문엔 Me too 버튼 대신 "Me too · N" 글자. 서버는 여전히 자기 질문 투표를 받음(안 바꿈) | `qa-own.png` |
+| P2-25 | 빈 날 아래 "Next in your day: Fri 11:15 · …›"(내 발표면 "Your talk"), 누르면 This week의 그날 | `mychi-empty-today.png` |
+| P2-6 | 바꿀 것 없음: 깨진 링크 주소를 바로 열면 데모 시계 "Tue 10:00". 리뷰의 "Fri 12:58"은 같은 탭에서 Skip this talk가 데모 시계를 그 발표 끝으로 옮긴 뒤(V7App.tsx:171) 해시만 바꿔 들어간 것 | `bad-link.png` |
+
+검사: npm test 204/204, typecheck 통과, contracts:check 통과, qa:auto 10/10 중 v7(= v7-check, 두 번 누르기 검사 포함) PASS, v7-webkit PASS, v7-motion은 13b 대비(axe, 최저 5.02) 한 줄로 실패 → 혼자 다시 돌려 PASS. 같은 줄이 #213·#215 전체 실행에서도 나옴(코드와 무관한 들쭉날쭉).
+
+남은 것: 저자 발표 줄의 "+"(리뷰 P2-25 두 번째 부분, 이번 지시에 없음), 서버의 자기 질문 투표 거부, 마이크 안내 경로 실기기 확인.
