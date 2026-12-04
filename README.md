@@ -51,7 +51,7 @@ flowchart LR
   app -. "voice, while translating" .-> soniox["Soniox: live translation"]
   app -. "anonymous" .-> qa["Talk Q&A"]
   %% room under the last box: GitHub draws its zoom buttons over the bottom-right corner
-  app ~~~ pad[" "]
+  app ~~~ pad["<br><br><br><br>"]
   style pad fill:none,stroke:none
 ```
 
