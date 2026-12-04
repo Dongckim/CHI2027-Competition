@@ -1025,7 +1025,8 @@ export function PersonView({ id }: { id: string }) {
     <Page label="Person" className="pb-0">
       <Back />
       <div className="rise flex flex-col gap-[8px]">
-        <Eyebrow>{q?.mode === 'topic' ? 'Near your topic' : 'Near your question'}</Eyebrow>
+        {/* with no question yet there is nothing to be near (V12 P0-6) */}
+        <Eyebrow>{!q ? 'People at CHI' : q.mode === 'topic' ? 'Near your topic' : 'Near your question'}</Eyebrow>
         <h1 className="t-title-paper [text-wrap:pretty]">{who.name}</h1>
         {affiliation && <p className="t-body text-v7-muted">{affiliation}</p>}
         <p className="t-fine text-v7-muted">{keys.length} talk{keys.length === 1 ? '' : 's'} at CHI</p>
