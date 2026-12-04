@@ -13,6 +13,8 @@ export function warm() {
   if (!started) { failed = false; notify(); } // a new attempt (audit 11/27: "Needs a connection" stayed after a retry worked)
   return (started ??= engine.init(p => { progress = p; notify(); }).catch(e => { failed = true; started = null; notify(); throw e; }));
 }
+/** The engine is in, without starting a download (a received link fills its quotes only then). */
+export const engineReady = () => progress.stage === 'ready';
 const snapshot = () => (failed ? 'failed' : progress.stage === 'ready' ? 'ready' : 'loading');
 export const useWarm = () => useSyncExternalStore(cb => { listeners.add(cb); return () => listeners.delete(cb); }, snapshot);
 /** How much of the engine is in, 0–1 (10 shows it while the on-device model downloads). */

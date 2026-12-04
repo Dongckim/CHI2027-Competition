@@ -9,7 +9,7 @@ import { TRIBE } from '../../arc/tribes.js';
 import { labelOf } from '../../arc/label.js';
 import { isTopic } from '../../arc/topic.js';
 import { saveArc, useArcs } from '../../arc/store';
-import { warm } from '../../arc/live';
+import { warm, engineReady } from '../../arc/live';
 import { lockScreenPng, saveLockScreen } from '../../arc/lockscreen';
 import { setOnboarded, setQuery, QUERY_MAX } from '../../arc/draft.js';
 import { engine, type Arc } from '../../engine';
@@ -198,7 +198,8 @@ function build(payload: string): Promise<Built> {
     // for: on a first visit the model (29 MB) takes longer than anyone should stare at "Opening…" (12/02: 6–8 s), so
     // the talks show at once and their quotes appear when the engine is ready.
     const bare = arc.nodes.filter(n => !n.evidence);
-    const fill = bare.length ? warm().then(() => engine.judge(arc.query, bare.map(n => n.key))).then(l => l.forEach((j, i) => { if (j?.evidence) bare[i].evidence = j.evidence; }), () => {}) : undefined;
+    // only with the engine already in: opening a link no longer downloads it (V13 PR B); Make it yours does, at Building
+    const fill = bare.length && engineReady() ? warm().then(() => engine.judge(arc.query, bare.map(n => n.key))).then(l => l.forEach((j, i) => { if (j?.evidence) bare[i].evidence = j.evidence; }), () => {}) : undefined;
     if (fill) fills.set(arc.id, fill);
     return { arc, missing: r.missing, fill, wild: r.wild, picks: r.picks, counts: angleCounts(d.link.n) };
   })().catch(() => { built.delete(payload); return { error: 'could not load the programme' }; }));
