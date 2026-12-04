@@ -97,12 +97,12 @@ function QuestionRow({ q, qa }: { q: Question; qa: QA }) {
           ? <button type="button" disabled={!qa.online} onClick={() => qa.del(q)} className="t-fine -ml-[6px] min-h-[44px] px-[6px] text-v7-muted underline">Delete</button>
           : <button type="button" disabled={!qa.online} onClick={() => qa.setReporting(q)} className="t-fine -ml-[6px] min-h-[44px] px-[6px] text-v7-muted underline">Report</button>}
       </div>
-      {/* "Me too" in words: an arrow and a number did not read as a vote (designer v8 71) */}
-      <button type="button" aria-pressed={on} disabled={!qa.online} aria-label={`Me too, ${q.votes} ${q.votes === 1 ? 'person' : 'people'}`}
+      {/* "Me too" in words: an arrow and a number did not read as a vote (designer v8 71); not on your own question (V12 P2-24) */}
+      {q.mine ? <span className="t-label-small inline-flex min-h-[44px] shrink-0 items-center px-[4px] text-v7-muted">Me too · {q.votes}</span> : <button type="button" aria-pressed={on} disabled={!qa.online} aria-label={`Me too, ${q.votes} ${q.votes === 1 ? 'person' : 'people'}`}
         onClick={() => { if (!on) { setPop(n => n + 1); qa.meToo(q); } }}
         className={`t-label-small inline-flex min-h-[44px] min-w-[52px] shrink-0 items-center justify-center gap-[4px] rounded-full border px-[10px] ${on ? 'border-v7-accent bg-v7-accent text-v7-on-accent' : 'border-v7-line bg-v7-card text-v7-ink'}`}>
         <span key={pop} aria-hidden="true" className={pop ? 'v7-pop' : ''}>{on ? '✓ ' : ''}Me too</span><span aria-hidden="true">· {q.votes}</span>
-      </button>
+      </button>}
     </li>
   );
 }
@@ -114,7 +114,9 @@ function QuestionList({ qa, limit }: { qa: QA; limit?: number }) {
   if (qa.error) return <p role="alert" className="t-body text-v7-muted">Questions are not available right now. <button type="button" className="min-h-[44px] font-semibold text-v7-accent underline" onClick={qa.reload}>Try again</button></p>;
   if (!qa.list) return <p className="t-body text-v7-muted">Loading questions…</p>;
   if (!qa.list.length) return <p className="t-body text-v7-muted">No questions yet.</p>;
-  const shown = limit && !all ? qa.list.slice(0, limit) : qa.list;
+  // the list is by Me too, then oldest first, so a question you just posted (0, newest) was last and fell behind "All N";
+  // the preview keeps the top ones and yours, in the same order (V12 P2-24)
+  const shown = limit && !all ? qa.list.filter((q, i) => i < limit || q.mine) : qa.list;
   return (
     <>
       <ul className="flex flex-col">{shown.map(q => <QuestionRow key={q.id} q={q} qa={qa} />)}</ul>
@@ -127,7 +129,7 @@ function QuestionList({ qa, limit }: { qa: QA; limit?: number }) {
           <GhostButton onClick={() => qa.setReporting(null)}>Cancel</GhostButton>
         </div>
       </Sheet>
-      {limit && qa.list.length > limit && <button type="button" aria-expanded={all} onClick={() => setAll(a => !a)} className="t-label-semibold min-h-[44px] self-start text-v7-accent">{all ? 'Fewer questions' : `All ${qa.list.length} questions ›`}</button>}
+      {limit && qa.list.length > shown.length && <button type="button" aria-expanded={all} onClick={() => setAll(a => !a)} className="t-label-semibold min-h-[44px] self-start text-v7-accent">{all ? 'Fewer questions' : `All ${qa.list.length} questions ›`}</button>}
     </>
   );
 }
