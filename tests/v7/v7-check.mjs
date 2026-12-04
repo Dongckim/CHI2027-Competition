@@ -49,7 +49,11 @@ const check = (name, ok, detail) => { out[name] = { ok: !!ok, ...detail }; if (!
 const text = () => ev('document.body.innerText');
 const has = async (s, ms) => (await waitFor(`document.body.innerText.toLowerCase().includes(${JSON.stringify(s.toLowerCase())})`, ms)) != null; // eyebrows are uppercased by CSS
 // with motion on, wait until entry animations and view transitions have ended (infinite ones, like a pulse, aside)
-const settle = () => waitFor(`!document.getAnimations().some(a => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity)`, 5000);
+// and stay ended for 600 ms: tiles arrive one after another and "Meet and ask" rises after them, so a single quiet moment
+// between two of them let axe measure text still fading in (V12 13b: 0.89 opacity read as low contrast; 6.28:1 once in)
+const QUIET_MS = MOTION ? 600 : 0;
+const settle = async () => { await ev('window.__quiet = 0'); return waitFor(`(() => { const busy = document.getAnimations().some(a => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity);
+  const t = performance.now(); if (busy) { window.__quiet = 0; return false; } window.__quiet = window.__quiet || t; return t - window.__quiet >= ${QUIET_MS}; })()`, 8000); };
 // press a button or link by its visible text (or aria-label), the first one that matches
 const press = async label => { await settle(); return pressNow(label); };
 const pressNow = label => ev(`(() => { const L = ${JSON.stringify(label)}; const els = [...document.querySelectorAll('button, a, [role=tab], [role=checkbox]')];
