@@ -46,7 +46,9 @@ const DRAWABLE = /^[\u0000-ɏḀ-ỿ -⁯₠-₿←-⇿]*$/;
 
 /** "5 talks · 4 rooms + demos · Mon 13–Thu 16 · CHI 2026" from the talk index. */
 export function talksLine(n, data) {
-  const ids = [...new Set(n.map(([id]) => String(id)))], seen = sharedTalkCount(n, id => !data || !!data.papers[id]); // what the receiver sees
+  // every talk the link carries, wildcards and untimed talks too: the same number as the share sheet and the received page
+  // (V12 P0-1); the timed index only gives rooms and days
+  const ids = [...new Set(n.map(([id]) => String(id)))], seen = sharedTalkCount(n);
   const talks = `${seen} talk${seen === 1 ? '' : 's'}`;
   if (!data) return talks;
   const known = ids.map(id => data.papers[id]).filter(Boolean);

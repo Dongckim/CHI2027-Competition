@@ -40,7 +40,8 @@ try {
     const where = [r.url, r.postData ?? ''].join('\n');
     if (encodings.some(e => where.includes(e))) leaks.push({ url: r.url.slice(0, 120), method: r.method });
   });
-  await tab.send('Page.navigate', { url: `${server.base}#/start/1` });
+  // shortcut: this walk is the v6 flow, reachable only with ?ui=v6 since V12 P1-2; port it to v7 (07 → 13, 16, 31) after launch
+  await tab.send('Page.navigate', { url: `${server.base}?ui=v6#/start/1` });
   await tab.waitFor(`/Bring one question/.test(document.body.innerText)`);
   await click(tab, 'Skip');
   await tab.waitFor(`location.hash === '#/home' && /Start with one question/.test(document.body.innerText)`);

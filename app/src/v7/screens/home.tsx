@@ -22,7 +22,7 @@ import { Page, Eyebrow, Fine, Shelf, Card, Empty, Sheet, toast, useQuestion, isL
 import { Back, Field, GhostButton, Glyph, IconButton, KIND, MixTile, PendingTile, PrimaryButton, SecondaryButton, Segments, ShareButton, Tag, TextLink, type Kind } from '../ui';
 import { makePath, useV7, addToDay, removeFromDay, setCurrent, setWild, choose, unchoose, pairKey, setV7, addPick, removePick, addToMix, removeFromMix, setView, mineOf, type V7 } from '../state';
 import { useProgramme, chiTalks, DAYS, longDay, shortDay, dateNum, initials, type Programme, type Talk } from '../programme';
-import { WHAT, kindIn, plainOf, isOpenQuestion, BAR_KINDS, mixesOf, type Mix } from '../mixes';
+import { WHAT, kindIn, plainOf, BAR_KINDS, mixesOf, type Mix } from '../mixes';
 import { push, tab } from '../nav';
 import { ShareSheet } from './share';
 import { ByDay } from './byday';

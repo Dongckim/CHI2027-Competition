@@ -20,7 +20,7 @@ ARC is an independent entry to the CHI 2027 Digital Experience Competition. It i
 
 ## What it does
 
-- **Four mixes for your question.** ARC sorts every CHI talk into **Closest**, **In another setting**, **Another lens** and **Wildcard**. Each pick shows the sentence from its own abstract that put it there. ARC shows how talks relate to your question, not which ones are right.
+- **Four mixes for your question.** ARC reads every CHI talk and picks about a dozen for your question, in four mixes: **Closest**, **In another setting**, **Another lens** and **Wildcard**. Each pick shows the sentence from its own abstract that put it there. ARC shows how talks relate to your question, not which ones are right.
 - **People and questions.** See the authors near your question, ask them during their talk, and tap **Me too** on questions others asked.
 - **Your week.** Add talks to **My CHI**. ARC shows real overlaps, walking times and what's next.
 - **For first-timers.** Two short guides: *CHI 101* and *How ARC works*.
@@ -29,7 +29,10 @@ More: live translation, sharing by link, author mode and an *After CHI* reading 
 
 ## Privacy in one line
 
-No accounts. Your questions, plans and history stay on your phone. Two things leave it, and neither is stored: your question goes to Claude for the short "why it's here" note, and your voice goes to Soniox during live translation. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
+No accounts. Your plans, saves and history stay on your phone.
+Sent and not stored: your question and the public abstracts it is matched with go to Claude for the short 'why it's here' note; your voice goes to Soniox during live translation.
+Public on purpose: questions you ask authors (anonymous, deleted on 2027-06-13), and links you share, which carry your question.
+Details: [docs/PRIVACY.md](docs/PRIVACY.md)
 
 ## Run it locally
 

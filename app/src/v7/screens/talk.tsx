@@ -312,7 +312,8 @@ export function TalkView({ k }: { k: string }) {
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-[8px]">
           <CardTitle>{kind ? 'Why it\u2019s here' : 'From the abstract'}</CardTitle>
-          {(why.state === 'streaming' || why.state === 'done') && <AiBadge live={why.state === 'streaming'} />}
+          {/* the badge only over words the AI wrote, never over the abstract's sentence while waiting (V12 P1-1) */}
+          {why.text && (why.state === 'streaming' || why.state === 'done') && <AiBadge live={why.state === 'streaming'} />}
         </div>
         {/* Claude's words stream in place of the engine's; the block keeps its room so nothing below jumps */}
         {(why.state === 'streaming' || why.state === 'done') && (
@@ -1025,7 +1026,8 @@ export function PersonView({ id }: { id: string }) {
     <Page label="Person" className="pb-0">
       <Back />
       <div className="rise flex flex-col gap-[8px]">
-        <Eyebrow>{q?.mode === 'topic' ? 'Near your topic' : 'Near your question'}</Eyebrow>
+        {/* with no question yet there is nothing to be near (V12 P0-6) */}
+        <Eyebrow>{!q ? 'People at CHI' : q.mode === 'topic' ? 'Near your topic' : 'Near your question'}</Eyebrow>
         <h1 className="t-title-paper [text-wrap:pretty]">{who.name}</h1>
         {affiliation && <p className="t-body text-v7-muted">{affiliation}</p>}
         <p className="t-fine text-v7-muted">{keys.length} talk{keys.length === 1 ? '' : 's'} at CHI</p>
@@ -1034,7 +1036,7 @@ export function PersonView({ id }: { id: string }) {
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-[8px]">
             <CardTitle>{q?.mode === 'topic' ? 'Why they’re near your topic' : 'Why they’re near your question'}</CardTitle>
-            <AiBadge live={why.state === 'streaming'} />
+            {why.text && <AiBadge live={why.state === 'streaming'} />}
           </div>
           <p className={why.state === 'streaming' ? 't-body min-h-[10em]' : 't-body'} aria-busy={why.state === 'streaming'}>
             {why.text ? <SteadyText text={why.text} run={why.fresh} />
