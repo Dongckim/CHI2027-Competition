@@ -329,12 +329,13 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: 
   const saved = v.saved.includes(k), added = v.day.includes(k), own = mineOf(v).includes(k);
   const meta = [t.when, t.room].filter(Boolean).join(' · ');
   const add = () => {
-    if (added) { removeFromDay([k]); toast('Removed from your day', () => addToDay([k], from ?? v.current)); return; }
+    if (added) { removeFromDay([k]); toast('Removed from My CHI', () => addToDay([k], from ?? v.current)); return; }
     addToDay([k], from ?? v.current);
     const day = v.day.map(x => p.talk(x)).filter((x): x is Talk => !!x).map(slotOf);
     const c = clashWith(slotOf(t), day), ct = c && p.talk(c.key);
-    if (t.end != null && t.end <= now) { toast('Added. This talk has already ended', () => removeFromDay([k])); return; }
-    toast(ct ? `Added. It overlaps ${ct.title.length > 40 ? `${ct.title.slice(0, 39)}…` : ct.title} (${ct.when?.split(' ').pop()})` : 'Added to your day', () => removeFromDay([k]));
+    if (t.end != null && t.end <= now) { toast('Added to My CHI. This talk has already ended', () => removeFromDay([k])); return; }
+    // says where it went: + is your day in My CHI, not My picks (사용자 12/03 「ADD하면 어디 … 추가되는지도 모르겠어서 … 어디에 저장되었다 뜨게」)
+    toast(ct ? `Added to My CHI. It overlaps ${ct.title.length > 40 ? `${ct.title.slice(0, 39)}…` : ct.title} (${ct.when?.split(' ').pop()})` : `Added to My CHI${t.when ? ` · ${t.when}` : ""}`, () => removeFromDay([k]));
   };
   const close = (run: () => void) => () => { setOpen(false); run(); };
   return (

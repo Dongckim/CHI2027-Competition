@@ -592,3 +592,7 @@ Figma 갱신: 07p "Do you have a paper at CHI?"(950:2182)와 07r "Is this your p
 4. **What you explored**: 목록 끝에 "+ Open a link someone sent"(설명 "A friend’s shared ARC joins this list"), 누르면 Paste link 상자가 열림. 문구는 해석(확인 전).
 5. **My CHI 버튼**: "All questions" → "All ARCs", 일부만이면 "2 of 3 ARCs". 시트 제목 "Your ARCs", 안내 "Each ARC is one question and its mixes. Overlaps are always checked across every ARC." 시트 문구는 해석(확인 전).
 6. **08 Your paper 로딩**: 회색 한 줄 대신 카드: 도는 원 + "Reading your abstract…" + 처음이면 "Getting ARC ready on this phone, one time only · N%"와 진행 막대, 아니면 "Finding the questions your paper asks". 15초가 지나면 "Write my own question"(제목에서 만든 질문을 칸에 넣고 바로 편집, 늦게 온 결과가 덮어쓰지 않음).
+
+## 46. 주제 질문 중복 ARC, + Add 토스트 (2026-12-03, 디자이너 확인 전)
+- 사용자 「단어를 넣었을때 Topic에 대한 질문들이 생기는데, 그 질문들이 여러번 클릭하면 똑같은 ARC가 계속 생겨」: 이미 만든 질문이면 그 ARC를 다시 열고 "Opened your ARC for this question", 저장 중 두 번째 탭은 무시. 측정: 빠른 3번 탭 + 나중에 1번 더 → ARC 1개.
+- 사용자 「통합검색에서 ADD하면 어디 mypick에 추가되는지도 모르겠어서 추가하면 팝업으로 어디에 저장되었다 뜨게」: + Add는 My picks가 아니라 My CHI(내 하루)에 들어감. 토스트를 "Added to My CHI · Tue 14:15", "Removed from My CHI", 겹치면 "Added to My CHI. It overlaps …"로. ⋯의 My picks는 "Added to My picks in “질문” on Home". 문구는 해석(확인 전).
