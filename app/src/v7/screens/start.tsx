@@ -167,7 +167,8 @@ export function Ask() {
         <Field multi label="Topic or question" value={q} onChange={set} placeholder="A word, or a how or why question" onEnter={next} />
         {/* the field keeps 200 characters (the AI note's limit): say so when it is full, rather than cut the rest silently (V12 P2-1) */}
         {q.length >= QUERY_MAX && <p role="status" className="t-fine text-v7-muted">Keep it under 200 characters for the AI note.</p>}
-        {ready && !/[A-Za-z]/.test(d) && <Fine>ARC reads questions in English for now.</Fine>}
+        {/* any letter outside the Latin script (한국어, 日本語, …), even beside "AI" (V12 P2-2) */}
+        {ready && /(?=\p{L})\P{Script=Latin}/u.test(d) && <p role="status" className="t-fine text-v7-muted">ARC reads talks in English. Try your question in English.</p>}
         {/* always under the field, not only on the first question (V12 P1-3) */}
         <Fine>Your question and the matched public abstracts are sent to Claude to explain matches. Not stored.</Fine>
       </div>
