@@ -2,7 +2,7 @@
 // question's Arc, the Q&A server (/api/qa, decision 007), Soniox interpreting (/api/soniox-key). Nothing here invents a
 // line: where Figma shows words only an LLM could write (question themes, a "why" summary) the slot is left out.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Page, Card, Shelf, Empty, Eyebrow, Lead, Fine, Sheet, toast, useQuestion, useUndoArrive, useMyDay, isLive, TalkItem, Credit, BottomAction } from '../shell';
+import { Page, Card, Shelf, Empty, Eyebrow, Lead, Fine, Sheet, toast, useQuestion, useUndoArrive, useMyDay, isLive, TalkItem, Credit, BottomAction, openSaved } from '../shell';
 import { Back, GhostButton, PrimaryButton, LiveBadge, Tag, Field, Glyph, Segments, type Kind } from '../ui';
 import { useProgramme, abstractOf, longDay, shortDay, DAYS, type Programme, type Talk } from '../programme';
 import { kindIn, WHAT } from '../mixes';
@@ -97,10 +97,11 @@ function QuestionRow({ q, qa }: { q: Question; qa: QA }) {
           ? <button type="button" disabled={!qa.online} onClick={() => qa.del(q)} className="t-fine -ml-[6px] min-h-[44px] px-[6px] text-v7-muted underline">Delete</button>
           : <button type="button" disabled={!qa.online} onClick={() => qa.setReporting(q)} className="t-fine -ml-[6px] min-h-[44px] px-[6px] text-v7-muted underline">Report</button>}
       </div>
+      {/* "Me too" in words: an arrow and a number did not read as a vote (designer v8 71) */}
       <button type="button" aria-pressed={on} disabled={!qa.online} aria-label={`Me too, ${q.votes} ${q.votes === 1 ? 'person' : 'people'}`}
         onClick={() => { if (!on) { setPop(n => n + 1); qa.meToo(q); } }}
         className={`t-label-small inline-flex min-h-[44px] min-w-[52px] shrink-0 items-center justify-center gap-[4px] rounded-full border px-[10px] ${on ? 'border-v7-accent bg-v7-accent text-v7-on-accent' : 'border-v7-line bg-v7-card text-v7-ink'}`}>
-        <span key={pop} aria-hidden="true" className={pop ? 'v7-pop' : ''}>▲</span>{q.votes}
+        <span key={pop} aria-hidden="true" className={pop ? 'v7-pop' : ''}>{on ? '✓ ' : ''}Me too</span><span aria-hidden="true">· {q.votes}</span>
       </button>
     </li>
   );
@@ -270,7 +271,7 @@ export function TalkView({ k }: { k: string }) {
   const node = q?.arc.nodes.find(n => n.key === k);
   const live = isLive(t, now);
   const walk = day.walkTo(t);
-  const inDay = v.day.includes(k), saved = v.saved.includes(k);
+  const inDay = v.day.includes(k), saved = v.saved.includes(k), own = mineOf(v).includes(k);
   const heard = (heardOf(dev) as Set<string>).has(k);
   const started = t.start != null && t.start <= now;
   const tribe = q?.arc.tribe;
@@ -285,7 +286,7 @@ export function TalkView({ k }: { k: string }) {
           {live && <span className="inline-flex items-center gap-[6px]"><LiveBadge /><span className="t-label-meta text-v7-live">{t.room}</span></span>}
           {kind && <Tag kind={kind} />}
         </div>}
-        {mineOf(v).includes(k) && <Eyebrow>Your talk</Eyebrow>}
+        {own && <Eyebrow>Your talk</Eyebrow>}
         <h1 className="t-title-paper [text-wrap:pretty]">{t.title}</h1>
         <p className="t-fine text-v7-muted">
           {[t.when, t.room, walk != null ? `${walk} min walk` : null].filter(Boolean).join(' · ')}
@@ -293,6 +294,14 @@ export function TalkView({ k }: { k: string }) {
         <Authors k={k} isNew={isNew} />
         {isNew && <p className="t-fine text-v7-muted"><span aria-hidden="true">✦ </span>New to CHI · no paper under this name in CHI 2023–2025</p>}
       </div>
+
+      {/* your own talk: what the audience asks comes first, all of it; the attendee's buttons (Ask, Add to my day, Save) are not
+          for the presenter (designer v8 78) */}
+      {own && <Card>
+        <CardTitle>Questions from the audience{qa.list ? ` · ${qa.list.length}` : ''}</CardTitle>
+        <QuestionList qa={qa} />
+        <p className="t-fine text-v7-muted">People ask before and during your talk. Those with the most “Me too” come first.</p>
+      </Card>}
 
       {/* one reason, not three (사용자 12/02 「이유가 하나만 뜨게 … 겹치는거 다 빼고」): the tag above says the mix, this card says why —
           the talk's own sentence when ARC has one, else what the mix means; the abstract and the paper are links under it */}
@@ -328,11 +337,11 @@ export function TalkView({ k }: { k: string }) {
         {t.doi && <a href={t.doi} target="_blank" rel="noreferrer" className="t-label-semibold relative mt-[6px] inline-flex min-h-[25px] items-center self-start text-v7-accent before:absolute before:-inset-y-[10px] before:inset-x-0 before:content-['']">Read the paper (ACM DL) ›</a>}
       </Card>
 
-      <Card>
+      {!own && <Card>
         <CardTitle>Questions for the authors{qa.list ? ` · ${qa.list.length}` : ''}</CardTitle>
         <QuestionList qa={qa} limit={3} />
         <GhostButton className="self-start" disabled={!qa.online} onClick={() => push(`${talkPath(k)}/ask`)}>Ask a question</GhostButton>
-      </Card>
+      </Card>}
 
       <Card>
         <CardTitle>After the talk</CardTitle>
@@ -347,22 +356,22 @@ export function TalkView({ k }: { k: string }) {
       {similar.length > 0 && <><Shelf title="Similar, same day" />{similar.map(x => <TalkItem key={x} k={x} kind={kind} />)}</>}
 
       <div className="rise">
-        <GhostButton data-v7-wrap onClick={() => { update(s => setQuery(s, questionOf(t.title) ?? t.title)); push(makePath()); }}>Make mixes from this talk</GhostButton>
+        <GhostButton data-v7-wrap onClick={() => { update(s => setQuery(s, questionOf(t.title) ?? t.title)); push(makePath()); }}>Make a new question from this talk</GhostButton>
       </div>
       <Credit />
       {/* Add to my day and Save stay at hand at the bottom, over the mini player (사용자 결정 「"Add to my day"·"Save"를 화면 아래 고정 막대로」) */}
-      <BottomAction row>
+      {!own && <BottomAction row>
         {live
           ? <PrimaryButton size="small" onClick={() => push(`${talkPath(k)}/ask`)}>Ask during the talk</PrimaryButton>
           : <>
             {inDay
-              ? <GhostButton aria-pressed className="border-v7-ink" onClick={() => { removeFromDay([k]); toast('Removed from My CHI', () => addToDay([k])); }}><span className="v7-pop">✓ In your day</span></GhostButton>
+              ? <GhostButton aria-pressed className="border-v7-ink" onClick={() => { removeFromDay([k]); toast('Removed from My CHI', () => addToDay([k])); }}><span className="v7-pop">✓ Added to my day</span></GhostButton>
               : <PrimaryButton size="small" aria-pressed={false} onClick={() => { addToDay([k]); toast(`Added to My CHI${t.when ? ` · ${t.when}` : ""}`, () => removeFromDay([k])); }}>Add to my day</PrimaryButton>}
-            <GhostButton aria-pressed={saved} className={saved ? 'border-v7-ink' : undefined} onClick={() => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved to My CHI', () => toggleSaved(k)); }}>
-              <span key={String(saved)} className="v7-pop">{saved ? '✓ Saved' : 'Save'}</span>
+            <GhostButton aria-pressed={saved} className={saved ? 'border-v7-ink' : undefined} onClick={() => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved for later', () => toggleSaved(k), saved ? undefined : openSaved); }}>
+              <span key={String(saved)} className="v7-pop">{saved ? '✓ Saved for later' : 'Save for later'}</span>
             </GhostButton>
           </>}
-      </BottomAction>
+      </BottomAction>}
       <ConsentSheet open={asking} onClose={() => setAsking(false)} onStart={() => { setAsking(false); push(`${talkPath(k)}/translate`); }} />
     </Page>
   );
@@ -557,7 +566,8 @@ export function Translate({ k }: { k: string }) {
     <div className="v7-page flex min-h-dvh flex-col bg-v7-card" role="main" aria-label="Live translation">
       {/* the top half faces the other person */}
       <section aria-label={`Their side, ${native(theirs)}`} className="flex flex-1 rotate-180 flex-col justify-end gap-[8px] bg-v7-app px-[22px] pt-[20px] pb-[max(var(--safe-top),20px)]">
-        <span className="t-eyebrow text-v7-muted">{native(theirs)}</span>
+        {/* which half is whose, said on each (designer v8 74: 「위쪽에 '상대방 쪽' 표시」) */}
+        <span className="t-eyebrow text-v7-muted">Their side · {native(theirs)}</span>
         {bubble(view.them, theirs, native(theirs))}
       </section>
       <div className="flex items-center justify-center gap-[8px] border-y border-v7-line px-[16px] py-[10px]">
@@ -565,11 +575,12 @@ export function Translate({ k }: { k: string }) {
         <GhostButton onClick={close}>Close</GhostButton>
       </div>
       <section aria-label="Your side" className="flex flex-1 flex-col gap-[8px] px-[22px] pt-[20px] pb-[max(var(--safe-bottom),20px)]">
-        <span className="t-eyebrow text-v7-muted">{native(mine)}{state === 'on' ? ' · listening' : ''}</span>
+        <span className="t-eyebrow text-v7-muted">Your side · {native(mine)}{state === 'on' ? ' · listening' : ''}</span>
         {bubble(view.me, mine, 'Tap to talk. Your words appear in their language.')}
         <div className="mt-auto flex flex-wrap items-center gap-[4px] pt-[12px]">
           <button type="button" onClick={() => setPicking('mine')} aria-label={`Your language: ${native(mine)}`} className="t-label-semibold min-h-[44px] rounded-full border border-v7-line px-[12px]">{native(mine)} ▾</button>
-          <span aria-hidden="true">⇄</span>
+          {/* the arrow is a button that says so (designer v8 74: 「화살표는 글자 버튼으로」) */}
+          <button type="button" onClick={() => { stop(); setMine(theirs); setTheirs(mine); }} className="t-label-semibold min-h-[44px] px-[8px] text-v7-accent">⇄ Switch</button>
           <button type="button" onClick={() => setPicking('theirs')} aria-label={`Their language: ${native(theirs)}`} className="t-label-semibold min-h-[44px] rounded-full border border-v7-line px-[12px]">{native(theirs)} ▾</button>
         </div>
         {note && <p role="status" className="t-body-small">{note}</p>}
@@ -843,7 +854,9 @@ export function MyChi() {
   const [just] = useState<{ ids: string[]; note: string } | null>(() => {
     try { const j = JSON.parse(sessionStorage.getItem('arc.justAdded') ?? 'null'); sessionStorage.removeItem('arc.justAdded'); if (j) justSeen = { j, seen: Date.now() }; const x = j ?? (justSeen && Date.now() - justSeen.seen < 3000 ? justSeen.j : null); return x && Date.now() - x.at < 60000 ? x : null; } catch { return null; }
   });
-  const [seg, setSegS] = useState<MySeg>(just ? 'after' : lastMySeg ?? (over ? 'after' : 'today'));
+  const jumpTo = useRef<string | null>((() => { try { const j = sessionStorage.getItem('v7.jump'); sessionStorage.removeItem('v7.jump'); return j; } catch { return null; } })());
+  const [seg, setSegS] = useState<MySeg>(jumpTo.current === 'saved-week' ? 'week' : jumpTo.current === 'after' ? 'after' : just ? 'after' : lastMySeg ?? (over ? 'after' : 'today'));
+  useEffect(() => { if (jumpTo.current && jumpTo.current !== 'after') { const id = jumpTo.current; jumpTo.current = null; setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 350); } }, []);
   const today = p ? (localDay(now, p.tz) as string) : DAYS[0];
   // the day follows today once the programme is in (it opened on Monday when chosen before)
   const [dayS, setDayS] = useState<string | null>(lastMyDay);
@@ -901,7 +914,7 @@ export function MyChi() {
             {/* 사용자 결정 3: 「My CHI This week 요약 줄 오른쪽에 "♡ Saved N ›" 지름길」, and beside it the same shortcut to the author's
                 other papers (사용자 12/03 「"♡ Saved N ›"과 나란히 "Your papers N ›" 링크 … 이미 있는 지름길 패턴을 그대로」) */}
             <span className="ml-auto flex gap-[16px]">
-              <button type="button" onClick={jump('saved')} className={LINK}>♡ Saved {v.saved.length} ›</button>
+              <button type="button" onClick={() => document.getElementById('saved-week')?.scrollIntoView({ block: 'start', behavior: 'smooth' })} className={LINK}>♡ Saved {v.saved.length} ›</button>
               {nPapers > 0 && <button type="button" onClick={jump('papers')} className={LINK}>Your papers {nPapers} ›</button>}
             </span>
           </div>
@@ -914,6 +927,10 @@ export function MyChi() {
             dots={d => on(d).filter(visible).map(t => ({ key: t.key, color: 'var(--v7-ink)', filled: true }))} />
           <h2 className="rise text-[19px] leading-[1.2] font-extrabold">{longDay(day)}{day === today && !over ? ' · Today' : ''}</h2>
           {dayView(day)}
+          {/* saved for later, here during the week, not only in After CHI (designer v8 46) */}
+          <Shelf title={`Saved for later${v.saved.length ? ` (${v.saved.length})` : ''}`} id="saved-week" />
+          {v.saved.length ? <div>{[...v.saved].sort((a, b) => (p.talk(a)?.start ?? Infinity) - (p.talk(b)?.start ?? Infinity)).map(k => <TalkItem key={k} k={k} />)}</div>
+            : <Empty>Swipe a talk right, or tap Save for later on it, to keep it here without a time.</Empty>}
         </> : <AfterChi just={just?.ids ?? []} now={now} />}
       <Sheet open={qsOpen} onClose={() => setQsOpen(false)} label="ARCs shown in My CHI">
         <h2 className="text-[17px] leading-[1.25] font-extrabold">Your ARCs</h2>

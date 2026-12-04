@@ -106,9 +106,10 @@ export function ByDay({ q, p, now }: { q: Question; p: Programme; now: number })
   const weekday = longDay(day).split(',')[0];
   return (
     <>
+      {/* the key goes above the days, larger and darker (designer v8 36: 「설명을 날짜 칸 바로 위로 올리고 더 크고 진하게」) */}
+      <p className="rise t-body-small m-0 text-v7-ink"><span aria-hidden="true">●</span> in your day · <span aria-hidden="true">○</span> suggested · colour is the angle</p>
       <DayGrid label="Days of CHI for this question" day={day} onDay={setDay} count={d => per(d).length} clashes={d => clashesOn(d).length}
         dots={d => per(d).map(t => ({ key: t.key, color: color(t.key), filled: v.day.includes(t.key) }))} />
-      <Fine className="rise">● in your day · ○ suggested · colour is the angle</Fine>
       <div className="rise flex items-baseline justify-between gap-[8px] pt-[4px]">
         <h2 className="text-[19px] leading-[1.2] font-extrabold">{longDay(day)}{day === today ? ' · Today' : ''}</h2>
         <Fine>{plural(list.length, 'talk')}</Fine>

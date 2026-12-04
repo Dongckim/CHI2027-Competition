@@ -206,35 +206,54 @@ export function Ask() {
 }
 
 // ── 06 / 06b Find your paper ──
+// papers by title, for an author whose name does not match the programme's spelling (designer v8 25)
+let titlesOnce: Promise<{ key: string; title: string }[]> | null = null;
+const titlesOf = () => (titlesOnce ??= loadSchedule().then(s => [...(s.index.papers.values() as Iterable<RawPaper>)].map(p => ({ key: p.key, title: p.title }))).catch(e => { titlesOnce = null; throw e; }));
 export function FindPaper() {
   const [typed, setTyped] = useState('');
+  const [byTitle, setByTitle] = useState(false);
   const { list, failed } = useAuthors();
   const found = useMemo(() => (list ? findAuthors(typed, list) : { hits: [] as Author[], more: 0 }), [typed, list]);
+  const [titles, setTitles] = useState<{ key: string; title: string }[] | null>(null);
+  useEffect(() => { if (byTitle && !titles) titlesOf().then(setTitles, () => setTitles([])); }, [byTitle, titles]);
+  const p = useProgramme();
+  const words = (fold(typed) as string[]).filter((w: string) => w.length > 1);
+  const papers = byTitle && titles && words.length ? titles.filter(t => { const f = (fold(t.title) as string[]).join(' '); return words.every((w: string) => f.includes(w)); }).filter(t => p?.talk(t.key)).slice(0, 8) : [];
   const enough = fold(typed).join('').length >= 2;
   return (
     <Page label="Find your paper">
       <div className="rise"><Back /></div>
       <div className="rise flex flex-col gap-[8px] pt-[8px]">
         <h1 className={MID}>Find your paper</h1>
-        <Lead>Type your name as it appears on your paper.</Lead>
+        <Lead>{byTitle ? 'Type a few words of your paper’s title.' : 'Type your name as it appears on your paper.'}</Lead>
       </div>
       <div className="rise flex flex-col gap-[6px]">
-        <Eyebrow>Your name</Eyebrow>
-        <Field label="Your name" value={typed} onChange={setTyped} placeholder="Your name as on your paper" autoFocus />
+        <Eyebrow>{byTitle ? 'Paper title' : 'Your name'}</Eyebrow>
+        <Field label={byTitle ? 'Paper title' : 'Your name'} value={typed} onChange={setTyped} placeholder={byTitle ? 'Words from your title' : 'Your name as on your paper'} autoFocus />
       </div>
       <div aria-live="polite" className="flex flex-col gap-[8px]">
-        {failed ? <p className="t-body text-v7-muted">Could not load the programme. Connect to the internet once and try again.</p>
+        {byTitle ? (
+          !enough ? null
+          : !titles ? <p className="t-body text-v7-muted">Loading the programme…</p>
+          : !papers.length ? <p className="t-body text-v7-muted">No CHI paper with these words in its title.</p>
+          : papers.map(t => <Option key={t.key} title={t.title} sub={presentLine(p?.talk(t.key) ?? null) ?? ''} onClick={() => push(`confirm/${encodeURIComponent(t.key)}`)} />)
+        ) : failed ? <p className="t-body text-v7-muted">Could not load the programme. Connect to the internet once and try again.</p>
           : !enough ? null
           : !list ? <p className="t-body text-v7-muted">Loading the programme…</p>
           : !found.hits.length ? (
-            <p className="t-body text-v7-muted">No author named “{typed.trim()}” at CHI.{' '}
-              <button type="button" onClick={() => replace('ask', 'push')} className="t-label-semibold min-h-[44px] text-v7-accent">Start from a question</button></p>
+            // two clear ways on, not one small link at the end of the sentence (designer v8 25: 「문장 아래에 버튼 두 개를 따로 두기」)
+            <div className="flex flex-col gap-[8px]">
+              <p className="t-body m-0 text-v7-muted">No author named “{typed.trim()}” at CHI.</p>
+              <SecondaryButton onClick={() => { setByTitle(true); setTyped(''); }}>Search by paper title</SecondaryButton>
+              <SecondaryButton onClick={() => replace('ask', 'push')}>Start from a question</SecondaryButton>
+            </div>
           ) : <>
             {found.hits.map(a => <Option key={a.key} title={a.name} sub={[a.institution, paperCount(a.papers.length)].filter(Boolean).join(' · ')} onClick={() => openAuthor(a)} />)}
             {found.more > 0 && <Fine>{found.more} more · type more of your name</Fine>}
           </>}
+        {byTitle && <div><button type="button" onClick={() => { setByTitle(false); setTyped(''); }} className="t-label-semibold min-h-[44px] text-v7-accent">Search by name instead</button></div>}
       </div>
-      <Fine className="rise">ARC searches the CHI programme on this phone. Your name isn't sent anywhere.</Fine>
+      <Fine className="rise">ARC searches the CHI programme on this phone. {byTitle ? 'What you type' : 'Your name'} isn't sent anywhere.</Fine>
     </Page>
   );
 }

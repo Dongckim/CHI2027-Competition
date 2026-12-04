@@ -258,11 +258,11 @@ try {
   await waitFor(`!document.querySelector('[aria-busy=true]')`, 20000); // Claude's explanation still streaming moves the page under the pixel check
   await layout('16');
   // Add to my day / Save pinned at the bottom, sitting on top of the mini player and tab bar, never over them
-  const bar = await ev(`(() => { const b = [...document.querySelectorAll('main button')].find(x => /Add to my day|In your day/.test(x.innerText))?.parentElement;
+  const bar = await ev(`(() => { const b = [...document.querySelectorAll('main button')].find(x => /Add to my day|Added to my day/.test(x.innerText))?.parentElement;
     const c = document.querySelector('.v7-chrome'); if (!b || !c) return null; const r = b.getBoundingClientRect(), q = c.getBoundingClientRect();
     return { sticky: getComputedStyle(b).position, gap: Math.round(q.top - r.bottom) }; })()`);
   check('16 actions pinned above the mini player', bar?.sticky === 'sticky' && bar.gap >= -1 && bar.gap <= 1, bar ?? {});
-  await press('Add to my day'); check('16 added to my day', await has('In your day'));
+  await press('Add to my day'); check('16 added to my day', await has('Added to my day'));
   await press('Save'); check('16 saved', await has('Saved'));
 
   // tabs
@@ -293,7 +293,7 @@ try {
   check('26 toast View opens My picks', await waitFor(`location.hash.includes('/mix/') && location.hash.endsWith('/P')`, 4000) != null && await waitFor(`document.querySelector('main')?.getAttribute('aria-label') === 'Yours: My picks'`, 4000) != null);
   await ev('history.back()'); await waitFor(`!!${addSel}`, 8000);
   // → saves (no heart button on the row any more), hold opens the menu (사용자 12/03 B)
-  check('26 swipe right saves it', await swipeRow(170) && await has('Saved. It’s in My CHI', 4000) && await has('♥ Saved', 3000));
+  check('26 swipe right saves it', await swipeRow(170) && await has('Saved for later', 4000) && await has('♥ Saved', 3000));
   check('26 hold opens the talk menu', await holdRow() && await waitFor(`!!document.querySelector('[role=dialog][aria-label="Talk options"]')`, 3000) != null && await has('Add to My picks', 2000) || await has('Remove from My picks', 1));
   await ev(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`); await sleep(400);
   // Back to the search keeps the results and where you were (사용자 12/03 「다시 백하면 스크롤이 초기화」)
