@@ -315,7 +315,7 @@ try {
   await press('Share'); check('17 share sheet', await has('The link shows your question and talks'));
   // one bar: Home's and the share preview's shares of agree / depends / new angle are the same (사용자 12/03)
   const bars = await ev(`(() => { const share = el => { const m = {}; let t = 0; el.forEach(x => { const g = Number(x.style.flexGrow) || 0; m[x.dataset.bar] = g; t += g; }); return Object.fromEntries(Object.entries(m).filter(([, g]) => g).map(([k, g]) => [k, Math.round(g / t * 100)])); };
-    const home = share([...document.querySelectorAll('section[aria-label="How CHI answers your question"] [data-bar]')]), sheet = share([...document.querySelectorAll('[role=dialog] [data-bar]')]);
+    const home = share([...document.querySelectorAll('section[aria-label="How CHI talks relate to your question"] [data-bar]')]), sheet = share([...document.querySelectorAll('[role=dialog] [data-bar]')]);
     const map = { agree: 'S', depends: 'T', angle: 'R', wild: 'W', pick: 'P' }; return { home: Object.fromEntries(Object.entries(home).map(([k, v]) => [map[k], v])), sheet }; })()`);
   check('17 share bar = Home bar', bars && Object.keys(bars.sheet).length > 0 && JSON.stringify(Object.entries(bars.home).sort()) === JSON.stringify(Object.entries(bars.sheet).sort()), bars);
   await layout('17');
@@ -340,14 +340,14 @@ try {
     await press('Open here');
     check('27 a pasted link opens the shared question in this tab', await waitFor(`location.hash.includes('/v7/r/')`, 4000) != null && await has('shared a question', 6000));
     check('20 shows the CHI days of the shared question', await waitFor(`!!document.querySelector('[aria-label="Days at CHI"]')`, 4000) != null);
-    if (await has('Add to my library', 3000)) {
-      await press('Add to my library');
+    if (await has('Add to my questions', 3000)) {
+      await press('Add to my questions');
       check('20 Add lands on My CHI with it marked', await waitFor(`location.hash.includes('/v7/mychi')`, 8000) != null && await has('Just added', 4000));
       await send('Page.navigate', { url: `${BASE}#/v7/home` });
       check('10 the friend question sits in the chip row, marked friend', await waitFor(`[...document.querySelectorAll('[aria-label="Your questions"] button')].some(b => /friend$/.test(b.innerText.trim()))`, 6000) != null);
     }
     await send('Page.navigate', { url: `${BASE}#/v7/r/${link.split('/s/')[1]}` });
-    check('20 the same link again says Already in your ARC', await has('Already in your ARC', 8000));
+    check('20 the same link again says Already in your questions', await has('Already in your questions', 8000));
   }
 
   // D1 (사용자 결정 12/03): Home = the question, By mix | By day; My CHI = Today / This week / After CHI
@@ -394,12 +394,12 @@ try {
   await press('This week'); await has('across', 4000);
   if (clash) {
     await ev(`[...document.querySelectorAll('[aria-label="Days of CHI in your day"] button')].find(b => b.innerText.includes('⚠'))?.click()`);
-    await ev(`[...document.querySelectorAll('main button')].find(b => /ARCs$/.test(b.innerText.trim()))?.click()`); await sleep(400); // "All questions" / "1 of 2 questions" (사용자 12/03)
+    await ev(`[...document.querySelectorAll('main button')].find(b => /questions$/.test(b.innerText.trim()))?.click()`); await sleep(400); // "All questions" / "1 of 2 questions" (사용자 12/03)
     await ev(`document.querySelectorAll('[role=dialog] input[type=checkbox]').forEach(c => c.checked && c.click())`);
-    check('27 ARCs sheet says overlaps are always checked', await has('Overlaps are always checked across every ARC.'));
+    check('27 questions sheet says overlaps are always checked', await has('Overlaps are always checked across all of them.'));
     await ev(`document.querySelector('button.v7-scrim')?.click()`); await sleep(500);
     check('27 hidden questions still show their overlap', await waitFor(`!!document.querySelector('[aria-label="Choose one talk"]')`, 3000) != null);
-    await ev(`[...document.querySelectorAll('main button')].find(b => /ARCs$/.test(b.innerText.trim()))?.click()`); await sleep(400); // "All questions" / "1 of 2 questions" (사용자 12/03)
+    await ev(`[...document.querySelectorAll('main button')].find(b => /questions$/.test(b.innerText.trim()))?.click()`); await sleep(400); // "All questions" / "1 of 2 questions" (사용자 12/03)
     await ev(`document.querySelectorAll('[role=dialog] input[type=checkbox]').forEach(c => !c.checked && c.click())`);
     await ev(`document.querySelector('button.v7-scrim')?.click()`); await sleep(500);
   }
@@ -410,7 +410,7 @@ try {
   await layout('37');
   await send('Page.navigate', { url: `${BASE}#/v7/home` }); await has('Made for your question');
   check('13 + New is on Home', await waitFor(`!!document.querySelector('main button[aria-label="New question or link"]')`, 4000) != null);
-  const askedQ = await ev(`document.querySelector('section[aria-label="How CHI answers your question"] .font-semibold')?.innerText`);
+  const askedQ = await ev(`document.querySelector('section[aria-label="How CHI talks relate to your question"] .font-semibold')?.innerText`);
   await press('Question options'); await has('Delete this question', 3000);
   await press('Delete this question');
   check('13 delete the question (toast with Undo)', await has('Question deleted', 4000));
@@ -469,9 +469,9 @@ try {
       await ev(`sessionStorage.setItem('v7.reveal', ${JSON.stringify(arcId)})`);
       await send('Page.navigate', { url: `${BASE}#/v7/home` });
       await has('Reading CHI talks');
-      const h0 = await ev(`Math.round(document.querySelector('section[aria-label="How CHI answers your question"]')?.getBoundingClientRect().height ?? 0)`);
+      const h0 = await ev(`Math.round(document.querySelector('section[aria-label="How CHI talks relate to your question"]')?.getBoundingClientRect().height ?? 0)`);
       await has('not a verdict', 9000); await waitFor(`!document.body.innerText.includes('Making mix')`, 9000); await settle();
-      const h1 = await ev(`Math.round(document.querySelector('section[aria-label="How CHI answers your question"]')?.getBoundingClientRect().height ?? 0)`);
+      const h1 = await ev(`Math.round(document.querySelector('section[aria-label="How CHI talks relate to your question"]')?.getBoundingClientRect().height ?? 0)`);
       check('13 reveal: the answer card keeps its height (no jump at the end)', h0 > 0 && Math.abs(h1 - h0) <= 2, { h0, h1 });
     }
   }

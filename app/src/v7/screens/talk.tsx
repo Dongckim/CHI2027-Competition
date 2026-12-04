@@ -751,7 +751,7 @@ export function Search() {
         </>
       ) : (
         <>
-          <Empty>Search every CHI talk, person, institution and session. ＋ puts a talk in a question’s My picks. Swipe right to save, hold for more.</Empty>
+          <Empty>Search every CHI talk, person, institution and session. ＋ adds a talk to a question’s My picks, or to My CHI before your first question. Swipe right to save, hold for more.</Empty>
           <Shelf title="Browse neighbourhoods" />
           <ul aria-label="Neighbourhoods" tabIndex={0} className="v7-rail rise -mx-[18px] flex gap-[10px] px-[18px] pb-[4px]">
             {TRIBES.map(tr => (
@@ -831,7 +831,7 @@ export function PasteLink() {
   // 「paste and open이랑 링크 넣는거가 눈에 확 안띄어서」); typing the link is the quieter second way
   return (
     <div className="flex flex-col gap-[10px]">
-      <span className="t-body-small text-v7-muted">A friend&rsquo;s question or your ARC from another browser opens right here.</span>
+      <span className="t-body-small text-v7-muted">A friend&rsquo;s question or your own from another browser opens right here.</span>
       <PrimaryButton onClick={() => void paste()}>Paste link</PrimaryButton>
       {typing || text ? <>
         <Field label="Paste a link" value={text} onChange={setText} placeholder="https://arc2027.com/s/…" onEnter={() => go(text)} />
@@ -897,7 +897,7 @@ export function MyChi() {
     <Page label="My CHI" tabs="mychi">
       <div className="rise flex items-center justify-between gap-[8px]">
         <h1 className="t-title-page">My CHI</h1>
-        {qs.length > 0 && <GhostButton onClick={() => setQsOpen(true)}>{shownQ === qs.length ? 'All ARCs' : `${shownQ} of ${qs.length} ARCs`}</GhostButton>}
+        {qs.length > 0 && <GhostButton onClick={() => setQsOpen(true)}>{shownQ === qs.length ? 'All questions' : `${shownQ} of ${qs.length} questions`}</GhostButton>}
       </div>
       {just && (
         <div role="status" className="rise flex flex-col gap-[6px] rounded-[14px] bg-v7-ink px-[14px] py-[12px] text-white">
@@ -937,8 +937,8 @@ export function MyChi() {
           {v.saved.length ? <div>{[...v.saved].sort((a, b) => (p.talk(a)?.start ?? Infinity) - (p.talk(b)?.start ?? Infinity)).map(k => <TalkItem key={k} k={k} />)}</div>
             : <Empty>Swipe a talk right, or tap Save for later on it, to keep it here without a time.</Empty>}
         </> : <AfterChi just={just?.ids ?? []} now={now} />}
-      <Sheet open={qsOpen} onClose={() => setQsOpen(false)} label="ARCs shown in My CHI">
-        <h2 className="text-[17px] leading-[1.25] font-extrabold">Your ARCs</h2>
+      <Sheet open={qsOpen} onClose={() => setQsOpen(false)} label="Questions shown in My CHI">
+        <h2 className="text-[17px] leading-[1.25] font-extrabold">Your questions</h2>
         <div className="flex flex-col">
           {qs.map(a => (
             <label key={a.id} className="flex min-h-[52px] items-center gap-[12px] border-b border-v7-line py-[8px] last:border-b-0">
@@ -947,7 +947,7 @@ export function MyChi() {
             </label>
           ))}
         </div>
-        <Fine>Each ARC is one question and its mixes. Overlaps are always checked across every ARC.</Fine>
+        <Fine>Each question has its own mixes. Overlaps are always checked across all of them.</Fine>
       </Sheet>
     </Page>
   );

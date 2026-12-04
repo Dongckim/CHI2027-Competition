@@ -154,10 +154,12 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
   const liveCard = liveList.find(t => v.day.includes(t.key)) ?? liveList[0] ?? null;
   // "Starting soon" is today's; when today has nothing left, the next day that has talks, named ("Next: Wed")
   const upcoming = talks.filter(t => t.start != null && t.start >= now).sort((a, b) => a.start! - b.start!);
-  const soon = upcoming.filter(t => t.day === upcoming[0]?.day);
+  // the next talk has its own card above: the list starts after it (V12 P1-9: one talk shown three times)
+  const after = done ? upcoming.slice(1) : upcoming; // the card shows once the mixes are revealed
+  const soon = after.filter(t => t.day === after[0]?.day);
   // "Starting soon" only within 15 minutes; later today it says how long ("In 4h · 14:00") (사용자 12/03)
   const inHow = (t: Talk) => { const m = Math.round((t.start! - now) / 60000); return m <= 15 ? 'Starting soon' : `In ${m < 60 ? `${m} min` : `${Math.floor(m / 60)}h`} · ${t.clock}`; };
-  const soonTitle = upcoming[0] && upcoming[0].day !== localDay(now, p?.tz ?? 'UTC') ? `Next: ${upcoming[0].weekday}` : upcoming[0] ? inHow(upcoming[0]) : 'Starting soon';
+  const soonTitle = soon[0] && soon[0].day !== localDay(now, p?.tz ?? 'UTC') ? `Next: ${soon[0].weekday}` : soon[0] ? inHow(soon[0]) : 'Starting soon';
   // each first author once, with their programme key (people.json) so the face opens their page (stage C2)
   const authorOf = (k: string) => ((p.schedule.index.papers.get(k) as { authors?: string[] } | undefined)?.authors ?? [])[0] ?? null;
   const people = [...new Map(upcoming.filter(t => t.first && authorOf(t.key)).map(t => [authorOf(t.key)!, t])).entries()].slice(0, 8).map(([person, t]) => ({ ...t, person }));
@@ -281,7 +283,7 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
   const order = q.mixes.filter(m => m.keys.length).map(m => m.kind);
   const shownKind = (k: Kind) => revealed == null || order.indexOf(k) < revealed;
   return (
-    <section aria-label="How CHI answers your question" className="rise flex flex-col gap-[8px] rounded-[18px] border border-v7-line bg-v7-card px-[14px] pt-[14px] pb-[10px]">
+    <section aria-label="How CHI talks relate to your question" className="rise flex flex-col gap-[8px] rounded-[18px] border border-v7-line bg-v7-card px-[14px] pt-[14px] pb-[10px]">
       <div className="flex items-start justify-between gap-[8px]">
         <div className="flex min-w-0 flex-col gap-[3px]"><Eyebrow>Your question</Eyebrow><span className="text-[19px] leading-[1.25] font-semibold">{q.arc.query}</span></div>
         <QuestionMenu arc={q.arc} />

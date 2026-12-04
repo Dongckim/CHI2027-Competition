@@ -17,7 +17,7 @@ export const TITLE: Record<Exclude<Kind, 'theme'>, string> = {
   pick: 'My picks',
   depends: 'In another setting',
   angle: 'Another lens',
-  wild: 'Off your map',
+  wild: 'Wildcard',
 };
 export const SUB: Record<Kind, string> = {
   agree: 'Talks that study what you asked most directly',

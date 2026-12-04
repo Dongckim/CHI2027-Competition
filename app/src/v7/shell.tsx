@@ -11,6 +11,7 @@ import { isAutoDemo, DEMO_TZ } from '../arc/demoClock';
 import { venueClock } from '../time.js';
 import { heardOf } from '../arc/draft.js';
 import { useDevice } from '../state/useDevice';
+import { useRoute } from '../router';
 import { MiniPlayer, TabBar, TalkRow, PrimaryButton, SecondaryButton, Checkbox, type TabId } from './ui';
 import { useV7, setWild, toggleSaved, addToDay, removeFromDay, mineOf, setCurrent, addPick, removePick } from './state';
 import { clashWith } from './overlap.js';
@@ -315,6 +316,8 @@ function TabChrome({ active }: { active: TabId }) {
   const p = useProgramme(), { next, live, walkTo } = useMyDay(p), ctx = useContext(ChromeCtx), own = mineOf(useV7());
   // at 150% text or more the mini player goes, the tab bar stays: it took a third of the screen (사용자 12/03 「글자 150% 이상이면 미니 플레이어 숨김」)
   const big = useBigText();
+  // not on the talk it points at: it read as a link to the page you are on (V12 P1-9)
+  const route = useRoute(), here = !!next && (route === `v7/talk/${encodeURIComponent(next.key)}` || route.startsWith(`v7/talk/${encodeURIComponent(next.key)}/`));
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const set = () => document.documentElement.style.setProperty('--v7-chrome', `${ref.current?.offsetHeight ?? 0}px`);
@@ -323,7 +326,7 @@ function TabChrome({ active }: { active: TabId }) {
   });
   return (
     <div ref={ref} className="v7-chrome sticky bottom-0 z-30">
-      {next && !big && (
+      {next && !big && !here && (
         <MiniPlayer live={live} title={next.title}
           line={live ? `LIVE NOW · ${next.room}` : `Up next · ${placeLine(next, walkTo(next))}`}
           onOpen={() => push(`talk/${encodeURIComponent(next.key)}`)}
@@ -357,13 +360,13 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: 
     const day = v.day.map(x => p.talk(x)).filter((x): x is Talk => !!x).map(slotOf);
     const c = clashWith(slotOf(t), day), ct = c && p.talk(c.key);
     if (t.end != null && t.end <= now) { toast('Added to My CHI. This talk has already ended', () => removeFromDay([k])); return; }
-    // says where it went: + is your day in My CHI, not My picks (사용자 12/03 「ADD하면 어디 … 추가되는지도 모르겠어서 … 어디에 저장되었다 뜨게」)
+    // says where it went: Add to My CHI (the menu, or ＋ before any question) puts it in your day (사용자 12/03 「ADD하면 어디 … 어디에 저장되었다 뜨게」)
     toast(ct ? `Added to My CHI. It overlaps ${ct.title.length > 40 ? `${ct.title.slice(0, 39)}…` : ct.title} (${ct.when?.split(' ').pop()})` : `Added to My CHI${t.when ? ` · ${t.when}` : ""}`, () => removeFromDay([k]), location.hash.startsWith('#/v7/mychi') ? undefined : () => tab('mychi'));
   };
   const close = (run: () => void) => () => { setOpen(false); run(); };
   const save = () => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved for later', () => toggleSaved(k), saved ? undefined : openSaved); };
   // the row (사용자 12/03 B, designer.md §47): tap opens, ＋ is the one button, → saves, ← removes, hold = the menu.
-  // ＋ asks which ARC's My picks it goes into, as All ARCs in My CHI (사용자 12/03 「add도 어느 arc에 들어갈꺼인지 정하는거로」);
+  // ＋ asks which question's My picks it goes into, as All questions in My CHI (사용자 12/03 「add도 어느 arc에 들어갈꺼인지 정하는거로」);
   // with no ARC yet it is your day, as before. Your day is in the menu (and on the talk page).
   const picked = mine.some(a => (v.picks[a.id] ?? []).includes(k));
   const plus = mine.length ? () => setChoosing(true) : noAdd ? undefined : add;
@@ -372,7 +375,7 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: 
     <div ref={arrive} className="rise">
       {check
         ? <TalkRow kind={kind} title={t.title} meta={meta} checked={check.on} onCheck={check.toggle} />
-        : <TalkRow kind={kind} title={t.title} meta={meta} why={why ?? undefined} live={isLive(t, now)} note={note ?? (own ? 'Your talk' : undefined)}
+        : <TalkRow kind={kind} title={t.title} meta={meta} why={why ?? undefined} live={isLive(t, now)} note={note ?? (own ? 'Your talk' : mine.length && added ? '✓ In My CHI' : undefined)}
             onOpen={() => push(`talk/${encodeURIComponent(k)}`)} added={mine.length ? picked : added} onAdd={plus} addTo={mine.length ? 'My picks' : 'My CHI'} saved={saved} onSave={save}
             swipeLeft={left} onMore={() => setOpen(true)} />}
       <PickSheet k={k} open={choosing} onClose={() => setChoosing(false)} />
@@ -381,7 +384,7 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: 
         <div className="flex flex-col">
           <SheetLine onClick={close(save)} label={saved ? '♥ Saved' : '♡ Save for later'} sub={saved ? 'Tap to take it out of Saved' : 'Find saved talks in My CHI → This week'} />
           {!noAdd && <SheetLine onClick={close(add)} label={added ? 'Remove from My CHI' : 'Add to My CHI'} sub={added ? undefined : t.when ?? undefined} />}
-          {mine.length > 0 && <SheetLine onClick={close(() => setChoosing(true))} label="Add to an ARC’s My picks" sub={picked ? 'In My picks · change' : 'Choose the ARC'} />}
+          {mine.length > 0 && <SheetLine onClick={close(() => setChoosing(true))} label="Add to a question’s My picks" sub={picked ? 'In My picks · change' : 'Choose the question'} />}
           {more?.map(m => <SheetLine key={m.label} onClick={close(m.run)} label={m.label} sub={m.sub} danger={m.danger} />)}
         </div>
         <Fine>On the list: swipe right to save, swipe left to {left ? left.label.toLowerCase() : 'remove'}, hold for this menu.</Fine>
@@ -412,14 +415,14 @@ export function AlreadyHave({ arc, onClose, other = 'Close' }: { arc: Arc | null
     <Sheet open={!!arc} onClose={onClose} label="You already have this question">
       <h2 className="text-[17px] leading-[1.25] font-extrabold">You already have this question</h2>
       {arc && <p className="t-body m-0 font-semibold">“{arc.query}”</p>}
-      <Fine>ARC keeps one ARC per question, so it wasn’t added again.</Fine>
+      <Fine>ARC keeps each question once, so it wasn’t added again.</Fine>
       <PrimaryButton onClick={() => { const id = arc!.id; onClose(); setCurrent(id); try { sessionStorage.setItem('v7.reveal', id); } catch { /* no storage */ } tab('home'); }}>Open it</PrimaryButton>
       <SecondaryButton onClick={onClose}>{other}</SecondaryButton>
     </Sheet>
   );
 }
 
-/** ＋ on a talk: which ARC's My picks it goes into, a checkbox each, as the All ARCs sheet in My CHI (사용자 12/03). */
+/** ＋ on a talk: which question's My picks it goes into, a checkbox each, as the All questions sheet in My CHI (사용자 12/03). */
 export function PickSheet({ k, open, onClose }: { k: string; open: boolean; onClose: () => void }) {
   const v = useV7(), arcs = useArcs();
   const mine = (arcs ?? []).filter(a => a.source === 'mine').sort((a, b) => Number(b.id === v.current) - Number(a.id === v.current));
@@ -431,7 +434,7 @@ export function PickSheet({ k, open, onClose }: { k: string; open: boolean; onCl
   return (
     <Sheet open={open} onClose={onClose} label="Add to My picks">
       <h2 className="text-[17px] leading-[1.25] font-extrabold">Add to My picks</h2>
-      <Fine>Pick the ARCs it belongs to. Each ARC keeps its own My picks, first on its Home.</Fine>
+      <Fine>Pick the questions it belongs to. Each question keeps its own My picks, first on its Home.</Fine>
       <div className="flex flex-col">
         {mine.map(a => (
           <label key={a.id} className="relative flex min-h-[52px] items-center gap-[12px] border-b border-v7-line py-[8px] last:border-b-0">

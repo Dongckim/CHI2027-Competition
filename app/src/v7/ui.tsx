@@ -205,7 +205,8 @@ export function MixTile({ kind, title, sub, initials, when, onOpen, themeIndex =
       className={cx('v7-press flex min-h-[196px] flex-col justify-between rounded-[16px] p-[12px] text-left text-white', className)} style={{ background: cover }}>
       <span className="flex flex-col gap-[4px]">
         <span className="mb-[4px] inline-flex size-[34px] items-center justify-center rounded-[10px] bg-[var(--v7-white-18)]"><Glyph kind={kind} tone="white" size={20} /></span>
-        <span className="t-micro">{KIND[kind].name}</span>
+        {/* the kind's name only where the title does not already say it (V12 P1-10: IN ANOTHER SETTING / In another setting) */}
+        {(kind === 'theme' || kind === 'pick') && <span className="t-micro">{KIND[kind].name}</span>}
         <span className="t-title-tile">{title}</span>
         {(sub ?? KIND[kind].sub) && <span className="t-fine line-clamp-3">{sub ?? KIND[kind].sub}</span>}
       </span>
