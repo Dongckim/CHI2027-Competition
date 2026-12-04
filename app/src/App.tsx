@@ -92,13 +92,16 @@ export function App() {
   const { onboarded } = arcOf(state);
   // Opening the app goes to ARC v7 (docs/stages/B1-v7-plan.md); a shared link #/r/<payload> opens in v7 too. The earlier
   // UI stays at its own addresses and is the default only with ?ui=v6 (its headless checks; kept for this tab).
+  // Without ?ui=v6 every address that is not v7's goes to v7: an old v6 link or a typo opened the retired screens (V12 P1-2).
+  // An empty route and a shared link keep their path; an old talk link opens the same talk; anything else goes Home.
   useEffect(() => {
-    if (route && !route.startsWith('r/')) return;
     if (legacyUi) { if (!route) go(onboarded ? 'home' : 'start/1', { replace: true }); return; }
-    location.replace(`#/v7/${route}`);
-  }, [route, onboarded]);
+    if (head === 'v7') return;
+    const to = !route || route.startsWith('r/') ? route : head === 'talk' && step ? `talk/${step}` : 'home';
+    location.replace(`#/v7/${to}`);
+  }, [route, onboarded, head, step]);
   useEffect(() => { if (TITLES[head]) { document.title = `${TITLES[head]} · ARC`; window.scrollTo(0, 0); } }, [route, head]);
-  if (!route || (!legacyUi && route.startsWith('r/'))) return null;
+  if (legacyUi ? !route : head !== 'v7') return null;
 
   const screen = (() => {
     switch (head) {
