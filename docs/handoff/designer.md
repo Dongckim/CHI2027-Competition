@@ -630,7 +630,7 @@ Figma 갱신: 07p "Do you have a paper at CHI?"(950:2182)와 07r "Is this your p
 | 35 주제 | ›가 새 페이지처럼 보임, '+' 같은 버튼 | 둥근 ＋(이미 있으면 ✓) |
 | 36 By day | 점 설명이 아래 작은 회색 → 날짜 칸 위로, 크고 진하게 | 날짜 칸 위, t-body-small 잉크색 |
 | 39 All talks · 40 믹스 | "✓ In your day"가 뭔지 모름 → 누르면 일어나는 일(Remove all from my day) | "Remove all from my day"(실제로 빼고 Undo) |
-| 40 믹스 | Not relevant가 ⋯ 안에 숨어 있음 → Swap 버튼을 발표 옆에 | **보류**: 사용자 결정 「B로 가자」(줄 끝 ＋ 하나, ← 밀기 = Not relevant) 뒤의 일이라, 버튼을 다시 넣을지 사용자 확인 필요. 안내 "Not useful? Swipe it left…" |
+| 40 믹스 | Not relevant가 ⋯ 안에 숨어 있음 → Swap 버튼을 발표 옆에 | **안 넣음**: 사용자 결정 「믹스 swap도 내꺼대로 진행」(12/04) — 줄 끝 ＋ 하나, ← 밀기 = Not relevant(B안) 유지. 안내 "Not useful? Swipe it left…" |
 | 46 발표 메뉴 | 저장이 After CHI에만 → This week에 바로, 저장 때 '저장됨 · 보기' | This week 맨 아래 "Saved for later (N)"(id saved-week), 저장 토스트 "Saved for later" + View(그 자리로) |
 | 47 swapped | 바꿀 게 없으면 그냥 빠짐 → '비슷한 발표가 없어서 빼기만 했어요 · 되돌리기' | "No similar talk to swap in, so it was just removed" + Undo |
 | 48 Talk | "Make mixes from this talk" → '이 발표로 새 질문 만들기' | "Make a new question from this talk" |
