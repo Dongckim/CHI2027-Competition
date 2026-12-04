@@ -557,10 +557,12 @@ export function MixView({ id, mix }: { id: string; mix: string }) {
     } else {
       const nodes = next ? arc.nodes.map(x => (x.key === key ? next : x)) : arc.nodes.filter(x => x.key !== key);
       await saveArc({ ...arc, nodes, tension: tensionFor(arc, nodes) });
-      undo = () => { void saveArc(arc); update(s => unhideTalk(s, arc.id, key)); };
+      undo = () => { void saveArc(arc).then(() => setLeaving(null)); update(s => unhideTalk(s, arc.id, key)); };
     }
     setLeaving(null);
-    toast(next ? 'Swapped for the next best talk' : 'Removed from this mix', undo);
+    // Undo: the swapped-in talk slides out first, as the first one did, then the first one slides back in its place
+    const back = undo;
+    toast(next ? 'Swapped for the next best talk' : 'Removed from this mix', next ? () => { setLeaving(next.key); setTimeout(() => { back(); if (wild) setLeaving(null); }, reduced() ? 0 : 220); } : undo);
   };
   const canSwap = m.kind !== 'theme' && m.kind !== 'pick'; // a theme is a session: a swapped-in talk would land in another theme; picks are yours
   const canAdd = !!ANGLE[m.kind];

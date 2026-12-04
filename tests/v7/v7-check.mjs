@@ -367,18 +367,18 @@ try {
   await press('This week'); await has('across', 4000);
   if (clash) {
     await ev(`[...document.querySelectorAll('[aria-label="Days of CHI in your day"] button')].find(b => b.innerText.includes('⚠'))?.click()`);
-    await ev(`[...document.querySelectorAll('main button')].find(b => /questions$/.test(b.innerText.trim()))?.click()`); await sleep(400); // "All questions" / "1 of 2 questions" (사용자 12/03)
+    await ev(`[...document.querySelectorAll('main button')].find(b => /ARCs$/.test(b.innerText.trim()))?.click()`); await sleep(400); // "All questions" / "1 of 2 questions" (사용자 12/03)
     await ev(`document.querySelectorAll('[role=dialog] input[type=checkbox]').forEach(c => c.checked && c.click())`);
-    check('27 Questions sheet says overlaps are always checked', await has('Overlaps are always checked across every question.'));
+    check('27 ARCs sheet says overlaps are always checked', await has('Overlaps are always checked across every ARC.'));
     await ev(`document.querySelector('button.v7-scrim')?.click()`); await sleep(500);
     check('27 hidden questions still show their overlap', await waitFor(`!!document.querySelector('[aria-label="Choose one talk"]')`, 3000) != null);
-    await ev(`[...document.querySelectorAll('main button')].find(b => /questions$/.test(b.innerText.trim()))?.click()`); await sleep(400); // "All questions" / "1 of 2 questions" (사용자 12/03)
+    await ev(`[...document.querySelectorAll('main button')].find(b => /ARCs$/.test(b.innerText.trim()))?.click()`); await sleep(400); // "All questions" / "1 of 2 questions" (사용자 12/03)
     await ev(`document.querySelectorAll('[role=dialog] input[type=checkbox]').forEach(c => !c.checked && c.click())`);
     await ev(`document.querySelector('button.v7-scrim')?.click()`); await sleep(500);
   }
   await press('After CHI');
   check('37 after CHI: explored, Heard, Saved, Asked at talks in that order', await has('What you explored', 3000) && await ev(`(() => { const h = [...document.querySelectorAll('main h2')].map(x => x.innerText); const i = ['What you explored', 'Heard', 'Saved', 'Asked at talks'].map(t => h.indexOf(t)); return i.every((x, j) => x >= 0 && (j === 0 || x > i[j - 1])); })()`));
-  check('37 number cards: saved shown, 0s hidden', await has('explored') && !(await ev(`[...document.querySelectorAll('main .tabular-nums')].some(b => b.innerText.trim() === '0')`)));
+  check('37 number cards: all four, 0s too', await has('explored') && await ev(`document.querySelectorAll('main b.tabular-nums').length`) === 4);
   check('37 Heard and Saved rows have no + Add', await ev(`!document.querySelector('main button[aria-pressed]')`));
   await layout('37');
   await send('Page.navigate', { url: `${BASE}#/v7/home` }); await has('Made for your question');

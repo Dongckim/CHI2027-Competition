@@ -12,6 +12,7 @@ import { useV7, setCurrent, otherPapersOf } from '../state';
 import { listQuestions, useQaToken } from '../../arc/qa';
 import { useProgramme, type Programme } from '../programme';
 import { push } from '../nav';
+import { PasteLink } from './talk';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const byDate = (p: Programme, keys: string[]) => [...keys].sort((a, b) => (p.talk(a)?.start ?? Infinity) - (p.talk(b)?.start ?? Infinity));
@@ -36,6 +37,7 @@ export function AfterChi({ just, now }: { just: string[]; now: number }) {
     return () => { live = false; };
   }, [token, talksAsked]);
   const others = otherPapersOf(v);
+  const [paste, setPaste] = useState(false);
   if (!p) return null;
   const copy = async () => {
     try {
@@ -48,11 +50,12 @@ export function AfterChi({ just, now }: { just: string[]; now: number }) {
       toast(`Reading list copied with DOI links (${plural(items.length, 'talk')})`);
     } catch { toast("Couldn't copy here. Try again in the browser."); }
   };
-  const numbers = ([[heard.length, 'heard'], [v.saved.length, 'saved'], [nAsked, 'asked at talks'], [qs.length, 'explored']] as const).filter(([n]) => n > 0);
+  // all four boxes, 0s too: one box alone looked odd (사용자 12/03 「아직 뭐가 없어도 explored box 옆에 다 넣어줘」)
+  const numbers = [[qs.length, 'explored'], [heard.length, 'heard'], [v.saved.length, 'saved'], [nAsked, 'asked at talks']] as const;
   const keysOf = (id: string, nodes: { key: string }[]) => new Set([...nodes.map(n => n.key), ...(v.picks[id] ?? []), ...(v.wild[id] ?? [])]);
   return (
     <>
-      {numbers.length > 0 && (
+      {(
         <div className="grid grid-cols-2 gap-[8px]">
           {numbers.map(([n, l]) => (
             <div key={l} className="rise flex flex-col items-center gap-[2px] rounded-[14px] border border-v7-line bg-v7-card px-[6px] py-[12px] text-center">
@@ -79,6 +82,11 @@ export function AfterChi({ just, now }: { just: string[]; now: number }) {
           })}
         </div>
       ) : <Empty>Questions and words you bring to ARC show here.</Empty>}
+      {/* a friend's link opens from here too (사용자 12/03 「what you explored 섹션에 다른사람 공유 링크 paste 하는거 하나 더」) */}
+      <button type="button" aria-expanded={paste} onClick={() => setPaste(x => !x)} className="flex min-h-[52px] w-full items-center justify-between gap-[8px] border-b border-v7-line py-[10px] text-left">
+        <span className="flex flex-col gap-[2px]"><span className="t-label-semibold text-v7-accent">+ Open a link someone sent</span><span className="t-fine text-v7-muted">A friend&rsquo;s shared ARC joins this list</span></span>
+      </button>
+      {paste && <PasteLink />}
       <Shelf title="Heard" />
       {heard.length ? <div>{byDate(p, heard).map(k => <TalkItem key={k} k={k} noAdd />)}</div>
         : <Empty>Talks you mark “I heard it” show here.</Empty>}

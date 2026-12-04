@@ -1,6 +1,6 @@
 // v7 screen frame and shared behaviour: the page (staggered rise on entry), shelves and cards, the bottom sheet and the
 // full-screen overlay, the toast with Undo, count-up numbers, the open question with its mixes, and the next talk in My day.
-import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useArcs, saveArc } from '../arc/store';
 import { engineFor, type Arc } from '../engine';
@@ -171,6 +171,22 @@ type ToastItem = { id: number; text: string; undo?: () => void; at: number };
 let toastNow: ToastItem | null = null, toastId = 0, toastTimer = 0;
 const toastListeners = new Set<() => void>();
 const emitToast = () => toastListeners.forEach(l => l());
+// Undo brings a row back with a motion instead of a pop (사용자 12/03 「Undo 를 직접 하면 해당 항목 애니메이션도 버그없이 튕김 없이」):
+// a row that mounts soon after Undo slides in; it also opens from 0 height unless it took the place of a row that just left
+let undoAt = -1e9, goneAt = -1e9;
+export function useUndoArrive<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  useLayoutEffect(() => {
+    const el = ref.current, now = performance.now();
+    if (el && now - undoAt < 800 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const slide = [{ opacity: 0, transform: 'translateX(-16px)' }, { opacity: 1, transform: 'none' }];
+      el.animate(now - goneAt < 50 ? slide : [{ ...slide[0], height: '0px', overflow: 'hidden' }, { ...slide[1], height: `${el.offsetHeight}px`, overflow: 'hidden' }],
+        { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+    return () => { goneAt = performance.now(); };
+  }, []);
+  return ref;
+}
 /** A short note at the bottom for 4.2 s; with `undo`, an Undo button that reverses the change. */
 export function toast(text: string, undo?: () => void) {
   toastNow = { id: ++toastId, text, undo, at: Date.now() };
@@ -197,7 +213,7 @@ export function Toaster() {
       {shown && (
         <div key={shown.id} role="status" className={cx('v7-toast t-body-small flex items-center gap-[10px] rounded-[12px] bg-v7-ink px-[14px] text-v7-app shadow-[0_12px_34px_rgba(20,25,40,.14)]', t ? 'pointer-events-auto' : 'v7-toast-out')}>
           <span className="min-w-0 flex-1 py-[11px]">{shown.text}</span>
-          {shown.undo && <button type="button" className="t-label-small min-h-[44px] min-w-[44px] shrink-0 text-[#aebcff]" onFocus={() => clearTimeout(toastTimer)} onBlur={() => { clearTimeout(toastTimer); toastTimer = window.setTimeout(() => { toastNow = null; emitToast(); }, 4200); }} onClick={() => { shown.undo!(); toastNow = null; emitToast(); }}>Undo</button>}
+          {shown.undo && <button type="button" className="t-label-small min-h-[44px] min-w-[44px] shrink-0 text-[#aebcff]" onFocus={() => clearTimeout(toastTimer)} onBlur={() => { clearTimeout(toastTimer); toastTimer = window.setTimeout(() => { toastNow = null; emitToast(); }, 4200); }} onClick={() => { undoAt = performance.now(); shown.undo!(); toastNow = null; emitToast(); }}>Undo</button>}
         </div>
       )}
     </div>
@@ -307,6 +323,7 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: 
   check?: { on: boolean; toggle: () => void }; from?: string | null; noAdd?: boolean; note?: ReactNode }) {
   const p = useProgramme(), v = useV7(), now = useNow();
   const [open, setOpen] = useState(false);
+  const arrive = useUndoArrive<HTMLDivElement>();
   const t = p?.talk(k);
   if (!t || !p) return null;
   const saved = v.saved.includes(k), added = v.day.includes(k), own = mineOf(v).includes(k);
@@ -321,7 +338,7 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: 
   };
   const close = (run: () => void) => () => { setOpen(false); run(); };
   return (
-    <div className="rise">
+    <div ref={arrive} className="rise">
       {check
         ? <TalkRow kind={kind} title={t.title} meta={meta} checked={check.on} onCheck={check.toggle} />
         : <TalkRow kind={kind} title={t.title} meta={meta} why={why ?? undefined} live={isLive(t, now)} note={note ?? (own ? 'Your talk' : undefined)}
