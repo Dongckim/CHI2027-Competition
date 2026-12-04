@@ -205,6 +205,10 @@ try {
   await layout('06');
   await send('Page.navigate', { url: `${BASE}#/v7/welcome` });
   await has('Bring one question');
+  // 01 → Search without a question (V13 fresh judge)
+  await press('Browse the programme'); check('01 Browse the programme opens Search', await has('Browse neighbourhoods'));
+  await send('Page.navigate', { url: `${BASE}#/v7/welcome` });
+  await has('Bring one question');
   // 02 guide (사용자 12/03): contents → How ARC works (10 pages) → Back to guides → CHI 101 (6 pages) → 05
   await press('Two short guides'); check('02 guide contents', await has('Get the most out of CHI'));
   await layout('02');

@@ -14,7 +14,7 @@ import { loadArcs, saveArc, useArcs } from '../../arc/store';
 import { loadSchedule, loadPeople } from '../../data/load';
 import { Page, Eyebrow, Lead, Fine, Card, CountUp, Credit, BottomAction, toast, sameArc, AlreadyHave } from '../shell';
 import { PrimaryButton, SecondaryButton, PillButton, Back, Chip, Field, Option, Glyph } from '../ui';
-import { push, replace, back } from '../nav';
+import { push, replace, back, tab } from '../nav';
 import { setV7, setCurrent, setWild, setThemes, setAlso, useV7, v7Of, makePath } from '../state';
 import { useProgramme, chiTalks, DAYS, shortDay } from '../programme';
 
@@ -65,7 +65,11 @@ export function Welcome() {
       <div className="flex flex-col items-center gap-[12px]">
         <PrimaryButton className="rise" onClick={() => go('ask')}>Get started</PrimaryButton>
         <SecondaryButton className="rise" onClick={() => go('find')}>I have a paper at CHI</SecondaryButton>
-        <PillButton className="rise" onClick={() => go('tour')}>Two short guides</PillButton>
+        {/* no question needed to look around: Search, with the neighbourhoods under it (V13 fresh judge) */}
+        <div className="rise flex flex-wrap justify-center gap-[8px]">
+          <PillButton onClick={() => go('tour')}>Two short guides</PillButton>
+          <PillButton onClick={() => { welcomed(); tab('search'); }}>Browse the programme</PillButton>
+        </div>
       </div>
       <Credit />
     </Page>
