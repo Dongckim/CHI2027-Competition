@@ -244,9 +244,14 @@ export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, added, 
     const tr = ms ? `transform ${ms}ms ${EASE}` : 'none', wr = ms ? `width ${ms}ms ${EASE}` : 'none';
     row.style.transition = tr; row.style.transform = dx ? `translate3d(${dx}px,0,0)` : '';
     row.style.background = dx || ms ? 'var(--v7-app)' : '';
+    // the moving row keeps an edge, so its words never run into the action behind it (사용자 12/04 「Remove 영역이랑 체크 표시
+    // 부분이랑 너무 붙어있고 … Saved도 … 글자랑 너무 붙어있」)
+    row.style.boxShadow = dx ? (dx > 0 ? '-1px 0 0 var(--v7-line), -8px 0 16px -6px rgba(20,25,40,.18)' : '1px 0 0 var(--v7-line), 8px 0 16px -6px rgba(20,25,40,.18)') : '';
     for (const [el, w, on] of [[rightEl.current, Math.max(dx, 0), dx >= COMMIT], [leftEl.current, Math.max(-dx, 0), dx <= -COMMIT]] as const) {
       if (!el) continue; el.style.transition = wr; el.style.width = `${w}px`; el.style.visibility = w ? 'visible' : 'hidden';
-      (el.firstChild as HTMLElement | null)?.style.setProperty('opacity', on ? '1' : '0.7');
+      // the word sits in the middle of the open space and only shows once there is room around it
+      const label = el.firstChild as HTMLElement | null;
+      label?.style.setProperty('opacity', String(on ? 1 : Math.max(0, Math.min(0.75, (w - label.offsetWidth - 24) / 40))));
     }
   };
   const settle = (to: number, then?: () => void, ms = 260) => { paint(to, ms); window.setTimeout(() => { if (to === 0) paint(0); then?.(); }, ms); };
@@ -299,8 +304,8 @@ export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, added, 
   const cancel = () => { const s = g.current; g.current = null; if (!s) return; clearTimeout(s.timer); cancelAnimationFrame(s.raf); if (s.mode === 'swipe') settle(0); };
   return (
     <div className="relative overflow-hidden border-b border-v7-line">
-      {right && <div ref={rightEl} aria-hidden="true" className="invisible absolute inset-y-0 left-0 flex w-0 items-center overflow-hidden bg-v7-ink px-[18px] t-label-semibold whitespace-nowrap text-white"><span className="opacity-70">♥ {right.label}</span></div>}
-      {swipeLeft && <div ref={leftEl} aria-hidden="true" className="invisible absolute inset-y-0 right-0 flex w-0 items-center justify-end overflow-hidden bg-v7-live px-[18px] t-label-semibold whitespace-nowrap text-white"><span className="opacity-70">{swipeLeft.label}</span></div>}
+      {right && <div ref={rightEl} aria-hidden="true" className="invisible absolute inset-y-0 left-0 flex w-0 items-center justify-center overflow-hidden bg-v7-ink t-label-semibold whitespace-nowrap text-white"><span className="opacity-0">♥ {right.label}</span></div>}
+      {swipeLeft && <div ref={leftEl} aria-hidden="true" className="invisible absolute inset-y-0 right-0 flex w-0 items-center justify-center overflow-hidden bg-v7-live t-label-semibold whitespace-nowrap text-white"><span className="opacity-0">{swipeLeft.label}</span></div>}
       <div ref={rowEl} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}
         onClickCapture={e => { if (swallow.current) { swallow.current = false; e.preventDefault(); e.stopPropagation(); } }}
         onContextMenu={e => { if (!onMore) return; e.preventDefault(); swallow.current = g.current != null; if (g.current) { clearTimeout(g.current.timer); g.current.mode = 'menu'; } menu(); }}

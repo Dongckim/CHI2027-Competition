@@ -44,18 +44,26 @@ let uaMoved = false, edgeTouchAt = 0;
 addEventListener('touchstart', e => { const x = e.touches[0]?.clientX ?? 99; if (x < 28 || x > innerWidth - 28) edgeTouchAt = performance.now(); }, { passive: true, capture: true });
 addEventListener('popstate', e => { uaMoved = (e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition === true || performance.now() - edgeTouchAt < 1200; });
 
+type VT = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void>; skipTransition?: () => void };
+let running: VT | null = null, lastTab = 0; // the tab change still fading; when the last tab change began
 function apply(next: string, dir: Dir) {
   // the new screen starts at its top; scrolling inside the swap keeps the old screen where it was in the snapshot (a push
   // from far down a list no longer shows the old screen jumping up first). Back keeps the browser's own scroll restore.
   const swap = () => { route = next; listeners.forEach(l => l()); if (dir === 'pop') restore(scrolls.get(depth) ?? 0); else if (dir === 'tab' && tabScroll.has(next)) restore(tabScroll.get(next)!); else { stopRestore?.(); window.scrollTo(0, 0); } };
-  type VT = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> };
+
   const doc = document as Document & { startViewTransition?: (cb: () => void) => VT };
   const byGesture = uaMoved; uaMoved = false;
+  // a tab tapped while the last tab change is still fading: finish that one and change at once, so quick taps on the tab
+  // bar never stack transitions (the tab bar and Up next flickered; 사용자 12/04 「3개의 버튼을 연달아 누르면 … 버벅」)
+  const quick = dir === 'tab' && (running || performance.now() - lastTab < 350);
+  if (dir === 'tab') lastTab = performance.now();
+  if (quick) { running?.skipTransition?.(); running = null; swap(); return; }
   if (!doc.startViewTransition || reduced() || next === route || byGesture) { if (byGesture) document.documentElement.dataset.nav = 'pop'; swap(); return; }
   // going back, a mix cover slides away with its page: it does not fly to a tile that is not there any more
   if (dir === 'pop') document.querySelectorAll<HTMLElement>('[style*="mix-cover"]').forEach(el => { el.style.viewTransitionName = ''; });
   document.documentElement.dataset.nav = dir;
   const t = doc.startViewTransition(() => flushSync(swap));
+  if (dir === 'tab') { running = t; t.finished.then(() => { if (running === t) running = null; }, () => { if (running === t) running = null; }); }
   // a quick second tap skips the first transition: its promises reject, which is expected, not an error
   for (const p of [t.ready, t.finished, t.updateCallbackDone]) p.catch(() => {});
 }

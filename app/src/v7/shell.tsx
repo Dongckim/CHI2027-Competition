@@ -63,6 +63,14 @@ export function Page({ children, className, label, tabs, bg, bare }: { children:
   return <InAppCtx.Provider value><div className="flex min-h-dvh flex-col">{main}<TabChrome active={inApp} /></div></InAppCtx.Provider>;
 }
 
+/** While a screen's code is still coming, a tab screen keeps its tab bar and Up next: they used to vanish for a frame or more on
+ *  quick tab taps (사용자 12/04 「3개의 버튼을 연달아 누르면 하단에 Up next부분이랑 nav bar가 버벅」). */
+export function PageFallback() {
+  const route = useV7Route(), head = route.split('/')[0];
+  const tab = (['home', 'search', 'mychi'] as TabId[]).find(t => t === head) ?? (IN_APP.test(route) ? lastTab : null);
+  return <div className="flex min-h-dvh flex-col"><div className="flex-1" />{tab && <TabChrome active={tab} />}</div>;
+}
+
 // ── Bottom action (사용자 결정 「시작 단계 주 버튼 모두 화면 맨 아래 고정. 키보드 열리면 키보드 바로 위」) ──
 // Sticky at the end of the page: at the bottom of the screen while the content is short or scrolls under it, and lifted
 // over the on-screen keyboard (visualViewport: the keyboard shrinks the visual viewport, not the layout one, on iOS).
@@ -135,7 +143,12 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
     addEventListener('keydown', key);
     document.body.style.overflow = 'hidden';
     const root = document.getElementById('root'); root?.setAttribute('inert', ''); // Tab stays in the sheet (aria-modal alone does not)
-    return () => { removeEventListener('keydown', key); document.body.style.overflow = ''; root?.removeAttribute('inert'); before?.focus?.(); };
+    // the status bar / notch strip is painted by Safari from the page colour, not by our scrim: dim it the same while the
+    // sheet is up (사용자 12/04 「팝업창 뜨면 노치부분이 저런식으로 오류처럼 보여서」). #949599 = #f7f8fa under the scrim's 42 % ink
+    const html = document.documentElement, meta = document.querySelector('meta[name="theme-color"]'), tint = meta?.getAttribute('content');
+    html.style.backgroundColor = '#949599'; meta?.setAttribute('content', '#949599');
+    return () => { removeEventListener('keydown', key); document.body.style.overflow = ''; root?.removeAttribute('inert'); before?.focus?.();
+      html.style.backgroundColor = ''; if (tint) meta?.setAttribute('content', tint); };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!shown) return null;
   return createPortal(

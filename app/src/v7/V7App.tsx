@@ -6,7 +6,7 @@ import { useV7Route, replace } from './nav';
 import { useArcs } from '../arc/store';
 import { useV7, addToDay, removeFromDay } from './state';
 import { useProgramme } from './programme';
-import { ChromeProvider, Toaster, toast, useMyDay } from './shell';
+import { ChromeProvider, PageFallback, Toaster, toast, useMyDay } from './shell';
 import { InAppBar, MoveIn, useEscapeKakao, useCarryInAddress, useCarriedIn } from './handoff';
 import { isDemo, setDemoNow } from '../clock.js';
 import {
@@ -157,6 +157,10 @@ export function V7App() {
     meta?.setAttribute('content', '#f7f8fa');
     return () => { delete root.dataset.v7; if (before) meta?.setAttribute('content', before); };
   }, []);
+  // the three tabs' code, fetched once the app is idle, so a tab tap does not wait on it
+  useEffect(() => { const go = () => { void import('./screens/home'); void import('./screens/talk'); };
+    const t = setTimeout(go, 1500); // after the first screen has settled (Safari has no requestIdleCallback)
+    return () => clearTimeout(t); }, []);
   // Skip ahead (mini player): outside CHI the demo clock moves to the end of the talk; during CHI the talk leaves My day
   const skip = () => {
     if (!next) return;
@@ -167,7 +171,7 @@ export function V7App() {
     <div className="v7 min-h-dvh">
       {head !== 'move' && <InAppBar />}
       <ChromeProvider value={{ skip }}>
-        <Suspense fallback={<div className="min-h-dvh" />}>{route && <Screen route={route} />}</Suspense>
+        <Suspense fallback={<PageFallback />}>{route && <Screen route={route} />}</Suspense>
       </ChromeProvider>
       <Toaster />
     </div>
