@@ -145,7 +145,9 @@ export async function handle(request, env, store, now = Date.now()) {
   }
   if (body?.action === 'vote' || body?.action === 'flag') {
     if (body.action === 'flag' && overIp(request, 'f', IP_FLAGS_PER_10_MIN, 600_000, now)) return json(429, { error: 'too many reports from this network, try again later' });
-    if (!ID.test(body.id ?? '') || !(await load(body.id))) return json(404, { error: 'no such question' });
+    const q = ID.test(body.id ?? '') ? await load(body.id) : null;
+    if (!q) return json(404, { error: 'no such question' });
+    if (body.action === 'vote' && q.authorToken === me) return json(403, { error: 'you can’t Me too your own question' }); // V12 P2-24
     const k = `${ns}:qa:${body.action === 'vote' ? 'v' : 'f'}:${body.id}`;
     await store.cmd('SADD', k, me); await keep(k); // once per device: a set of device hashes
     return json(200, { id: body.id, votes: await store.cmd('SCARD', `${ns}:qa:v:${body.id}`) });
