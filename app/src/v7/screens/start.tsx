@@ -53,7 +53,8 @@ const Style = () => <style>{CSS}</style>;
 
 // ── 01 Welcome ──
 export function Welcome() {
-  useEffect(() => { warm().catch(() => {}); }, []); // the on-device engine downloads while the person reads (old 01)
+  // no engine download here: someone who only reads Welcome, browses or opens a link gets 0 MB of model; Ask (a question
+  // is coming), the author's paper and Building start it (V13 PR B; it was 27 MB before the first tap)
   const go = (path: string) => { welcomed(); push(path); };
   return (
     <Page label="Welcome" className="pb-[max(var(--safe-bottom),16px)]">
@@ -455,6 +456,9 @@ export function Building() {
   // phone reads it, with no progress to show and no connection needed: that is not "connect to the internet" (user 12/02
   // screenshot); only if it never finishes is it the phone (a worker crash rejects warm() sooner).
   const downloaded = ratio >= 0.99;
+  // the size the download really is: model.json's wire total (brotli, worked out at build); none in a mock build
+  const [modelMb, setModelMb] = useState<number | null>(null);
+  useEffect(() => { fetch('/model.json').then(r => r.json()).then(m => { if (m?.wire > 0) setModelMb(Math.round(m.wire / 1048576)); }, () => {}); }, []);
   useEffect(() => {
     if (warmState === 'ready' || stuck) return;
     if (!navigator.onLine && !downloaded) { setStuck('net'); return; }
@@ -521,7 +525,7 @@ export function Building() {
           <span aria-hidden="true" className="h-[4px] overflow-hidden rounded-full bg-v7-line">
             <span className="block h-full rounded-full bg-v7-accent transition-[width] duration-300" style={{ width: `${Math.round((downloaded ? 1 : ratio) * 100)}%` }} />
           </span>
-          <span className="t-body-small text-v7-muted">One time only. After this, ARC runs on your phone.</span>
+          <span className="t-body-small text-v7-muted">{modelMb ? `One time only, about ${modelMb} MB. After this, ARC runs on your phone.` : 'One time only. After this, ARC runs on your phone.'}</span>
         </div>
       )}
       <p role="status" className="t-body text-v7-muted">{status}</p>
