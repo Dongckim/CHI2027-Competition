@@ -66,7 +66,7 @@ try {
   R.check('16 talk by touch', await text('Questions for the authors'));
   await wide('16');
   await tap('Add to my day');
-  R.check('16 add to my day', await text('In your day'));
+  R.check('16 add to my day', await text('Added to my day'));
   await page.getByRole('link', { name: 'My CHI' }).tap();
   R.check('27 My CHI', await page.waitForFunction(() => document.querySelector('main')?.getAttribute('aria-label') === 'My CHI', null, { timeout: 8000 }).then(() => true, () => false) && await text('Up next'));
   await wide('27');

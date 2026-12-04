@@ -321,7 +321,7 @@ function TabChrome({ active }: { active: TabId }) {
         <MiniPlayer live={live} title={next.title}
           line={live ? `LIVE NOW · ${next.room}` : `Up next · ${placeLine(next, walkTo(next))}`}
           onOpen={() => push(`talk/${encodeURIComponent(next.key)}`)}
-          action={live ? 'Ask' : own.includes(next.key) ? '' : 'Skip ahead ›'}
+          action={live ? 'Ask' : own.includes(next.key) ? '' : 'Skip this talk'}
           onAction={() => (live ? push(`talk/${encodeURIComponent(next.key)}/ask`) : ctx?.skip())} />
       )}
       <TabBar active={active} />
@@ -355,7 +355,7 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: 
     toast(ct ? `Added to My CHI. It overlaps ${ct.title.length > 40 ? `${ct.title.slice(0, 39)}…` : ct.title} (${ct.when?.split(' ').pop()})` : `Added to My CHI${t.when ? ` · ${t.when}` : ""}`, () => removeFromDay([k]), location.hash.startsWith('#/v7/mychi') ? undefined : () => tab('mychi'));
   };
   const close = (run: () => void) => () => { setOpen(false); run(); };
-  const save = () => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved. It’s in My CHI → After CHI', () => toggleSaved(k)); };
+  const save = () => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved for later', () => toggleSaved(k), saved ? undefined : openSaved); };
   // the row (사용자 12/03 B, designer.md §47): tap opens, ＋ is the one button, → saves, ← removes, hold = the menu.
   // ＋ asks which ARC's My picks it goes into, as All ARCs in My CHI (사용자 12/03 「add도 어느 arc에 들어갈꺼인지 정하는거로」);
   // with no ARC yet it is your day, as before. Your day is in the menu (and on the talk page).
@@ -373,7 +373,7 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: 
       <Sheet open={open} onClose={() => setOpen(false)} label="Talk options">
         <h2 className="text-[17px] leading-[1.25] font-extrabold break-words">{t.title}</h2>
         <div className="flex flex-col">
-          <SheetLine onClick={close(save)} label={saved ? '♥ Saved' : '♡ Save for later'} sub={saved ? 'Tap to take it out of Saved' : 'Find saved talks in My CHI → After CHI'} />
+          <SheetLine onClick={close(save)} label={saved ? '♥ Saved' : '♡ Save for later'} sub={saved ? 'Tap to take it out of Saved' : 'Find saved talks in My CHI → This week'} />
           {!noAdd && <SheetLine onClick={close(add)} label={added ? 'Remove from My CHI' : 'Add to My CHI'} sub={added ? undefined : t.when ?? undefined} />}
           {mine.length > 0 && <SheetLine onClick={close(() => setChoosing(true))} label="Add to an ARC’s My picks" sub={picked ? 'In My picks · change' : 'Choose the ARC'} />}
           {more?.map(m => <SheetLine key={m.label} onClick={close(m.run)} label={m.label} sub={m.sub} danger={m.danger} />)}
@@ -392,6 +392,9 @@ function SheetLine({ label, sub, danger, onClick }: { label: string; sub?: strin
   );
 }
 
+/** Saved talks live in My CHI → This week, under the day (designer v8 46: 「저장한 발표를 This week 화면에 바로 보여주고, 저장할 때
+ *  '저장됨 · 보기' 안내」): the toast's View opens them there. */
+export const openSaved = () => { try { sessionStorage.setItem('v7.jump', 'saved-week'); } catch { /* no storage */ } tab('mychi'); };
 /** Your ARC with these words, if there is one: one ARC per question (사용자 12/03 「같은 키워드면 … 팝업으로 denied 된게 보이면」). */
 export const sameArc = (arcs: Arc[] | null | undefined, words: string) => {
   const w = words.trim().toLowerCase().replace(/\s+/g, ' ');

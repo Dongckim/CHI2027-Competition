@@ -91,7 +91,7 @@ function TopBar({ eyebrow, title, onShare }: { eyebrow?: ReactNode; title?: stri
 // ── 13 / 24 / 23 / 37 Home ──
 
 export function Home() {
-  const q = useQuestion(), p = useProgramme(), now = useNow(), arcs = useArcs(), v = useV7();
+  const q = useQuestion(), p = useProgramme(), now = useNow(), arcs = useArcs(), v = useV7(), dev = useDevice();
   const [share, setShare] = useState(false);
   const over = p ? isOver(now, { days: DAYS, timeZone: p.tz }) : false;
   if (q === undefined || !p) return <Page label="Home" tabs="home"><p role="status" className="t-body text-v7-muted">Loading…</p></Page>;
@@ -113,6 +113,16 @@ export function Home() {
   return (
     <Page label="Home" tabs="home">
       <TopBar title={greet} onShare={() => setShare(true)} />
+      {/* after CHI the first thing is what you heard and saved, not planning (designer v8 82: 「학회가 끝나면 홈 맨 위에 '들은 발표
+          · 저장한 발표 보기' 카드」) */}
+      {over && (
+        <button type="button" onClick={() => { try { sessionStorage.setItem('v7.jump', 'after'); } catch { /* no storage */ } tab('mychi'); }}
+          className="rise flex w-full items-center justify-between gap-[10px] rounded-[16px] bg-v7-ink px-[16px] py-[14px] text-left text-white">
+          <span className="flex flex-col gap-[2px]"><span className="t-label-semibold">See the talks you heard and saved</span>
+            <span className="t-body-small opacity-80">{[`${(heardOf(dev) as Set<string>).size} heard`, `${v.saved.length} saved`].join(' · ')} · reading list with DOI links</span></span>
+          <span aria-hidden="true" className="t-label-semibold">›</span>
+        </button>
+      )}
       {/* stage D1 (사용자 결정 12/03, designer.md §41): the question leads, time is a view inside it (By mix | By day); the time
           views of your whole day are My CHI's. Your talk today: a small banner on that day only */}
       <PresentToday p={p} now={now} over={over} />
@@ -288,7 +298,9 @@ function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: n
           const m = mixOf(k), on = shownKind(k) && !!m?.keys.length;
           const body = <><Glyph kind={k} size={14} /><span><b className="tabular-nums">{shownKind(k) ? c[k] : '–'}</b> {plainOf(k, shownKind(k) ? c[k] : 2, q.arc.query)}</span></>;
           return on
-            ? <button key={k} type="button" onClick={() => push(`mix/${q.arc.id}/${m!.id}`)} className="t-body-small flex min-h-[44px] items-center gap-[6px] text-left">{body}</button>
+            // a count opens its mix: it looks pressable now, a › after it (designer v8 34: 「숫자를 누르면 그 믹스로 감. 근데 그냥 글자처럼
+            // 생겨서 … 오른쪽에 › 를 붙이거나」)
+            ? <button key={k} type="button" onClick={() => push(`mix/${q.arc.id}/${m!.id}`)} className="t-body-small flex min-h-[44px] items-center gap-[6px] text-left">{body}<span aria-hidden="true" className="t-label-semibold text-v7-accent">›</span></button>
             : <span key={k} className={cx('t-body-small flex min-h-[44px] items-center gap-[6px]', !shownKind(k) && 'opacity-40')}>{body}</span>;
         })}
       </div>
@@ -385,7 +397,9 @@ function TopicBlock({ q, onShare }: { q: Question; onShare: () => void }) {
         const c = countsOf(t.arc, p, t.wild), had = !!sameArc(arcs, t.text);
         return (
           <button key={t.text} type="button" onClick={() => tap(t)} className="flex w-full flex-col gap-[6px] py-[12px] text-left">
-            <span className="flex items-start justify-between gap-[10px]"><span className="t-label-small">{t.text}</span><span aria-hidden="true" className="t-label-small text-v7-muted">›</span></span>
+            <span className="flex items-start justify-between gap-[10px]"><span className="t-label-small">{t.text}</span>
+              {/* it adds the question, not a page: ＋, not › (designer v8 35) */}
+              <span aria-hidden="true" className={cx('grid size-[28px] shrink-0 place-items-center rounded-full text-[17px] leading-none font-semibold', had ? 'bg-v7-ink text-white' : 'border border-v7-line bg-v7-card text-v7-accent')}>{had ? '✓' : '+'}</span></span>
             <DistBar value={k => c[k]} />
             <span className="t-fine text-v7-muted">{[countsLine(c, t.text), had ? 'Already one of your questions' : null].filter(Boolean).join(' · ')}</span>
           </button>
@@ -527,6 +541,8 @@ export function AllTalks({ id }: { id: string }) {
   const tribe = TRIBE[q.arc.tribe];
   const kinds = Object.entries({ Talks: ['Paper', 'Journals'], Posters: ['Posters', 'Student Research Competition'], Demos: ['Interactive Demos'] })
     .filter(([, t]) => q.keys.some(k => t.includes(p.talk(k)?.kind ?? ''))).map(([n]) => n);
+  // the button says what it does (designer v8 39: 「누르면 일어나는 일을 그대로 쓰기 (예: Remove all from my day)」)
+  const removeAll = () => { const keys = q.keys.filter(k => v.day.includes(k)); removeFromDay(keys); toast(`Removed ${plural(keys.length, 'talk')} from your day`, () => addToDay(keys)); };
   const addAll = () => {
     const add = q.keys.filter(k => !v.day.includes(k));
     if (!add.length) return;
@@ -542,7 +558,7 @@ export function AllTalks({ id }: { id: string }) {
         <Fine>{[countOf(q), daysOf(p, q.keys).join(', '), kinds.join(', ')].filter(Boolean).join(' · ')}</Fine>
       </div>
       <div className="rise flex flex-wrap gap-[8px]">
-        {q.keys.length > 0 && (q.keys.every(k => v.day.includes(k)) ? <GhostButton className="border-v7-ink" onClick={addAll}>✓ In your day</GhostButton> : <PrimaryButton size="small" onClick={addAll}>Add all to my day</PrimaryButton>)}
+        {q.keys.length > 0 && (q.keys.every(k => v.day.includes(k)) ? <GhostButton onClick={removeAll}>Remove all from my day</GhostButton> : <PrimaryButton size="small" onClick={addAll}>Add all to my day</PrimaryButton>)}
         <GhostButton onClick={() => askEdit(q.arc.query)}>Change question</GhostButton>
       </div>
       <Shelf title="Mixes" />
@@ -568,6 +584,7 @@ export function MixView({ id, mix }: { id: string; mix: string }) {
   const over = isOver(now, { days: DAYS, timeZone: p.tz });
   const notOver = (k: string) => { const t = p.talk(k); return !!t && (over || t.end == null || t.end > now); };
   const allIn = m.keys.length > 0 && m.keys.every(k => v.day.includes(k));
+  const removeMix = () => { const keys = m.keys.filter(k => v.day.includes(k)); removeFromDay(keys); toast(`Removed ${plural(keys.length, 'talk')} from your day`, () => addToDay(keys)); };
   const addMix = () => {
     const add = m.keys.filter(k => !v.day.includes(k));
     if (!add.length) return;
@@ -603,7 +620,7 @@ export function MixView({ id, mix }: { id: string; mix: string }) {
     setLeaving(null);
     // Undo: the swapped-in talk slides out first, as the first one did, then the first one slides back in its place
     const back = undo;
-    toast(next ? 'Swapped for the next best talk' : 'Removed from this mix', next ? () => { setLeaving(next.key); setTimeout(() => { back(); if (wild) setLeaving(null); }, reduced() ? 0 : 220); } : undo);
+    toast(next ? 'Swapped for the next best talk' : 'No similar talk to swap in, so it was just removed',  next ? () => { setLeaving(next.key); setTimeout(() => { back(); if (wild) setLeaving(null); }, reduced() ? 0 : 220); } : undo);
   };
   const canSwap = m.kind !== 'theme' && m.kind !== 'pick'; // a theme is a session: a swapped-in talk would land in another theme; picks are yours
   const canAdd = !!ANGLE[m.kind];
@@ -621,7 +638,7 @@ export function MixView({ id, mix }: { id: string; mix: string }) {
         <p className="t-body-small">{m.kind === 'theme' ? m.sub : WHAT[m.kind]}</p>
       </div>
       <div className="rise flex flex-wrap gap-[8px]">
-        {m.keys.length > 0 && (allIn ? <GhostButton className="border-v7-ink" onClick={addMix} aria-pressed>✓ In your day</GhostButton> : <PrimaryButton size="small" onClick={addMix} aria-pressed={false}>Add to my day</PrimaryButton>)}
+        {m.keys.length > 0 && (allIn ? <GhostButton onClick={removeMix}>Remove all from my day</GhostButton> : <PrimaryButton size="small" onClick={addMix} aria-pressed={false}>Add to my day</PrimaryButton>)}
         {canAdd && <GhostButton onClick={() => setAdding(true)}>+ Add talks</GhostButton>}
       </div>
       <div>

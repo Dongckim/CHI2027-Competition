@@ -619,3 +619,27 @@ Figma 갱신: 07p "Do you have a paper at CHI?"(950:2182)와 07r "Is this your p
 - 사용자 12/04 「Topic일 때 … RQ 리스팅들 그래프바랑 진짜 들어갔을때 그래프 바랑 달라서 - WILD CARD가 리스팅에는 아예 카운팅이 안되는」: 목록을 만들 때 저장된 질문과 같은 와일드카드 3개(같은 엔진 호출)를 받아 막대·개수에 넣고, 추가할 때 그 3개를 그대로 저장. 개수 문장에 wildcards도.
 - 사용자 12/04 「슬라이드 도중 그 Remove 영역이랑 체크 표시 부분이랑 너무 붙어있고 반대쪽 Saved도」: 판의 글자를 드러난 영역 가운데에, 둘레가 24px 이상 생길 때부터 나타남. 움직이는 줄 가장자리에 1px 선 + 그림자.
 - 사용자 12/04 「하단 네브바로 계속 navigate … 3개의 버튼을 연달아 누르면 하단에 Up next부분이랑 nav bar가 버벅」: (1) 탭 전환이 진행 중이거나 0.35초 안의 탭은 전환 효과 없이 바로 바꿈, (2) 탭 사이에는 하단 바(Up next·탭 막대)를 교차 페이드하지 않음, (3) 화면 코드가 오는 동안에도 하단 바를 그림, (4) 세 탭의 코드를 1.5초 뒤 미리 받음. 측정(Chrome, 70ms 간격으로 세 탭 3바퀴): 하단 바가 안 보이는 구간 main 2 → 0, 마지막 탭이 묻혀 다른 탭에 머물던 것(main은 Search·My CHI에서 멈춤) → Home 도착.
+
+## 48. 디자이너 v8 코멘트 반영 (2026-12-04, Figma ARC-Mobile-Wireframes 페이지 v8 1249:2879)
+사용자 「여기에 보면 우리 UI에 디자이너가 코멘트 남겨둔게 있으니까 이거 전부 적용해줄 수 있어?」. 코멘트는 Figma 댓글이 아니라 프레임 위 "코멘트 (빨간 글씨)"·"코멘트" 레이어(화면별 '고치기:'). 디자이너 확인 전·후: 디자이너가 쓴 '고치기'대로 구현, 문구는 해석(확인 전).
+| 화면 | 디자이너 코멘트(요지) | 반영 |
+|---|---|---|
+| 25 Find · no match | 끝의 작은 파란 글자 하나뿐, 제목으로 찾을 방법 없음 → 문장 아래 버튼 두 개 | "Search by paper title"(제목 단어로 찾기 → 28) · "Start from a question" |
+| 34 Home | '1 says yes'가 눌리는데 글자처럼 보임 → › 붙이기 | 누를 수 있는 개수 뒤에 파란 › |
+| 34 미니 플레이어 | 'Skip ahead ›'의 ›는 다른 화면 뜻 → "Skip this talk", 누르면 '빠졌어요 · 되돌리기' | "Skip this talk", 토스트 "Skipped. …" + Undo(데모 시계도 되돌림) |
+| 35 주제 | ›가 새 페이지처럼 보임, '+' 같은 버튼 | 둥근 ＋(이미 있으면 ✓) |
+| 36 By day | 점 설명이 아래 작은 회색 → 날짜 칸 위로, 크고 진하게 | 날짜 칸 위, t-body-small 잉크색 |
+| 39 All talks · 40 믹스 | "✓ In your day"가 뭔지 모름 → 누르면 일어나는 일(Remove all from my day) | "Remove all from my day"(실제로 빼고 Undo) |
+| 40 믹스 | Not relevant가 ⋯ 안에 숨어 있음 → Swap 버튼을 발표 옆에 | **보류**: 사용자 결정 「B로 가자」(줄 끝 ＋ 하나, ← 밀기 = Not relevant) 뒤의 일이라, 버튼을 다시 넣을지 사용자 확인 필요. 안내 "Not useful? Swipe it left…" |
+| 46 발표 메뉴 | 저장이 After CHI에만 → This week에 바로, 저장 때 '저장됨 · 보기' | This week 맨 아래 "Saved for later (N)"(id saved-week), 저장 토스트 "Saved for later" + View(그 자리로) |
+| 47 swapped | 바꿀 게 없으면 그냥 빠짐 → '비슷한 발표가 없어서 빼기만 했어요 · 되돌리기' | "No similar talk to swap in, so it was just removed" + Undo |
+| 48 Talk | "Make mixes from this talk" → '이 발표로 새 질문 만들기' | "Make a new question from this talk" |
+| 48 Talk | In your day / Save가 둘 다 '담기' → Add to my day / Save for later | "Add to my day"/"✓ Added to my day", "Save for later"/"✓ Saved for later" |
+| 54 Shared question | 큰 버튼 3개 → 큰 버튼은 '전부 담기' 하나, 나머지 작은 글자 | 큰 "Add to my library" 하나, 아래 "Pick some" · "Make it mine" 글자 링크 |
+| 68 Talk · live | I heard it 결과를 모름 → '들은 발표에 넣었어요' | 이미 V11에서 토스트 "Marked as heard. It’s in After CHI" + Undo, 그대로 |
+| 71 Ask the authors | '▲ 0'이 투표인 줄 모름 → "Me too · 0" | "Me too · N"(누른 뒤 "✓ Me too · N") |
+| 74 Live translation | 위·아래 Tap to talk 구분 안 됨, ⇄가 언어 바꾸기인지 모름 | "Their side · 언어" / "Your side · 언어", "⇄ Switch" 버튼(두 언어 맞바꿈) |
+| 78 Your talk | 발표자에게 청중 버튼 → 숨기고 청중 질문 목록 크게 | 자기 발표: 맨 위 "Questions from the audience · N"(전부), Ask a question·아래 Add/Save 막대 없음 |
+| 82 After CHI Home | 홈이 계획 화면 그대로 → 맨 위 '들은 발표 · 저장한 발표 보기' 카드 | 학회 뒤 Home 맨 위 카드 → My CHI After CHI |
+- 메모 없이 표시만 있는 것(Home "ARC" 글자, 48·49·68·71·73 소속 줄 Highlight, 35 Ask 빨간 테두리)은 고칠 내용을 알 수 없어 그대로. 확인 필요.
+- 파일의 다른 페이지 댓글(10–11월, 옛 와이어프레임 v3·온보딩)은 이번 범위 밖(대부분 이미 반영되었거나 결정 바뀜).

@@ -8,7 +8,7 @@ import { useV7, addToDay, removeFromDay } from './state';
 import { useProgramme } from './programme';
 import { ChromeProvider, PageFallback, Toaster, toast, useMyDay } from './shell';
 import { InAppBar, MoveIn, useEscapeKakao, useCarryInAddress, useCarriedIn } from './handoff';
-import { isDemo, setDemoNow } from '../clock.js';
+import { isDemo, setDemoNow, now as clockNow } from '../clock.js';
 import {
   Back, Chip, Field, GhostButton, Glyph, IconButton, KIND, LiveBadge, MiniPlayer, MixTile, Option, PendingTile, PillButton,
   PrimaryButton, SecondaryButton, Segments, Tag, TabBar, TalkRow, TextLink, Toast, type Kind,
@@ -164,7 +164,8 @@ export function V7App() {
   // Skip ahead (mini player): outside CHI the demo clock moves to the end of the talk; during CHI the talk leaves My day
   const skip = () => {
     if (!next) return;
-    if (isDemo()) { setDemoNow(next.end!); toast(list.some(t => t.key !== next.key && t.start! >= next.end!) ? 'Demo clock moved to the end of this talk. Showing the next one' : 'Demo clock moved to the end of this talk. Nothing else in your day'); return; }
+    // "Skip this talk", and the note says what happened with Undo (designer v8 34: 「› 를 빼고 Skip this talk … 누르면 '빠졌어요 · 되돌리기' 안내」)
+    if (isDemo()) { const was = clockNow(); setDemoNow(next.end!); toast(list.some(t => t.key !== next.key && t.start! >= next.end!) ? 'Skipped. Demo clock moved past this talk' : 'Skipped. Nothing else in your day', () => setDemoNow(was)); return; }
     removeFromDay([next.key]); toast('Skipped. It left your day', () => addToDay([next.key]));
   };
   return (

@@ -309,15 +309,16 @@ export function Received({ payload }: { payload: string }) {
             {c && <div className="flex flex-col gap-[6px] pt-[4px]"><AnswerBar c={c} height={8} /><p className="t-body-small">{countsText(c)}</p></div>}
             {missing > 0 && <Fine>{missing} {missing === 1 ? 'talk is' : 'talks are'} not in this programme and were left out.</Fine>}
           </div>
-          {/* two buttons a row; done reads as done (ink outline, ✓), not as a disabled blue button; the third way is a link */}
-          <div className="rise flex flex-col items-start gap-[10px]">
-            <div className="flex flex-wrap gap-[8px]">
-              {kept
-                ? <GhostButton aria-disabled="true" className="border-v7-ink">✓ In your library</GhostButton>
-                : <PrimaryButton size="small" onClick={add} disabled={none} why="None of these talks is in this programme">Add to my library</PrimaryButton>}
-              <GhostButton onClick={() => push(`r/${payload}/pick`)} disabled={none}>Pick some</GhostButton>
+          {/* one big button (take them all); the other two ways are small words under it (designer v8 54: 「큰 버튼은 '전부 담기'
+              하나만, 나머지 둘은 그 아래 작은 글자로」). Done reads as done (ink outline, ✓) */}
+          <div className="rise flex flex-col items-stretch gap-[6px]">
+            {kept
+              ? <GhostButton aria-disabled="true" className="w-full border-v7-ink">✓ In your library</GhostButton>
+              : <PrimaryButton onClick={add} disabled={none} why="None of these talks is in this programme">Add to my library</PrimaryButton>}
+            <div className="flex flex-wrap gap-x-[20px]">
+              {!none && <TextLink onClick={() => push(`r/${payload}/pick`)}>Pick some</TextLink>}
+              <TextLink onClick={() => push(`r/${payload}/yours`)}>Make it mine</TextLink>
             </div>
-            <TextLink onClick={() => push(`r/${payload}/yours`)}>Make it mine</TextLink>
             {/* three ways in, told apart in one line (review 12/02: "no explanation of the difference") */}
             <Fine>Add keeps all {seen} talks. Pick some keeps the ones you choose. Make it mine lets you change the question and builds your own mixes.</Fine>
           </div>
