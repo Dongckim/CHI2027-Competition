@@ -387,7 +387,8 @@ export function Yours({ payload }: { payload: string }) {
           </div>
           <div className="rise flex flex-col gap-[6px]">
             <Eyebrow>Your version</Eyebrow>
-            <Field label="Your version" multi value={q} onChange={setText} onEnter={go} />
+            <Field label="Your version" multi value={q} onChange={x => setText(x.slice(0, QUERY_MAX))} onEnter={go} />
+            {q.length >= QUERY_MAX && <p role="status" className="t-fine text-v7-muted">Keep it under 200 characters for the AI note.</p>}
           </div>
           <div className="rise"><PrimaryButton onClick={go} disabled={!q.trim() || going} why={going ? undefined : 'Type a question to continue'}>Make my mixes</PrimaryButton></div>
         </Page>

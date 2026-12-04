@@ -2,7 +2,7 @@
 // Logic ported from the old screens (screens/arc/Ask, Paper, When, Building): the same draft (arc/draft.js), engine and store.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { update, useDevice, currentState } from '../../state/useDevice';
-import { arcOf, setQuery, setPaperStart, setWhen, toggleWhat, buildOptions, whenDays, walkOf } from '../../arc/draft.js';
+import { arcOf, setQuery, QUERY_MAX, setPaperStart, setWhen, toggleWhat, buildOptions, whenDays, walkOf } from '../../arc/draft.js';
 import { engine, topicHelp, type Arc } from '../../engine';
 import type { Theme } from '../../engine/types';
 import { isTopic, topicOf, questionOf } from '../../arc/topic.js';
@@ -165,6 +165,8 @@ export function Ask() {
       <div className="rise flex flex-col gap-[6px]">
         <Eyebrow>Topic or question</Eyebrow>
         <Field multi label="Topic or question" value={q} onChange={set} placeholder="A word, or a how or why question" onEnter={next} />
+        {/* the field keeps 200 characters (the AI note's limit): say so when it is full, rather than cut the rest silently (V12 P2-1) */}
+        {q.length >= QUERY_MAX && <p role="status" className="t-fine text-v7-muted">Keep it under 200 characters for the AI note.</p>}
         {ready && !/[A-Za-z]/.test(d) && <Fine>ARC reads questions in English for now.</Fine>}
         {/* always under the field, not only on the first question (V12 P1-3) */}
         <Fine>Your question and the matched public abstracts are sent to Claude to explain matches. Not stored.</Fine>
