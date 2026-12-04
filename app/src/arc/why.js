@@ -16,7 +16,7 @@ export const WHY_SCHEMA = {
   required: ['verdict', 'card', 'highlight', 'explanation', 'ask_them'],
   properties: {
     verdict: { type: 'string', enum: VERDICTS },
-    card: { type: 'integer', description: 'The number of the result card that answers the question.' },
+    card: { type: 'integer', description: 'The number of the result card that bears most on the question.' },
     highlight: { type: 'string', description: 'A phrase copied character for character from that card\'s sentence.' },
     explanation: { type: 'string', description: 'Three to five sentences for the person: why this talk matters for their question.' },
     ask_them: { type: 'string', description: 'One question to ask the authors, under 100 characters, ending with "?".' },

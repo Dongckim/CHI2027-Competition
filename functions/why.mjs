@@ -17,7 +17,7 @@ import { storeFrom, namespaceOf } from './qa.mjs';
 
 // Change any of these three together with the fixtures (tests/fixtures/why) and the stage doc's runbook.
 export const MODEL = 'claude-sonnet-5-5';
-export const PROMPT_VERSION = 'why-2026-12-04a'; // a: no yes/no or "answers it" in the explanation (V12 P1-4). 12-03d: no internal words ("result cards"), under 90 words (c: Claude's own explanation, streamed)
+export const PROMPT_VERSION = 'why-2026-12-04b'; // b: the card schema says "bears most on", not "answers". a: no yes/no or "answers it" in the explanation (V12 P1-4). 12-03d: no internal words ("result cards"), under 90 words (c: Claude's own explanation, streamed)
 const EFFORTS = ['low', 'medium', 'high'];
 export const effortOf = env => (EFFORTS.includes(env.WHY_EFFORT) ? env.WHY_EFFORT : 'medium');
 
