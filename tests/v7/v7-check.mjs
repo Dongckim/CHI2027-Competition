@@ -235,7 +235,7 @@ try {
   await layout('15');
   check('15 rows carry no angle tag inside their own mix', await ev(`document.querySelectorAll('main .t-label-tag').length`) === 0);
   const firstTitle = await ev(`document.querySelector('main button .t-title-row')?.innerText`);
-  const swapped = await press(`More for ${firstTitle}`) && await has('Not relevant', 3000) && await press('Not relevant'); // ⋯ sheet: Save for later / Open talk / Not relevant (D1 사용자 결정 4)
+  const swapped = await press(`More for ${firstTitle}`) && await has('Not relevant', 3000) && await press('Not relevant'); // ⋯ only holds what a row cannot: Not relevant (사용자 12/03)
   check('15c ⋯ swaps with Undo', swapped && await waitFor(`/Swapped for the next best talk|Removed from this mix/.test(document.body.innerText)`) != null);
   await press('Undo');
   check('15c Undo puts it back', await waitFor(`document.body.innerText.includes(${JSON.stringify(firstTitle ?? '')})`) != null);
@@ -264,19 +264,18 @@ try {
   await type('input', 'lee'); check('26 people by name', await waitFor(`/People/.test(document.querySelector('main').innerText) && !!document.querySelector('main button[class*="border-b"]')`, 8000) != null);
   await type('input', 'kaist'); check('26 an institution by its short name', await waitFor(`/Institutions/.test(document.querySelector('main').innerText) && /Korea Advanced Institute/i.test(document.querySelector('main').innerText)`, 8000) != null);
   await type('input', 'trust');
-  // the row has + Add (your day) and ⋯; My picks is in ⋯ (D1 사용자 결정 4)
-  await waitFor(`!!document.querySelector('main [aria-label^="More for "]')`, 8000);
-  await ev(`document.querySelector('main [aria-label^="More for "]').click()`);
-  await has('My picks', 3000); await press('Add to a question’s My picks');
-  check('26 ⋯ adds to My picks', await has('Added to My picks', 4000) && await has('✓ In My picks', 3000));
+  // a search row: + Add = My picks, ♡ = Saved, a tap opens the talk, no ⋯ (사용자 12/03 「통합 검색에서는 ADD를 MyPicks로 … SAVE는 하트」)
+  const addSel = `[...document.querySelectorAll('main button[aria-pressed] .sr-only')].find(e => /to My picks/.test(e.innerText))?.parentElement`;
+  await waitFor(`!!${addSel}`, 8000);
+  check('26 search rows have no ⋯', await ev(`!document.querySelector('main [aria-label^="More for "]')`));
+  await ev(`${addSel}.click()`);
+  check('26 + Add puts it in My picks', await has('Added to My picks', 4000) && await waitFor(`[...document.querySelectorAll('main button[aria-pressed=true] .sr-only')].some(e => /in My picks/.test(e.innerText))`, 3000) != null);
   // the toast's View opens that question's My picks (사용자 12/03 「MYPicks가 어디에 추가 되는지 모르겠어」), Back returns to the results
   await pressNow('View');
   check('26 toast View opens My picks', await waitFor(`location.hash.includes('/mix/') && location.hash.endsWith('/P')`, 4000) != null && await waitFor(`document.querySelector('main')?.getAttribute('aria-label') === 'Yours: My picks'`, 4000) != null);
-  await ev('history.back()'); await waitFor(`!!document.querySelector('main [aria-label^="More for "]')`, 8000);
-  const addLabel = await ev(`document.querySelector('main button[aria-pressed="false"] .sr-only')?.parentElement?.innerText ?? null`);
-  await ev(`document.querySelector('main button[aria-pressed="false"] .sr-only')?.parentElement?.click()`);
-  check('26 + Add puts a talk in your day, then reads ✓ Added', /Add/.test(addLabel ?? '')
-    && await waitFor(`/Added to My CHI|It overlaps|already ended/.test(document.body.innerText) && !!document.querySelector('main button[aria-pressed="true"] .sr-only')`, 4000) != null);
+  await ev('history.back()'); await waitFor(`!!${addSel}`, 8000);
+  await ev(`document.querySelector('main button[aria-label^="Save "]')?.click()`);
+  check('26 ♡ saves it', await has('Saved. It’s in My CHI', 4000) && await waitFor(`!!document.querySelector('main button[aria-label^="Saved: "][aria-pressed=true]')`, 3000) != null);
   // Back to the search keeps the results and where you were (사용자 12/03 「다시 백하면 스크롤이 초기화」)
   await ev('window.scrollTo(0, 700)'); await sleep(300);
   const sy0 = await ev('scrollY');
@@ -384,7 +383,7 @@ try {
   await press('After CHI');
   check('37 after CHI: explored, Heard, Saved, Asked at talks in that order', await has('What you explored', 3000) && await ev(`(() => { const h = [...document.querySelectorAll('main h2')].map(x => x.innerText); const i = ['What you explored', 'Heard', 'Saved', 'Asked at talks'].map(t => h.indexOf(t)); return i.every((x, j) => x >= 0 && (j === 0 || x > i[j - 1])); })()`));
   check('37 number cards: all four, 0s too', await has('explored') && await ev(`document.querySelectorAll('main b.tabular-nums').length`) === 4);
-  check('37 Heard and Saved rows have no + Add', await ev(`!document.querySelector('main button[aria-pressed]')`));
+  check('37 Heard and Saved rows have no + Add', await ev(`![...document.querySelectorAll('main button[aria-pressed] .sr-only')].some(e => /your day/.test(e.innerText))`));
   await layout('37');
   await send('Page.navigate', { url: `${BASE}#/v7/home` }); await has('Made for your question');
   check('13 + New is on Home', await waitFor(`!!document.querySelector('main button[aria-label="New question or link"]')`, 4000) != null);
@@ -468,6 +467,22 @@ try {
   await has('See my mixes', 60000); await press('See my mixes');
   check('13b topic home', await has('What CHI talks study about this', 30000));
   await layout('13b');
+  // a topic's question: the question's own bar, a confirm sheet before it is added, and "already have" after (사용자 12/03)
+  const rowSel = `document.querySelector('section[aria-label="Your topic"] .divide-y > button')`;
+  await waitFor(`!!${rowSel}`, 30000);
+  check('13b topic question rows use the question bar', await ev(`${rowSel}.querySelectorAll('.v7-dist [data-bar]').length`) === 5);
+  const tq = await ev(`${rowSel}.querySelector('.t-label-small').innerText`);
+  await ev(`${rowSel}.click()`);
+  check('13b tap asks first', await has('Use this as your research question?', 4000));
+  await layout('13b-ask');
+  await press('Add as my question'); check('13b added as a question', await has('Added as your question', 6000));
+  await press('Accessibility'); await waitFor(`!!${rowSel}`, 30000);
+  await ev(`[...document.querySelectorAll('section[aria-label="Your topic"] .divide-y > button')].find(b => b.innerText.startsWith(${JSON.stringify(tq ?? '')}))?.click()`);
+  check('13b the same question again is not added', await has('You already have this question', 4000));
+  await press('Close');
+  await send('Page.navigate', { url: `${BASE}#/v7/ask` }); await has('What do you want to explore at CHI?');
+  await type('textarea', 'Accessibility'); await press('Explore');
+  check('05 the same topic again says you have it', await has('You already have this question', 4000));
   // 22 make it yours, from a shared link
   if (link) {
     await send('Page.navigate', { url: `${BASE}#/v7/r/${link.split('/s/')[1]}/yours` });

@@ -654,11 +654,10 @@ function PickRow({ k, kind, why }: { k: string; kind?: Kind; why?: string }) {
   };
   const press = () => (mine.length === 1 ? toggleIn(mine[0].id, mine[0].query) : setChoosing(true));
   if (!mine.length) return <TalkItem k={k} kind={kind} why={why} />;
-  // + on the row is Add to your day (사용자 결정 4); a question's My picks is in ⋯ (straight in with one question, else a chooser)
+  // + = My picks (straight in with one question, else a chooser), ♡ = Saved, a tap opens the talk; no ⋯ (사용자 12/03)
   return (
     <div>
-      <TalkItem k={k} kind={kind} why={why} note={inAny ? '✓ In My picks' : undefined}
-        more={[{ label: inAny && mine.length === 1 ? 'Remove from My picks' : 'Add to a question\u2019s My picks', sub: mine.length === 1 ? short(mine[0].query) : 'Choose the question', run: press }]} />
+      <TalkItem k={k} kind={kind} why={why} pick={{ added: inAny, toggle: press }} />
       {mine.length > 1 && (
         <Sheet open={choosing} onClose={() => setChoosing(false)} label="Add to My picks">
           <h2 className="text-[17px] leading-[1.25] font-extrabold">Add to My picks</h2>
@@ -772,7 +771,7 @@ export function Search() {
         </>
       ) : (
         <>
-          <Empty>Search every CHI talk, person, institution and session. + Add puts a talk in your day; ⋯ saves it for later or puts it in a question’s My picks.</Empty>
+          <Empty>Search every CHI talk, person, institution and session. + Add puts a talk in a question’s My picks; ♡ saves it for later.</Empty>
           <Shelf title="Browse neighbourhoods" />
           <ul aria-label="Neighbourhoods" tabIndex={0} className="v7-rail rise -mx-[18px] flex gap-[10px] px-[18px] pb-[4px]">
             {TRIBES.map(tr => (

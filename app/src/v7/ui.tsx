@@ -223,8 +223,8 @@ export function PendingTile() {
 }
 
 // Talk row: tag, title (Title/Row), when · room · walk, one line why. Trailing: save, save + more, or a checkbox (21 Pick).
-export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, added, onAdd, onMore, checked, onCheck, live, note, mark }: {
-  kind?: Kind; title: string; meta: string; why?: string; onOpen?: () => void; live?: boolean;
+export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, added, onAdd, addTo, onMore, checked, onCheck, live, note, mark }: {
+  kind?: Kind; title: string; meta: string; why?: string; onOpen?: () => void; live?: boolean; addTo?: string;
   saved?: boolean; onSave?: () => void; added?: boolean; onAdd?: () => void; onMore?: () => void; checked?: boolean; onCheck?: () => void;
   note?: ReactNode; mark?: ReactNode;
 }) {
@@ -249,7 +249,7 @@ export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, added, 
     <div className="flex items-start gap-[4px] border-b border-v7-line py-[12px]">
       {mark}
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col gap-[4px] text-left">{body}</button>
-      {onAdd && <AddButton added={!!added} onToggle={onAdd} title={title} />}
+      {onAdd && <AddButton added={!!added} onToggle={onAdd} title={title} to={addTo} />}
       {onSave && <SaveButton saved={!!saved} onToggle={onSave} title={title} />}
       {onMore && <IconButton icon="more" label={`More for ${title}`} onClick={onMore} />}
     </div>
@@ -257,12 +257,12 @@ export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, added, 
 }
 
 /** + Add / ✓ Added: the one way a suggestion becomes your day (사용자 결정 4). Done reads as done: ink outline and ✓, not a fill. */
-export function AddButton({ added, onToggle, title }: { added: boolean; onToggle: () => void; title: string }) {
+export function AddButton({ added, onToggle, title, to = 'your day' }: { added: boolean; onToggle: () => void; title: string; to?: string }) {
   return (
     <button data-v7-button type="button" aria-pressed={added} onClick={onToggle}
       className={`v7-press relative mt-[4px] inline-flex min-h-[34px] shrink-0 items-center gap-[4px] rounded-full px-[12px] t-label-semibold whitespace-nowrap before:absolute before:-inset-y-[5px] before:inset-x-0 before:content-[''] ${added ? 'border-2 border-v7-ink text-v7-ink' : 'border border-v7-line bg-v7-card text-v7-accent'}`}>
       {/* the name starts with the words on the button (axe label-content-name-mismatch), then says which talk */}
-      <span aria-hidden="true">{added ? '✓' : '+'}</span>{added ? 'Added' : 'Add'}<span className="sr-only">{added ? `, in your day: ${title}` : ` to your day: ${title}`}</span>
+      <span aria-hidden="true">{added ? '✓' : '+'}</span>{added ? 'Added' : 'Add'}<span className="sr-only">{added ? `, in ${to}: ${title}` : ` to ${to}: ${title}`}</span>
     </button>
   );
 }
