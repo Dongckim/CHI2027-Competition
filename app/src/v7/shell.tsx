@@ -10,8 +10,8 @@ import { isAutoDemo, DEMO_TZ } from '../arc/demoClock';
 import { venueClock } from '../time.js';
 import { heardOf } from '../arc/draft.js';
 import { useDevice } from '../state/useDevice';
-import { MiniPlayer, TabBar, TalkRow, PrimaryButton, SecondaryButton, type TabId } from './ui';
-import { useV7, setWild, toggleSaved, addToDay, removeFromDay, mineOf, setCurrent } from './state';
+import { MiniPlayer, TabBar, TalkRow, PrimaryButton, SecondaryButton, Checkbox, type TabId } from './ui';
+import { useV7, setWild, toggleSaved, addToDay, removeFromDay, mineOf, setCurrent, addPick, removePick } from './state';
 import { clashWith } from './overlap.js';
 import { useProgramme, type Programme, type Talk } from './programme';
 import { mixesOf, modeOf, picksMix, type Mix } from './mixes';
@@ -321,12 +321,13 @@ function TabChrome({ active }: { active: TabId }) {
 // for lists of what is already past (Heard, Saved). `from` is the question the talk is added from (My CHI names it on the row).
 export type MoreItem = { label: string; sub?: string; danger?: boolean; run: () => void };
 const slotOf = (t: Talk) => ({ key: t.key, start: t.start, end: t.end, roomKey: t.roomKey });
-/** `pick`: the search-style row (사용자 12/03 「통합 검색에서는 ADD를 MyPicks로 … open talks … 굳이 … SAVE는 하트」): ＋ goes to My picks. */
-export function TalkItem({ k, kind, why, more, check, from, noAdd, note, pick }: { k: string; kind?: import('./ui').Kind; why?: string | null; more?: MoreItem[];
-  check?: { on: boolean; toggle: () => void }; from?: string | null; noAdd?: boolean; note?: ReactNode; pick?: { added: boolean; toggle: () => void } }) {
+export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: string; kind?: import('./ui').Kind; why?: string | null; more?: MoreItem[];
+  check?: { on: boolean; toggle: () => void }; from?: string | null; noAdd?: boolean; note?: ReactNode }) {
   const p = useProgramme(), v = useV7(), now = useNow();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), [choosing, setChoosing] = useState(false);
   const arrive = useUndoArrive<HTMLDivElement>();
+  const arcs = useArcs();
+  const mine = (arcs ?? []).filter(a => a.source === 'mine');
   const t = p?.talk(k);
   if (!t || !p) return null;
   const saved = v.saved.includes(k), added = v.day.includes(k), own = mineOf(v).includes(k);
@@ -342,21 +343,26 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note, pick }:
   };
   const close = (run: () => void) => () => { setOpen(false); run(); };
   const save = () => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved. It’s in My CHI → After CHI', () => toggleSaved(k)); };
-  // the row (사용자 12/03 B, designer.md §47): tap opens, ＋ is the one button, → saves, ← removes, hold = this menu
-  const inIt = pick ? pick.added : added, toggleIt = pick ? pick.toggle : noAdd ? undefined : add, where = pick ? 'My picks' : 'My CHI';
-  const left = more?.[0] ? { label: more[0].label.replace(/ from .*$/, ''), run: more[0].run } : inIt && toggleIt ? { label: 'Remove', run: toggleIt } : undefined;
+  // the row (사용자 12/03 B, designer.md §47): tap opens, ＋ is the one button, → saves, ← removes, hold = the menu.
+  // ＋ asks which ARC's My picks it goes into, as All ARCs in My CHI (사용자 12/03 「add도 어느 arc에 들어갈꺼인지 정하는거로」);
+  // with no ARC yet it is your day, as before. Your day is in the menu (and on the talk page).
+  const picked = mine.some(a => (v.picks[a.id] ?? []).includes(k));
+  const plus = mine.length ? () => setChoosing(true) : noAdd ? undefined : add;
+  const left = more?.[0] ? { label: more[0].label.replace(/ from .*$/, ''), run: more[0].run } : added && !noAdd ? { label: 'Remove', run: add } : undefined;
   return (
     <div ref={arrive} className="rise">
       {check
         ? <TalkRow kind={kind} title={t.title} meta={meta} checked={check.on} onCheck={check.toggle} />
         : <TalkRow kind={kind} title={t.title} meta={meta} why={why ?? undefined} live={isLive(t, now)} note={note ?? (own ? 'Your talk' : undefined)}
-            onOpen={() => push(`talk/${encodeURIComponent(k)}`)} added={inIt} onAdd={toggleIt} addTo={where} saved={saved} onSave={save}
+            onOpen={() => push(`talk/${encodeURIComponent(k)}`)} added={mine.length ? picked : added} onAdd={plus} addTo={mine.length ? 'My picks' : 'My CHI'} saved={saved} onSave={save}
             swipeLeft={left} onMore={() => setOpen(true)} />}
+      <PickSheet k={k} open={choosing} onClose={() => setChoosing(false)} />
       <Sheet open={open} onClose={() => setOpen(false)} label="Talk options">
         <h2 className="text-[17px] leading-[1.25] font-extrabold break-words">{t.title}</h2>
         <div className="flex flex-col">
           <SheetLine onClick={close(save)} label={saved ? '♥ Saved' : '♡ Save for later'} sub={saved ? 'Tap to take it out of Saved' : 'Find saved talks in My CHI → After CHI'} />
-          {toggleIt && <SheetLine onClick={close(toggleIt)} label={inIt ? `Remove from ${where}` : `Add to ${where}`} />}
+          {!noAdd && <SheetLine onClick={close(add)} label={added ? 'Remove from My CHI' : 'Add to My CHI'} sub={added ? undefined : t.when ?? undefined} />}
+          {mine.length > 0 && <SheetLine onClick={close(() => setChoosing(true))} label="Add to an ARC’s My picks" sub={picked ? 'In My picks · change' : 'Choose the ARC'} />}
           {more?.map(m => <SheetLine key={m.label} onClick={close(m.run)} label={m.label} sub={m.sub} danger={m.danger} />)}
         </div>
         <Fine>On the list: swipe right to save, swipe left to {left ? left.label.toLowerCase() : 'remove'}, hold for this menu.</Fine>
@@ -387,6 +393,35 @@ export function AlreadyHave({ arc, onClose, other = 'Close' }: { arc: Arc | null
       <Fine>ARC keeps one ARC per question, so it wasn’t added again.</Fine>
       <PrimaryButton onClick={() => { const id = arc!.id; onClose(); setCurrent(id); try { sessionStorage.setItem('v7.reveal', id); } catch { /* no storage */ } tab('home'); }}>Open it</PrimaryButton>
       <SecondaryButton onClick={onClose}>{other}</SecondaryButton>
+    </Sheet>
+  );
+}
+
+/** ＋ on a talk: which ARC's My picks it goes into, a checkbox each, as the All ARCs sheet in My CHI (사용자 12/03). */
+export function PickSheet({ k, open, onClose }: { k: string; open: boolean; onClose: () => void }) {
+  const v = useV7(), arcs = useArcs();
+  const mine = (arcs ?? []).filter(a => a.source === 'mine').sort((a, b) => Number(b.id === v.current) - Number(a.id === v.current));
+  const short = (q: string) => (q.length > 34 ? `${q.slice(0, 33)}…` : q);
+  const toggle = (id: string, query: string) => {
+    if ((v.picks[id] ?? []).includes(k)) { removePick(id, k); toast(`Removed from My picks in “${short(query)}”`, () => addPick(id, k)); }
+    else { addPick(id, k); toast(`Added to My picks in “${short(query)}”`, () => removePick(id, k), () => { setCurrent(id); push(`mix/${id}/P`); }); }
+  };
+  return (
+    <Sheet open={open} onClose={onClose} label="Add to My picks">
+      <h2 className="text-[17px] leading-[1.25] font-extrabold">Add to My picks</h2>
+      <Fine>Pick the ARCs it belongs to. Each ARC keeps its own My picks, first on its Home.</Fine>
+      <div className="flex flex-col">
+        {mine.map(a => (
+          <label key={a.id} className="relative flex min-h-[52px] items-center gap-[12px] border-b border-v7-line py-[8px] last:border-b-0">
+            {/* the whole row is the checkbox (44 px+): the real input covers it, the drawn box is the app's */}
+            <input type="checkbox" checked={(v.picks[a.id] ?? []).includes(k)} onChange={() => toggle(a.id, a.query)} className="peer absolute inset-0 m-0 size-full cursor-pointer opacity-0" />
+            <span aria-hidden="true" className="rounded-[6px] peer-focus-visible:outline-2 peer-focus-visible:outline-v7-accent"><Checkbox checked={(v.picks[a.id] ?? []).includes(k)} /></span>
+            <span className="flex min-w-0 flex-col"><span className="t-label-semibold break-words">{a.query}</span>
+              <span className="t-fine text-v7-muted">{[a.id === v.current ? 'Open on Home' : null, v.picks[a.id]?.length ? `${v.picks[a.id].length} in My picks` : null].filter(Boolean).join(' · ') || 'No picks yet'}</span></span>
+          </label>
+        ))}
+      </div>
+      <PrimaryButton onClick={onClose}>Done</PrimaryButton>
     </Sheet>
   );
 }

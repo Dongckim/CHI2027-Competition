@@ -280,8 +280,14 @@ try {
   const addSel = `[...document.querySelectorAll('main button[aria-pressed] .sr-only')].find(e => /to My picks/.test(e.innerText))?.parentElement`;
   await waitFor(`!!${addSel}`, 8000);
   check('26 search rows show one button: ＋', await ev(`(() => { const r = document.querySelector('main [class*="touch-action"]'); return !!r && [...r.querySelectorAll(':scope > button')].filter(b => getComputedStyle(b).position !== 'absolute' && b.getBoundingClientRect().width > 2).length === 2; })()`));
+  // ＋ asks which ARC: a checkbox per ARC, as All ARCs in My CHI (사용자 12/03)
   await ev(`${addSel}.click()`);
-  check('26 + Add puts it in My picks', await has('Added to My picks', 4000) && await waitFor(`[...document.querySelectorAll('main button[aria-pressed=true] .sr-only')].some(e => /in My picks/.test(e.innerText))`, 3000) != null);
+  check('26 ＋ asks which ARC', await waitFor(`!!document.querySelector('[role=dialog][aria-label="Add to My picks"] input[type=checkbox]')`, 3000) != null);
+  await layout('26-pick');
+  await ev(`document.querySelector('[role=dialog][aria-label="Add to My picks"] input[type=checkbox]').click()`);
+  check('26 a ticked ARC gets it in My picks', await has('Added to My picks', 4000) && await ev(`document.querySelector('[role=dialog][aria-label="Add to My picks"] input[type=checkbox]').checked`));
+  await press('Done'); await sleep(400);
+  check('26 the row reads ✓ after', await waitFor(`[...document.querySelectorAll('main button[aria-pressed=true] .sr-only')].some(e => /in My picks/.test(e.innerText))`, 3000) != null);
   // the toast's View opens that question's My picks (사용자 12/03 「MYPicks가 어디에 추가 되는지 모르겠어」), Back returns to the results
   await pressNow('View');
   check('26 toast View opens My picks', await waitFor(`location.hash.includes('/mix/') && location.hash.endsWith('/P')`, 4000) != null && await waitFor(`document.querySelector('main')?.getAttribute('aria-label') === 'Yours: My picks'`, 4000) != null);

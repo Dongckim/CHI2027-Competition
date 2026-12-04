@@ -613,3 +613,5 @@ Figma 갱신: 07p "Do you have a paper at CHI?"(950:2182)와 07r "Is this your p
 - **뒤로 제스처**: 화면 가장자리 28px에서 시작한 터치는 밀기로 받지 않음(nav.ts와 같은 값). 세로 스크롤은 그대로(touch-action: pan-y).
 - 안내 문구: 믹스 "Not useful? Swipe it left: ARC swaps in the next best talk.", 검색 빈 화면 "＋ puts a talk in a question’s My picks. Swipe right to save, hold for more.", After CHI Saved 빈칸 "Swipe a talk right to save it without a time." 해석(확인 전).
 - 확인 필요: 실기기(iOS Safari 가장자리 뒤로 가기와 밀기, 길게 누르기와 글자 선택), 처음 쓰는 사람이 밀기를 알아챌지(한 번 보이는 안내가 필요할 수 있음).
+- 사용자 「슬라이드를 좀 자연스럽게 해줘 지금 살짝 버벅이는 것도 있도 그래서」: 밀기를 React 상태 대신 요소 스타일로 직접 움직임(손가락 움직임마다 다시 그리지 않음), 시작 8px 튐 없앰, 빨리 튕기면(40px 넘게, 0.5px/ms) 실행, 놓으면 0.26초 감속. 헤드리스 Chrome(4배 느린 CPU)에서는 고치기 전·후 모두 프레임 16.7ms라 숫자로는 차이를 못 봄, 실기기 확인 필요.
+- 사용자 「add도 어느 arc에 들어갈꺼인지 정하는거로 해줘 그 MYCHI에 ALL ARC 팝업 뜨는것처럼 선택해서 거기에 MY PICKS로 넣을 수 있게」: 모든 줄의 ＋ → "Add to My picks" 시트(ARC마다 체크, 줄 전체가 누르는 영역, Done). 하나라도 들어 있으면 ✓. ARC가 없으면 ＋ = 내 하루(예전대로). 내 하루 넣기·빼기는 길게 누르기 메뉴와 발표 화면.

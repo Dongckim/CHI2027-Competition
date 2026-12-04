@@ -640,44 +640,8 @@ export const useDirectory = (p: Programme | null) => {
   return d;
 };
 
-// ♡ = My CHI (Saved), + = My picks of a question you choose (사용자 결정 12/03 「♡ = My CHI, + = 질문 고르는 창(질문 하나면 바로 넣고
-// 토스트에 질문 이름)」). The same row in Search, a person, an institution and a session, so + always goes to the same place.
-const short = (q: string) => (q.length > 34 ? `${q.slice(0, 33)}…` : q);
-function PickRow({ k, kind, why }: { k: string; kind?: Kind; why?: string }) {
-  const v = useV7(), arcs = useArcs();
-  const mine = (arcs ?? []).filter(a => a.source === 'mine').sort((a, b) => Number(b.id === v.current) - Number(a.id === v.current));
-  const [choosing, setChoosing] = useState(false);
-  const inAny = mine.some(a => (v.picks[a.id] ?? []).includes(k));
-  const toggleIn = (arcId: string, query: string) => {
-    if ((v.picks[arcId] ?? []).includes(k)) { removePick(arcId, k); toast(`Removed from My picks in “${short(query)}”`, () => addPick(arcId, k)); }
-    else { addPick(arcId, k); toast(`Added to My picks in “${short(query)}” on Home`, () => removePick(arcId, k), () => { setCurrent(arcId); push(`mix/${arcId}/P`); }); }
-  };
-  const press = () => (mine.length === 1 ? toggleIn(mine[0].id, mine[0].query) : setChoosing(true));
-  if (!mine.length) return <TalkItem k={k} kind={kind} why={why} />;
-  // + = My picks (straight in with one question, else a chooser), ♡ = Saved, a tap opens the talk; no ⋯ (사용자 12/03)
-  return (
-    <div>
-      <TalkItem k={k} kind={kind} why={why} pick={{ added: inAny, toggle: press }} />
-      {mine.length > 1 && (
-        <Sheet open={choosing} onClose={() => setChoosing(false)} label="Add to My picks">
-          <h2 className="text-[17px] leading-[1.25] font-extrabold">Add to My picks</h2>
-          <Fine>Each question has its own My picks, first on its Home. Swipe a talk right to save it instead.</Fine>
-          <div className="flex flex-col">{mine.map(a => {
-            const on = (v.picks[a.id] ?? []).includes(k);
-            return (
-              <button key={a.id} type="button" aria-pressed={on} onClick={() => { toggleIn(a.id, a.query); setChoosing(false); }}
-                className="flex min-h-[52px] items-center gap-[12px] border-b border-v7-line py-[10px] text-left">
-                <span aria-hidden="true" className={cx('grid size-[26px] shrink-0 place-items-center rounded-full border text-[13px]', on ? 'border-v7-ink bg-v7-ink text-white' : 'border-v7-line')}>{on ? '✓' : ''}</span>
-                <span className="flex min-w-0 flex-col"><span className="t-label-semibold line-clamp-2">{a.query}</span>
-                  <span className="t-fine text-v7-muted">{[a.id === v.current ? 'Open on Home' : null, v.picks[a.id]?.length ? `${v.picks[a.id].length} in My picks` : null].filter(Boolean).join(' · ') || 'My picks starts with this talk'}</span></span>
-              </button>
-            );
-          })}</div>
-        </Sheet>
-      )}
-    </div>
-  );
-}
+// a talk in Search, a person, an institution, a session: the same row as everywhere (＋ asks which ARC's My picks)
+const PickRow = ({ k, kind, why }: { k: string; kind?: Kind; why?: string }) => <TalkItem k={k} kind={kind} why={why} />;
 
 function ResultRow({ title, sub, onOpen, lead }: { title: string; sub: string; onOpen: () => void; lead: ReactNode }) {
   return (
