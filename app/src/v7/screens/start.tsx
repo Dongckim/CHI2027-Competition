@@ -164,7 +164,7 @@ export function Ask() {
       </div>
       <div className="rise flex flex-col gap-[6px]">
         <Eyebrow>Topic or question</Eyebrow>
-        <Field multi label="Topic or question" value={q} onChange={set} placeholder="A word, or a how or why question" onEnter={next} />
+        <Field multi landing label="Topic or question" value={q} onChange={set} placeholder="A word, or a how or why question" onEnter={next} />
         {/* the field keeps 200 characters (the AI note's limit): say so when it is full, rather than cut the rest silently (V12 P2-1) */}
         {q.length >= QUERY_MAX && <p role="status" className="t-fine text-v7-muted">Keep it under 200 characters for the AI note.</p>}
         {/* any letter outside the Latin script (한국어, 日本語, …), even beside "AI" (V12 P2-2) */}

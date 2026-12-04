@@ -161,14 +161,15 @@ export function Toast({ children, action, onAction }: { children: ReactNode; act
 }
 
 // Input: Single (48 px) or Multi (88 px). Body/Input 16 px so iOS does not zoom.
-export function Field({ label, multi, value, onChange, placeholder, onEnter, autoFocus }: {
+export function Field({ label, multi, value, onChange, placeholder, onEnter, autoFocus, landing }: {
   label: string; multi?: boolean; value: string; onChange: (v: string) => void; placeholder?: string; onEnter?: () => void; autoFocus?: boolean;
+  landing?: boolean; // the screen's focus after a move (Page), instead of its title
 }) {
   const cls = 't-body-input w-full rounded-[14px] border border-v7-line bg-v7-card px-[14px] py-[12px] text-v7-ink placeholder:text-v7-muted focus:border-v7-accent';
   return multi
-    ? <textarea aria-label={label} value={value} placeholder={placeholder} autoFocus={autoFocus} rows={3} onChange={e => onChange(e.target.value)}
+    ? <textarea aria-label={label} data-v7-focus={landing || undefined} value={value} placeholder={placeholder} autoFocus={autoFocus} rows={3} onChange={e => onChange(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && onEnter) { e.preventDefault(); onEnter(); } }} className={cx(cls, 'min-h-[88px] resize-none')} />
-    : <input aria-label={label} value={value} placeholder={placeholder} autoFocus={autoFocus} onChange={e => onChange(e.target.value)}
+    : <input aria-label={label} data-v7-focus={landing || undefined} value={value} placeholder={placeholder} autoFocus={autoFocus} onChange={e => onChange(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter' && onEnter) onEnter(); }} className={cx(cls, 'h-[48px]')} />;
 }
 
