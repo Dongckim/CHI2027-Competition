@@ -217,3 +217,11 @@ html[data-nav=tab]::view-transition-new(v7-chrome) { animation: none; }
   .v7 .g-path { transition: none; stroke-dashoffset: 0; }
   .v7 .g-on .g-in, .v7 .g-on .g-up, .v7 .g-caret, .v7 .g-pulse { animation: none; }
 }
+
+/* The first screen after the launch screen: no part-by-part rise; the page fades in whole as the splash fades out
+   (html.arc-reveal, set by index.html). Opacity only, so pinned buttons do not move. 사용자 12/04 */
+.v7 .v7-first .rise { animation: none; }
+.v7 .v7-page.v7-first { opacity: 0; }
+html.arc-reveal .v7 .v7-page.v7-first { animation: arc-page-in .6s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes arc-page-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html.arc-reveal .v7 .v7-page.v7-first { animation: none; opacity: 1; } }

@@ -48,12 +48,14 @@ export function Page({ children, className, label, tabs, bg, bare }: { children:
   const ref = useRef<HTMLElement>(null);
   useEffect(() => { ref.current?.querySelectorAll<HTMLElement>('.rise').forEach((el, i) => el.style.setProperty('--i', String(Math.min(i, 8)))); });
   useEffect(() => { markFirstDrawn(); }, []);
+  // the very first screen comes in as one piece after the splash, not part by part (사용자 12/04 「component 별로 뚝뚝 끊겨서」)
+  const [first] = useState(() => !firstDrawn);
   const route = useV7Route(), head = route.split('/')[0];
   if (tabs) lastTab = tabs;
   const inApp = tabs ?? (IN_APP.test(route) || head === 'present' ? lastTab : null);
   // one <main>, with its ref (the staggered entry reads it): the app bar on top (not on a full-screen moment), the credit under a tab
   const main = (
-    <main ref={ref} aria-label={label} className={cx('v7-page flex flex-1 flex-col gap-[12px] px-[18px] pt-[max(var(--safe-top),14px)] pb-[28px]', className)} style={bg ? { background: bg } : undefined}>
+    <main ref={ref} aria-label={label} className={cx('v7-page flex flex-1 flex-col gap-[12px] px-[18px] pt-[max(var(--safe-top),14px)] pb-[28px]', first && 'v7-first', className)} style={bg ? { background: bg } : undefined}>
       {!bare && <AppBar className={tabs ? '-mb-[10px]' : undefined} />}
       {/* under a tab the content takes at least the screen, so the credit starts below it: a page that loads or fills in (Home
           after Loading…, search results) no longer pushes the credit down in view (CLS 0.16 / 0.05 → 0; 사용자 12/03 「자리 미리 확보」) */}
