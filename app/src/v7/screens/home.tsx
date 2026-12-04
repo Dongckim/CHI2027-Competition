@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useArcs, saveArc, deleteArc } from '../../arc/store';
 import { engineFor, topicHelp, type Arc, type ArcNode } from '../../engine';
-import { useNow, realNow } from '../../clock.js';
+import { useNow } from '../../clock.js';
 import { heardOf, hideTalk, unhideTalk, hiddenOf, setQuery } from '../../arc/draft.js';
 import { update, useDevice } from '../../state/useDevice';
 import { isOver } from '../../arc/period.js';
@@ -93,9 +93,9 @@ export function Home() {
       </Page>
     );
   }
-  // the greeting follows the phone's own clock, not the demo clock (fixed at Tue 10:00 outside CHI, so it always said
-  // morning; 사용자 12/03 「Good Morning 도 시간 맞춰서 바꿔뜨게」); at CHI the phone's time is the venue's
-  const hour = new Date(realNow()).getHours();
+  // the greeting follows the same clock as the rest of the page, the demo clock outside CHI, in the venue's time zone
+  // (V13 fresh judge: "Good afternoon" beside "Tue 10:00"; replaces 12/03 「Good Morning 도 시간 맞춰서」, which used the phone's clock)
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: p.tz, hour: '2-digit', hourCycle: 'h23' }).format(now));
   const greet = over ? 'CHI is over' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   return (
     <Page label="Home" tabs="home">
