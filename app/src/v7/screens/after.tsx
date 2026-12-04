@@ -44,7 +44,7 @@ export function AfterChi({ just, now }: { just: string[]; now: number }) {
       if (!people) throw new Error('not yet');
       const items = byDate(p, v.saved).map(k => {
         const raw = p.schedule.index.papers.get(k) as { title: string; authors?: string[]; doi: string | null } | undefined;
-        return { key: k, title: raw?.title ?? k, authors: (raw?.authors ?? []).map(a => people[a]?.name).filter((x): x is string => !!x), doi: raw?.doi ?? null };
+        return { key: k, title: raw?.title?.normalize('NFKC') ?? k, authors: (raw?.authors ?? []).map(a => people[a]?.name).filter((x): x is string => !!x), doi: raw?.doi ?? null };
       });
       await navigator.clipboard.writeText(readingTxt(items));
       toast(`Reading list copied with DOI links (${plural(items.length, 'talk')})`);
