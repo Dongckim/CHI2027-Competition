@@ -40,8 +40,8 @@ export const PLAIN: Record<Kind, string> = { agree: 'closest', depends: 'in anot
 const ONE: Record<Kind, string> = { agree: 'closest', depends: 'in another setting', angle: 'another lens', wild: 'wildcard', theme: 'theme', pick: 'pick' };
 // "How do blind people use …?" has no yes or no: the Agrees talks answer it head-on (UX review 12/02, production)
 export const isOpenQuestion = (q: string) => /^\s*(how|what|why|which|who|whom|where|when|in what|to what)\b/i.test(q);
-/** "1 says yes", "2 say yes", "1 wildcard"; an open question's Agrees "answer it" (review 12/02: "1 wildcards"). */
-export const plainOf = (k: Kind, n: number, query = '') => (k === 'agree' && isOpenQuestion(query) ? (n === 1 ? 'answers it' : 'answer it') : n === 1 ? ONE[k] : PLAIN[k]);
+/** "4 closest", "1 in another setting", "1 wildcard" (review 12/02: "1 wildcards"). */
+export const plainOf = (k: Kind, n: number, _query = '') => (n === 1 ? ONE[k] : PLAIN[k]); // the same words for every question (V12 P0-3)
 
 // The answer bar everywhere (Home, the share preview, the OG picture): agree · depends · new angle · wildcard · your picks, in
 // that order (link.js BAR), the link carrying the last two so all three draw the same bar (사용자 12/03 「WildCard랑 mypick도
@@ -69,10 +69,8 @@ export function mixesOf(arc: Arc, wild: string[], p: Programme | null, themes?: 
   }
   const of = (a: ArcNode['angle']) => arc.nodes.filter(n => n.angle === a).map(n => n.key);
   return ([['S', 'agree'], ['T', 'depends'], ['R', 'angle']] as const)
-    // an open question (how, what, why…): "agree" has nothing to agree with; these talks answer it (review 12/02)
-    .map(([a, kind]): Mix => (kind === 'agree' && isOpenQuestion(arc.query)
-      ? { id: a, kind, title: 'Findings that answer it', sub: 'Results that answer your question', keys: of(a) }
-      : { id: a, kind, title: TITLE[kind], sub: SUB[kind], keys: of(a) }))
+    // one name for every kind of question: no "answer it" for how/what/why questions (V12 P0-3, not a judgment of the work)
+    .map(([a, kind]): Mix => ({ id: a, kind, title: TITLE[kind], sub: SUB[kind], keys: of(a) }))
     .concat(wildMix);
 }
 

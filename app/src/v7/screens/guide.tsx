@@ -115,7 +115,7 @@ const ARC: P[] = [
           <div className="flex items-center justify-between px-[12px]"><span className="text-[13px] font-semibold tracking-[0.06em] text-v7-accent">ARC</span><span className="text-[12px] font-semibold text-v7-muted">CHI 2026</span></div>
           <b className="px-[12px] text-[17px] leading-[1.2] font-semibold tracking-[-0.01em]">Why do people over-rely on AI recommendations?</b>
           <div className="mx-[12px] flex h-[8px] gap-[3px] overflow-hidden rounded-full">{(['agree', 'depends', 'angle'] as Kind[]).map((k, j) => <span key={k} style={{ flex: [1, 2, 4][j], background: KIND[k].color }} />)}</div>
-          <span className="px-[12px] text-[12px] font-semibold">1 answers it · 2 in another setting · 4 other lenses</span>
+          <span className="px-[12px] text-[12px] font-semibold">1 closest · 2 in another setting · 4 other lenses</span>
         </div>
         <div className="px-[12px] py-[8px]"><span className="t-label-semibold block text-[13px] leading-[1.25]">Why do people over-rely on AI recommendations?</span><span className="text-[12px] text-v7-muted">arc2027.com</span></div>
       </div>
