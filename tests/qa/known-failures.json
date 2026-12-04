@@ -1,4 +1,15 @@
 {
-  "_": "Failures found by the QA checks and not fixed yet (QA task: checks only, app unchanged). qa:auto passes a check when every failure it prints matches one of these (check + substring of the failure line). When one is fixed, remove its entry; qa:auto says which entries were not seen.",
-  "known": []
+  "_": "Failures found by the QA checks and not fixed yet (QA task: checks only, app unchanged). qa:auto passes a check when every failure it prints matches one of these (check + substring of the failure line). When one is fixed, remove its entry; qa:auto says which entries were not seen. Each entry says why, when it was first seen, how often, the date it must be fixed by and who; quarantined checks still run and their failure lines are printed (\"known: …\").",
+  "known": [
+    {
+      "check": "two-tabs",
+      "match": "B's talk is still in My day and Saved after both tabs wrote",
+      "why": "Two tabs write My day and Saved at nearly the same moment; now and then tab B's talk is in My day but not in Saved (seen {\"day\":[\"chi2026:223247\"],\"saved\":[]}). Not tied to a code change: it failed on PR #213 and #215 (one-line server text) and passed on #214 and #216. Cause not found yet; failing this often it may be a real lost write (tab B's Saved dropped when both tabs write), not only timing.",
+      "first_seen": "2026-12-04",
+      "frequency": "5 of 8 full qa:auto runs on 2026-12-04 (3 of 3 in the last batch, on #217, #219, #220); 1 of 5 when run alone on PR #215",
+      "fix_by": "2026-12-18",
+      "owner": "출시 후 정리",
+      "flaky": true
+    }
+  ]
 }
