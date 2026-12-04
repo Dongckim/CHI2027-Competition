@@ -9,15 +9,17 @@ const arc = { edition: 'chi2026', query: 'Does <VR> "fidelity" raise presence?',
 test('share page: preview tags from the link, escaped, then on to #/r/<payload>', async () => {
   const p = encodeLink(arc);
   const html = sharePage(p, 'https://arc.example');
-  assert.match(html, /<meta property="og:title" content="Does &lt;VR&gt; &quot;fidelity&quot; raise presence\?">/);
+  // the card's line says what it is; the picture and the tab title carry the question (one card in Messages, 사용자 12/04)
+  assert.match(html, /<meta property="og:title" content="How CHI( \d{4})? talks relate to this question">/);
+  assert.match(html, /<title>Does &lt;VR&gt; &quot;fidelity&quot; raise presence\? · ARC<\/title>/);
   // Figma 16b: real counts, the first known talk's day, site arc2027.com
   const talks = { edition: 'chi2026', papers: { 2: ['Tue 14', 'r1', 0] } };
-  const desc = 'How CHI talks relate to this question · 1 closest · 1 in another setting · 0 other lenses · Tue 14';
+  const desc = '1 closest · 1 in another setting · 0 other lenses · Tue 14';
   const withDay = sharePage(p, 'https://arc.example', talks);
   for (const tag of ['property="og:description"', 'name="twitter:description"', 'name="description"']) assert.ok(withDay.includes(`<meta ${tag} content="${desc}">`), tag);
   assert.ok(withDay.includes('<meta property="og:site_name" content="arc2027.com">'));
-  assert.ok(withDay.includes('<meta name="twitter:title" content="Does &lt;VR&gt; &quot;fidelity&quot; raise presence?">'));
-  assert.ok(sharePage(p, 'https://arc.example', null).includes('content="How CHI talks relate to this question · 1 closest · 1 in another setting · 0 other lenses">'), 'no index: no day');
+  assert.match(withDay, /<meta name="twitter:title" content="How CHI( \d{4})? talks relate to this question">/);
+  assert.ok(sharePage(p, 'https://arc.example', null).includes('content="1 closest · 1 in another setting · 0 other lenses">'), 'no index: no day');
   assert.ok(sharePage(p, 'https://arc.example', { ...talks, edition: 'chi2027' }).includes('other lenses">'), 'another edition\'s index: no day');
   assert.ok(html.includes(`location.replace("/#/r/${p}")`));
   assert.ok(!html.includes('<VR>'), 'no raw question in the page');

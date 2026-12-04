@@ -22,23 +22,26 @@ export function describe(n, edition, talks = TALKS, q = '') {
   const day = talks?.edition === edition ? dayRange(n.map(([id]) => talks.papers[String(id)]?.[0])) : null;
   // a topic asks nothing, so "0 agree · 0 it depends" would read as a verdict (UX review 12/02)
   if (isTopic(q)) { const k = sharedTalkCount(n); return [`${k} CHI talk${k === 1 ? '' : 's'} on this topic`, day].filter(Boolean).join(' · '); }
-  return [`How CHI talks relate to this question · ${countsText(c)}`, day].filter(Boolean).join(' · ');
+  return [countsText(c), day].filter(Boolean).join(' · '); // the title already says what this is (og:title)
 }
 
 export function sharePage(payload, origin, talks = TALKS) {
   const d = decodeLink(payload);
   const to = `/#/r/${d.ok || /^[A-Za-z0-9_.-]{1,4000}$/.test(payload) ? payload : ''}`; // a broken link still opens the app, which says why (the payload kept when it is safe to carry)
   const title = d.ok ? d.link.q : 'An Arc for CHI';
+  // the card's line under the picture: the picture already shows the question, so the line says what it is, not the question again
+  const year = d.ok && /\d{4}/.test(d.link.e ?? '') ? ` ${d.link.e.match(/\d{4}/)[0]}` : '';
+  const card = !d.ok ? title : isTopic(d.link.q) ? `CHI${year} talks on “${d.link.q}”` : `How CHI${year} talks relate to this question`;
   const desc = d.ok ? describe(d.link.n, d.link.e, talks, d.link.q) : 'ARC finds the CHI talks that relate to a question: the closest ones, ones in another setting, and another lens. Unofficial.';
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · ARC</title>
 <meta name="description" content="${esc(desc)}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="${SITE}">
-<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
-<meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}">
+<meta property="og:title" content="${esc(card)}"><meta property="og:description" content="${esc(desc)}">
+<meta name="twitter:title" content="${esc(card)}"><meta name="twitter:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(`${origin}/s/${d.ok ? payload : ''}`)}">
-${d.ok ? `<meta property="og:image" content="${esc(`${origin}/api/og?d=${payload}&v=5`)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(`${title}: ${desc}`)}">
+${d.ok ? `<meta property="og:image" content="${esc(`${origin}/api/og?d=${payload}&v=6`)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(`${title}: ${desc}`)}">
 <meta name="twitter:card" content="summary_large_image">` : '<meta name="twitter:card" content="summary">'}
 <meta name="robots" content="noindex">
 <meta http-equiv="refresh" content="0;url=${esc(to)}">

@@ -36,7 +36,7 @@ try {
   // 2. the share page messengers read
   const s = await fetch(`${BASE}/s/${PAYLOAD}`, { headers, redirect: 'manual' });
   const html = s.status === 200 ? await s.text() : '';
-  check('/s/<payload> → share page with preview tags', html.includes('<meta property="og:title" content="Does VR fidelity raise presence?">') && html.includes(`/#/r/${PAYLOAD}`) && html.includes(`/api/og?d=${PAYLOAD}`), { status: s.status });
+  check('/s/<payload> → share page with preview tags', /<meta property="og:title" content="How CHI( \d{4})? talks relate to this question">/.test(html) && html.includes(`/#/r/${PAYLOAD}`) && html.includes(`/api/og?d=${PAYLOAD}`), { status: s.status });
 
   // 2b. the preview picture (its wasm, fonts and SVGs come from vercel.json includeFiles: only a deploy can prove them)
   const og = await fetch(`${BASE}/api/og?d=${PAYLOAD}`, { headers, redirect: 'manual' });

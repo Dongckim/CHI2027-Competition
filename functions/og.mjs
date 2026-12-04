@@ -98,7 +98,6 @@ export async function ogPng(payload) {
       h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 24, paddingTop: 18, borderTop: `3px solid ${LINE}` }, [
         // the edition is already on top; the talks count is said above for a topic
         h('div', { display: 'flex', fontSize: 30, fontWeight: 500, color: MUTED }, d.ok ? talksLine(d.link.n, a.data).replace(/ · CHI \d+$/, '').replace(topic ? /^\d+ talks? · / : /^$/, '') : 'CHI talks for your question'),
-        h('div', { display: 'flex', fontSize: 32, fontWeight: 600, color: ACCENT }, 'arc2027.com'),
       ]),
       h('div', { display: 'flex', marginTop: 8, fontSize: 18, fontWeight: 400, color: MUTED }, 'Unofficial · programme data © ACM CHI, CC BY-NC-SA 4.0'),
     ]),
