@@ -416,13 +416,13 @@ export function AskAuthors({ k }: { k: string }) {
           <span className="t-body-small">“{close.question.text}”</span>
           <GhostButton className="mt-[4px] gap-[4px] self-start" disabled={busy} onClick={async () => {
             const was = qa.isVoted(close.question);
-            if (await qa.meToo(close.question)) done(was ? 'You already said “me too” to that one.' : 'Added your “me too”. It moves up the list.');
-          }}><span aria-hidden="true">▲</span>Me too, ask that</GhostButton>
+            if (await qa.meToo(close.question)) done(was ? 'You already said “Me too” to that one.' : 'Added your “Me too”. It moves up the list.');
+          }}>Me too, ask that</GhostButton>
         </div>
       )}
       {!qa.online && <p role="status" className="rise t-body text-v7-muted">Questions need a connection.</p>}
       <PrimaryButton className="rise" disabled={!text.trim() || busy || !qa.online || !qa.ready} why={!qa.online ? 'Questions need a connection' : !text.trim() ? 'Type your question to post it' : undefined} onClick={post}>{busy ? 'Posting…' : 'Post question'}</PrimaryButton>
-      <Fine className="rise">Public · No names · Questions with more “me too” go first. The author answers in the session.</Fine>
+      <Fine className="rise">Public · No names · Questions with more “Me too” go first. The author answers in the session.</Fine>
     </Page>
   );
 }

@@ -105,7 +105,7 @@ export function AfterChi({ just, now }: { just: string[]; now: number }) {
                 className="rise flex min-h-[56px] w-full flex-col gap-[2px] border-b border-v7-line py-[10px] text-left">
                 <span className="t-label-semibold break-words">“{x.text}”</span>
                 <span className="t-fine text-v7-muted">{[t?.title && (t.title.length > 48 ? `${t.title.slice(0, 47)}…` : t.title), t?.when].filter(Boolean).join(' · ')}</span>
-                <span className="t-label-small text-v7-muted">{[ended ? 'Talk ended' : 'Waiting', n != null && `▲ ${n}`].filter(Boolean).join(' · ')}</span>
+                <span className="t-label-small text-v7-muted">{[ended ? 'Talk ended' : 'Waiting', n != null && `Me too · ${n}`].filter(Boolean).join(' · ')}</span>
               </button>
             );
           })}
