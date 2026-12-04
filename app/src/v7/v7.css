@@ -166,6 +166,9 @@ html[data-nav=tab]::view-transition-old(root) { animation-name: v7-out-fade; ani
 ::view-transition-group(mix-cover) { animation-duration: .45s; animation-timing-function: cubic-bezier(.32, .72, 0, 1); }
 /* The tab bar and mini player stay put while screens slide under them (as on iOS); a change inside them crossfades quickly */
 .v7-chrome { view-transition-name: v7-chrome; }
+/* tab to tab the bar does not fade: the new tab bar and Up next show at once (quick taps made them flicker, 사용자 12/04) */
+html[data-nav=tab]::view-transition-old(v7-chrome) { display: none; }
+html[data-nav=tab]::view-transition-new(v7-chrome) { animation: none; }
 ::view-transition-group(v7-chrome) { animation: none; }
 ::view-transition-old(v7-chrome), ::view-transition-new(v7-chrome) { animation-duration: .18s; }
 

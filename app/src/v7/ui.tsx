@@ -1,6 +1,6 @@
 // ARC v7 parts (Figma "ARC v7 · Components" 1119:446). Screens compose these; none of them reads data or the engine.
 // Sizes follow Figma; where Figma is under the 44 px touch rule only the pressable area grows (shape unchanged).
-import { useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { back } from './nav';
 import agreeSvg from './icons/glyph-agree.svg?raw';
 import dependsSvg from './icons/glyph-depends.svg?raw';
@@ -233,13 +233,28 @@ export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, added, 
   note?: ReactNode; mark?: ReactNode;
 }) {
   const right: RowAction | undefined = onSave ? { label: saved ? 'Unsave' : 'Save', run: onSave } : undefined;
-  const [dx, setDx] = useState(0);
-  const [settling, setSettling] = useState(false);
-  const g = useRef<{ x: number; y: number; mode: 'wait' | 'swipe' | 'menu' | 'none'; id: number; timer: number } | null>(null);
+  // the drag moves the row by style, not React state: no re-render per finger move (사용자 12/03 「슬라이드를 좀 자연스럽게 … 살짝 버벅이는」)
+  const rowEl = useRef<HTMLDivElement>(null), leftEl = useRef<HTMLDivElement>(null), rightEl = useRef<HTMLDivElement>(null);
+  const g = useRef<{ x: number; y: number; mode: 'wait' | 'swipe' | 'menu' | 'none'; id: number; timer: number; dx: number; lx: number; lt: number; v: number; raf: number } | null>(null);
   const swallow = useRef(false), menuAt = useRef(0);
-  const W = 390, COMMIT = 84;
+  const COMMIT = 84, EASE = 'cubic-bezier(.2,.8,.2,1)';
   const menu = () => { if (!onMore || performance.now() - menuAt.current < 800) return; menuAt.current = performance.now(); navigator.vibrate?.(8); onMore(); };
-  const settle = (to: number, then?: () => void) => { setSettling(true); setDx(to); window.setTimeout(() => { setSettling(false); then?.(); }, 200); };
+  const paint = (dx: number, ms = 0) => {
+    const row = rowEl.current; if (!row) return;
+    const tr = ms ? `transform ${ms}ms ${EASE}` : 'none', wr = ms ? `width ${ms}ms ${EASE}` : 'none';
+    row.style.transition = tr; row.style.transform = dx ? `translate3d(${dx}px,0,0)` : '';
+    row.style.background = dx || ms ? 'var(--v7-app)' : '';
+    // the moving row keeps an edge, so its words never run into the action behind it (사용자 12/04 「Remove 영역이랑 체크 표시
+    // 부분이랑 너무 붙어있고 … Saved도 … 글자랑 너무 붙어있」)
+    row.style.boxShadow = dx ? (dx > 0 ? '-1px 0 0 var(--v7-line), -8px 0 16px -6px rgba(20,25,40,.18)' : '1px 0 0 var(--v7-line), 8px 0 16px -6px rgba(20,25,40,.18)') : '';
+    for (const [el, w, on] of [[rightEl.current, Math.max(dx, 0), dx >= COMMIT], [leftEl.current, Math.max(-dx, 0), dx <= -COMMIT]] as const) {
+      if (!el) continue; el.style.transition = wr; el.style.width = `${w}px`; el.style.visibility = w ? 'visible' : 'hidden';
+      // the word sits in the middle of the open space and only shows once there is room around it
+      const label = el.firstChild as HTMLElement | null;
+      label?.style.setProperty('opacity', String(on ? 1 : Math.max(0, Math.min(0.75, (w - label.offsetWidth - 24) / 40))));
+    }
+  };
+  const settle = (to: number, then?: () => void, ms = 260) => { paint(to, ms); window.setTimeout(() => { if (to === 0) paint(0); then?.(); }, ms); };
   const body = (
     <>
       {(kind || live) && <span className="flex items-center gap-[6px]">{live && <LiveBadge />}{kind && <Tag kind={kind} />}</span>}
@@ -260,36 +275,41 @@ export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, added, 
   const down = (e: React.PointerEvent) => {
     if (e.pointerType !== 'touch' || e.clientX < 28 || e.clientX > innerWidth - 28) return;
     const timer = window.setTimeout(() => { if (g.current?.mode === 'wait') { g.current.mode = 'menu'; swallow.current = true; menu(); } }, 480);
-    g.current = { x: e.clientX, y: e.clientY, mode: 'wait', id: e.pointerId, timer };
+    g.current = { x: e.clientX, y: e.clientY, mode: 'wait', id: e.pointerId, timer, dx: 0, lx: e.clientX, lt: e.timeStamp, v: 0, raf: 0 };
   };
   const move = (e: React.PointerEvent) => {
     const s = g.current; if (!s || e.pointerId !== s.id) return;
     const ddx = e.clientX - s.x, ddy = e.clientY - s.y;
     if (s.mode === 'wait') {
-      if (Math.abs(ddx) > 10 && Math.abs(ddx) > Math.abs(ddy) * 1.2 && (ddx > 0 ? right : swipeLeft)) { s.mode = 'swipe'; clearTimeout(s.timer); (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); }
+      if (Math.abs(ddx) > 8 && Math.abs(ddx) > Math.abs(ddy) * 1.2 && (ddx > 0 ? right : swipeLeft)) { s.mode = 'swipe'; s.x += Math.sign(ddx) * 8; clearTimeout(s.timer); (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); }
       else if (Math.abs(ddx) > 8 || Math.abs(ddy) > 8) { s.mode = 'none'; clearTimeout(s.timer); }
     }
-    if (s.mode === 'swipe') { const has = ddx > 0 ? right : swipeLeft; const v = has ? ddx : 0; setDx(Math.abs(v) > COMMIT ? Math.sign(v) * (COMMIT + (Math.abs(v) - COMMIT) * 0.35) : v); }
+    if (s.mode !== 'swipe') return;
+    const raw = e.clientX - s.x, has = raw > 0 ? right : swipeLeft, d = has ? raw : raw * 0.15; // the side with nothing to do only gives a little
+    s.dx = Math.abs(d) > COMMIT ? Math.sign(d) * (COMMIT + (Math.abs(d) - COMMIT) * 0.4) : d; // past the line it pulls, like iOS Mail
+    const dt = e.timeStamp - s.lt; if (dt > 0) s.v = 0.8 * ((e.clientX - s.lx) / dt) + 0.2 * s.v; s.lx = e.clientX; s.lt = e.timeStamp;
+    if (!s.raf) s.raf = requestAnimationFrame(() => { s.raf = 0; paint(s.dx); });
   };
   const up = () => {
     const s = g.current; g.current = null; if (!s) return;
-    clearTimeout(s.timer);
+    clearTimeout(s.timer); cancelAnimationFrame(s.raf);
     if (s.mode !== 'swipe') return;
     swallow.current = true;
-    if (dx >= COMMIT && right) settle(0, right.run); // a save keeps the row: it springs back, the toast says Saved
-    else if (dx <= -COMMIT && swipeLeft) settle(-W, () => { swipeLeft.run(); setDx(0); }); // a remove slides the row away first
+    // a quick flick counts too: past 40 px moving faster than 0.5 px/ms in the same direction
+    const go = (dir: number) => Math.sign(s.dx) === dir && (Math.abs(s.dx) >= COMMIT || (Math.abs(s.dx) > 40 && s.v * dir > 0.5));
+    if (go(1) && right) settle(0, right.run, 300); // a save keeps the row: it springs back, the toast says Saved
+    else if (go(-1) && swipeLeft) { const w = rowEl.current?.offsetWidth ?? 390; settle(-w, () => { swipeLeft.run(); paint(0); }, 220); } // a remove slides away first
     else settle(0);
   };
-  const cancel = () => { const s = g.current; g.current = null; if (s) clearTimeout(s.timer); if (dx) settle(0); };
+  const cancel = () => { const s = g.current; g.current = null; if (!s) return; clearTimeout(s.timer); cancelAnimationFrame(s.raf); if (s.mode === 'swipe') settle(0); };
   return (
     <div className="relative overflow-hidden border-b border-v7-line">
-      {dx > 0 && right && <div aria-hidden="true" className="absolute inset-y-0 left-0 flex items-center bg-v7-ink px-[18px] t-label-semibold whitespace-nowrap text-white" style={{ width: Math.max(dx, 0) }}><span className={dx >= COMMIT ? '' : 'opacity-70'}>♥ {right.label}</span></div>}
-      {dx < 0 && swipeLeft && <div aria-hidden="true" className="absolute inset-y-0 right-0 flex items-center justify-end bg-v7-live px-[18px] t-label-semibold whitespace-nowrap text-white" style={{ width: Math.max(-dx, 0) }}><span className={dx <= -COMMIT ? '' : 'opacity-70'}>{swipeLeft.label}</span></div>}
-      <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}
+      {right && <div ref={rightEl} aria-hidden="true" className="invisible absolute inset-y-0 left-0 flex w-0 items-center justify-center overflow-hidden bg-v7-ink t-label-semibold whitespace-nowrap text-white"><span className="opacity-0">♥ {right.label}</span></div>}
+      {swipeLeft && <div ref={leftEl} aria-hidden="true" className="invisible absolute inset-y-0 right-0 flex w-0 items-center justify-center overflow-hidden bg-v7-live t-label-semibold whitespace-nowrap text-white"><span className="opacity-0">{swipeLeft.label}</span></div>}
+      <div ref={rowEl} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}
         onClickCapture={e => { if (swallow.current) { swallow.current = false; e.preventDefault(); e.stopPropagation(); } }}
         onContextMenu={e => { if (!onMore) return; e.preventDefault(); swallow.current = g.current != null; if (g.current) { clearTimeout(g.current.timer); g.current.mode = 'menu'; } menu(); }}
-        className={cx('relative flex items-start gap-[4px] py-[12px] select-none [-webkit-touch-callout:none] [touch-action:pan-y]', dx !== 0 && 'bg-v7-app', settling && 'transition-transform duration-200 ease-out')}
-        style={dx ? { transform: `translateX(${dx}px)` } : undefined}>
+        className="relative flex items-start gap-[4px] py-[12px] select-none [-webkit-touch-callout:none] [touch-action:pan-y] will-change-transform">
         {mark}
         <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col gap-[4px] text-left">{body}</button>
         {onAdd && <AddButton added={!!added} onToggle={onAdd} title={title} to={addTo} />}

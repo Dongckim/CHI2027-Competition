@@ -253,11 +253,11 @@ function DistBar({ value }: { value: (k: Kind) => number }) {
   );
 }
 /** Counts by kind of an Arc not saved yet (a topic's question), as its saved mixes would count them. */
-const countsOf = (arc: Arc, p: Programme | null) => {
-  const ms = mixesOf(arc, [], p);
+const countsOf = (arc: Arc, p: Programme | null, wild: string[] = []) => {
+  const ms = mixesOf(arc, wild, p);
   return Object.fromEntries(BAR_KINDS.map(k => [k, ms.filter(m => m.kind === k).reduce((n, m) => n + m.keys.length, 0)])) as Record<Kind, number>;
 };
-const countsLine = (c: Record<Kind, number>, query: string) => (['agree', 'depends', 'angle'] as Kind[]).filter(k => c[k]).map(k => `${c[k]} ${plainOf(k, c[k], query)}`).join(' · ');
+const countsLine = (c: Record<Kind, number>, query: string) => (['agree', 'depends', 'angle', 'wild'] as Kind[]).filter(k => c[k]).map(k => `${c[k]} ${plainOf(k, c[k], query)}`).join(' · ');
 
 function AnswerBlock({ q, revealed, done, onShare }: { q: Question; revealed?: number; done: boolean; onShare: () => void }) {
   const count = (k: Kind) => q.mixes.filter(m => m.kind === k).reduce((s, m) => s + m.keys.length, 0);
@@ -318,7 +318,7 @@ function NoDepends({ arc }: { arc: Arc }) {
 }
 
 // 13b topic: the topic's questions from the engine, each with its own Arc's counts (S and T nodes, real)
-type TopicQ = { text: string; arc: Arc };
+type TopicQ = { text: string; arc: Arc; wild: string[] };
 const topicCache = new Map<string, Promise<{ count: number; list: TopicQ[] }>>();
 function topicQuestions(topic: string) {
   if (!topicCache.has(topic)) topicCache.set(topic, (async () => {
@@ -328,7 +328,10 @@ function topicQuestions(topic: string) {
     for (const q of questions.slice(0, 6)) {
       if (list.length === 3) break;
       const arc = await m.questionArc(q.text);
-      if (arc.nodes.length) list.push({ text: q.text, arc });
+      // the same 3 wildcards a saved question asks its engine for (useQuestion), so this bar is the bar it will have
+      // (사용자 12/04 「WILD CARD가 리스팅에는 아예 카운팅이 안되는거 같아」)
+      const wild = arc.nodes.length ? await engineFor(arc.engine).wildcard(q.text, arc.nodes.map(n => n.key), 3, arc.filters).then(l => l.map(n => n.key), () => []) : [];
+      if (arc.nodes.length) list.push({ text: q.text, arc, wild });
     }
     return { count, list };
   })().catch(e => { topicCache.delete(topic); throw e; }));
@@ -351,6 +354,7 @@ function TopicBlock({ q, onShare }: { q: Question; onShare: () => void }) {
     try {
       const arc: Arc = { ...t.arc, id: newArcId(), createdAt: Date.now(), source: 'mine', query: t.text };
       await saveArc(arc);
+      setWild(arc.id, t.wild); // the wildcards the row showed, not a fresh draw
       try { sessionStorage.setItem('v7.reveal', arc.id); } catch { /* no storage */ }
       setAsking(null);
       setCurrent(arc.id);
@@ -378,7 +382,7 @@ function TopicBlock({ q, onShare }: { q: Question; onShare: () => void }) {
       {res && res !== 'error' && !res.list.length && <p className="t-fine text-v7-muted">No question in the programme reads right for this topic. Ask your own below.</p>}
       {/* rows split by hairlines, not cards inside the card (사용자 결정 「13b 주제 카드 안쪽 카드 → 구분선」) */}
       {res && res !== 'error' && res.list.length > 0 && <div className="divide-y divide-v7-line border-y border-v7-line">{res.list.map(t => {
-        const c = countsOf(t.arc, p), had = !!sameArc(arcs, t.text);
+        const c = countsOf(t.arc, p, t.wild), had = !!sameArc(arcs, t.text);
         return (
           <button key={t.text} type="button" onClick={() => tap(t)} className="flex w-full flex-col gap-[6px] py-[12px] text-left">
             <span className="flex items-start justify-between gap-[10px]"><span className="t-label-small">{t.text}</span><span aria-hidden="true" className="t-label-small text-v7-muted">›</span></span>
@@ -397,7 +401,7 @@ function TopicBlock({ q, onShare }: { q: Question; onShare: () => void }) {
       </div>
       <ShareButton onClick={onShare}>Send to a colleague</ShareButton>
       <Sheet open={!!asking} onClose={() => setAsking(null)} label="Use this as your research question?">
-        {asking && (() => { const c = countsOf(asking.arc, p); return <>
+        {asking && (() => { const c = countsOf(asking.arc, p, asking.wild); return <>
           <Eyebrow>From “{q.arc.query}”</Eyebrow>
           <h2 className="text-[17px] leading-[1.25] font-extrabold">Use this as your research question?</h2>
           <p className="t-body m-0 font-semibold">“{asking.text}”</p>
