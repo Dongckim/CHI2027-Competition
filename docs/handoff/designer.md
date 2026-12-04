@@ -596,3 +596,4 @@ Figma 갱신: 07p "Do you have a paper at CHI?"(950:2182)와 07r "Is this your p
 ## 46. 주제 질문 중복 ARC, + Add 토스트 (2026-12-03, 디자이너 확인 전)
 - 사용자 「단어를 넣었을때 Topic에 대한 질문들이 생기는데, 그 질문들이 여러번 클릭하면 똑같은 ARC가 계속 생겨」: 이미 만든 질문이면 그 ARC를 다시 열고 "Opened your ARC for this question", 저장 중 두 번째 탭은 무시. 측정: 빠른 3번 탭 + 나중에 1번 더 → ARC 1개.
 - 사용자 「통합검색에서 ADD하면 어디 mypick에 추가되는지도 모르겠어서 추가하면 팝업으로 어디에 저장되었다 뜨게」: + Add는 My picks가 아니라 My CHI(내 하루)에 들어감. 토스트를 "Added to My CHI · Tue 14:15", "Removed from My CHI", 겹치면 "Added to My CHI. It overlaps …"로. ⋯의 My picks는 "Added to My picks in “질문” on Home". 문구는 해석(확인 전).
+- 사용자 「지금 MYPicks가 어디에 추가 되는지 모르겠어」: My picks는 그 질문 Home 믹스 맨 앞 "My picks" 타일. 토스트에 **View** 버튼을 추가해 누르면 그 질문을 열고 My picks 믹스로 감(Undo 옆). + Add 토스트의 View는 My CHI 탭으로(이미 My CHI면 없음). 해석(확인 전).
