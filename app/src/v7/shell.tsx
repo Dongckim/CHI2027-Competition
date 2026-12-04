@@ -2,6 +2,7 @@
 // full-screen overlay, the toast with Undo, count-up numbers, the open question with its mixes, and the next talk in My day.
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Splash } from '../splash';
 import { useArcs, saveArc } from '../arc/store';
 import { engineFor, type Arc } from '../engine';
 import { useNow } from '../clock.js';
@@ -68,6 +69,7 @@ export function Page({ children, className, label, tabs, bg, bare }: { children:
 export function PageFallback() {
   const route = useV7Route(), head = route.split('/')[0];
   const tab = (['home', 'search', 'mychi'] as TabId[]).find(t => t === head) ?? (IN_APP.test(route) ? lastTab : null);
+  if (!tab) return <Splash />; // a first screen (Welcome, a link) waits on the launch screen, not white
   return <div className="flex min-h-dvh flex-col"><div className="flex-1" />{tab && <TabChrome active={tab} />}</div>;
 }
 

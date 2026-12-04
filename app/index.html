@@ -7,6 +7,8 @@
   <title>ARC</title>
   <!-- Added to the Home Screen it is an app of its own: Safari keeps its data past the 7 days it keeps a site's (11/25) -->
   <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
   <link rel="apple-touch-icon" href="/icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -15,7 +17,8 @@
   <meta name="theme-color" content="#f7f8fa">
 </head>
 <body>
-  <div id="root"></div>
+  <!-- the launch screen until the app draws (Figma v8 Splash 1292:3854); React replaces it, app/src/splash.tsx is the same -->
+  <div id="root"><div role="status" aria-label="ARC is loading" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#f7f8fa"><svg width="168" height="90" viewBox="0 0 168 90" aria-hidden="true"><path d="M6 84A78 78 0 0 1 162 84" fill="none" stroke="#14161b" stroke-width="4"/><text x="84" y="83" text-anchor="middle" font-family="'Google Sans Flex', Inter, system-ui, sans-serif" font-size="32" font-weight="700" letter-spacing="1" fill="#5a6070">ARC</text></svg></div></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

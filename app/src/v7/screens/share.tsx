@@ -325,7 +325,7 @@ export function Received({ payload }: { payload: string }) {
           {/* what ARC is, for a friend who has never seen it: under the shared question, not above it (UX review 12/02: the
               first thing on the screen was the explainer, not what was sent) */}
           <div className="rise t-body-small flex flex-col gap-[4px] rounded-[14px] border border-v7-line bg-v7-card px-[14px] py-[12px]">
-            <span><b>New to ARC?</b> It finds the CHI talks that relate to a question: findings on it, when it holds, and other angles.</span>
+            <span><b>New to ARC?</b> It finds the CHI talks that relate to a question: the closest ones, ones in another setting, and another lens.</span>
             <div><TextLink onClick={() => { update(s => setQuery(s, '')); push('ask'); }}>Make your own</TextLink></div>
           </div>
           <div className="flex flex-col">

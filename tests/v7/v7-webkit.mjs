@@ -59,7 +59,7 @@ try {
   await tap('See my mixes');
   R.check('13 mixes', await text('Made for your question') && await page.waitForFunction(() => !document.body.innerText.includes('Reading CHI talks'), null, { timeout: 15000 }).then(() => true, () => false));
   await wide('13');
-  await page.locator('main button').filter({ hasText: /reports this/i }).first().tap();
+  await page.locator('main button').filter({ hasText: /closest/i }).first().tap();
   R.check('15 mix by touch', await text('Not useful?'));
   await wide('15');
   await page.locator('main .t-title-row').first().tap();

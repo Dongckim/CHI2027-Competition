@@ -115,7 +115,7 @@ const ARC: P[] = [
           <div className="flex items-center justify-between px-[12px]"><span className="text-[13px] font-semibold tracking-[0.06em] text-v7-accent">ARC</span><span className="text-[12px] font-semibold text-v7-muted">CHI 2026</span></div>
           <b className="px-[12px] text-[17px] leading-[1.2] font-semibold tracking-[-0.01em]">Do AI explanations increase user trust?</b>
           <div className="mx-[12px] flex h-[8px] gap-[3px] overflow-hidden rounded-full">{(['agree', 'depends', 'angle'] as Kind[]).map((k, j) => <span key={k} style={{ flex: [4, 1, 3][j], background: KIND[k].color }} />)}</div>
-          <span className="px-[12px] text-[12px] font-semibold">4 report this · 1 shows when it holds · 3 other angles</span>
+          <span className="px-[12px] text-[12px] font-semibold">4 closest · 1 in another setting · 3 other lenses</span>
         </div>
         <div className="px-[12px] py-[8px]"><span className="t-label-semibold block text-[13px] leading-[1.25]">Do AI explanations increase user trust?</span><span className="text-[12px] text-v7-muted">arc2027.com</span></div>
       </div>

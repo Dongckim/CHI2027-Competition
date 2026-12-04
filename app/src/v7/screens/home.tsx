@@ -45,7 +45,7 @@ const themeIndex = (mixes: Mix[], m: Mix) => mixes.filter(x => x.kind === 'theme
 /** 13: how the talks relate, not a verdict on them (feedback 12/04: 「의도적으로 편을 가르는 방향은 … 학계에서 출판된 논문에 대한 평가는
  *  peer review system을 거치기 때문에 조금 더 조심」). Only when nothing reports on it head-on does it say so. */
 export function relationLine(agree: number, depends: number) {
-  return !agree && !depends ? 'No talk here reports on it head-on. The other angles come closest.' : 'How CHI talks relate to your question';
+  return !agree && !depends ? 'No talk here studies it head-on. Another lens comes closest.' : 'How CHI talks relate to your question';
 }
 
 // ── Small parts ──
@@ -167,6 +167,38 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
   return (
     <>
       {q.mode === 'topic' ? <TopicBlock q={q} onShare={onShare} /> : <AnswerBlock q={q} revealed={revealed} done={done} onShare={onShare} />}
+      {/* who to meet and what to ask, right under the question: ARC is for meeting people and asking at talks, not for sorting
+          papers (feedback 12/04; 사용자 「소셜 기능을 앞으로 꺼내요 … 질문 카드 바로 아래에」) */}
+      {done && (people.length > 0 || upcoming[0]) && (
+        <section aria-label="Meet and ask" className="rise flex flex-col gap-[10px]">
+          {people.length > 0 && <>
+            <Shelf title={q.mode === 'topic' ? 'People near this topic' : 'People near your question'} />
+            <div className="v7-rail -mx-[18px] flex gap-[12px] px-[18px] pb-[4px]">
+              {people.map(t => {
+                const k = kindIn(q.arc, q.wild, t.key);
+                return (
+                  <button key={t.key} type="button" onClick={() => push(`person/${encodeURIComponent(t.person)}`)}
+                    className="flex w-[92px] shrink-0 flex-col items-center gap-[2px] text-center">
+                    <span aria-hidden="true" className="mb-[4px] grid size-[56px] place-items-center rounded-full text-[14px] font-extrabold text-white" style={{ background: k ? KIND[k].color : 'var(--v7-ink)' }}>{initials(t.first)}</span>
+                    <span className="t-label-small line-clamp-2 min-h-[2.4em]">{t.first}</span>
+                    <span className="t-fine text-v7-muted">Talk<br />{t.when}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </>}
+          {upcoming[0] && (
+            <Card>
+              <span className="t-eyebrow text-v7-muted">At your next talk · {upcoming[0].when}</span>
+              <span className="t-label-semibold line-clamp-2">{upcoming[0].title}</span>
+              <div className="flex flex-wrap gap-[8px] pt-[2px]">
+                <GhostButton onClick={() => push(`talk/${encodeURIComponent(upcoming[0].key)}/ask`)}>Ask the authors</GhostButton>
+                {q.arc.tribe && <GhostButton onClick={() => push(`talk/${encodeURIComponent(upcoming[0].key)}/find`)}>Find each other</GhostButton>}
+              </div>
+            </Card>
+          )}
+        </section>
+      )}
       <p className="rise t-body-small text-v7-muted"><b className="text-v7-ink tabular-nums">{inDay}</b> of {plural(q.keys.length, 'talk')} in your day</p>
       <div className="rise"><Segments label="View" value={view} onChange={x => setView(q.arc.id, x as 'mix' | 'day')} options={[{ id: 'mix', name: 'By mix' }, { id: 'day', name: 'By day' }]} /></div>
       {view === 'day' ? <ByDay q={q} p={p} now={now} /> : <>
@@ -190,24 +222,6 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
         <>
           {liveList.length > 1 && <><Shelf title="On now" /><div>{liveList.filter(t => t !== liveCard).map(t => <TalkItem key={t.key} k={t.key} kind={kindIn(q.arc, q.wild, t.key)} />)}</div></>}
           {soon.length > 0 && <><Shelf title={soonTitle} /><div>{soon.slice(0, 3).map(t => <TalkItem key={t.key} k={t.key} kind={kindIn(q.arc, q.wild, t.key)} />)}</div></>}
-          {people.length > 0 && (
-            <>
-              <Shelf title={q.mode === 'topic' ? 'People near this topic' : 'People near your question'} />
-              <div className="v7-rail rise -mx-[18px] flex gap-[12px] px-[18px] pb-[4px]">
-                {people.map(t => {
-                  const k = kindIn(q.arc, q.wild, t.key);
-                  return (
-                    <button key={t.key} type="button" onClick={() => push(`person/${encodeURIComponent(t.person)}`)}
-                      className="flex w-[92px] shrink-0 flex-col items-center gap-[2px] text-center">
-                      <span aria-hidden="true" className="mb-[4px] grid size-[56px] place-items-center rounded-full text-[14px] font-extrabold text-white" style={{ background: k ? KIND[k].color : 'var(--v7-ink)' }}>{initials(t.first)}</span>
-                      <span className="t-label-small line-clamp-2 min-h-[2.4em]">{t.first}</span>
-                      <span className="t-fine text-v7-muted">Talk<br />{t.when}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
         </>
       )}
       </>}
@@ -307,7 +321,7 @@ function NoDepends({ arc }: { arc: Arc }) {
   return (
     <Card>
       <span className="flex items-center gap-[6px]"><Glyph kind="depends" size={16} /><Eyebrow>{KIND.depends.name}</Eyebrow></span>
-      <span className="t-body">No talk in the programme reports when it holds.</span>
+      <span className="t-body">No talk in the programme looks at it in another setting.</span>
       <div className="flex flex-wrap gap-x-[14px]">
         {explore && <TextLink onClick={() => { update(s => setQuery(s, explore)); push(makePath()); }}>Explore “{explore}” as a topic</TextLink>}
         <TextLink onClick={() => askEdit(arc.query)}>Ask a narrower question</TextLink>
