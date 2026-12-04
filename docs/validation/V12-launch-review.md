@@ -131,3 +131,24 @@
 검사(수정 뒤): typecheck 통과, contracts:check 통과, npm test 204/204, v7-check 261/261, v7-webkit 56/56, qa:auto 10/10(처음 실행에서 perf·requests 실패 → 두 검사가 옛 v6 주소에 기대던 것을 고쳐 다시 PASS, 나머지 8개는 같은 코드에서 PASS).
 
 남은 것: requests 검사를 v7 흐름으로 옮기기(지금은 ?ui=v6), /api/why 프롬프트의 판정 요구(아래 보고, 사용자 OK 전 미적용), 실제 Claude 출력 확인(로컬 .env.local은 Claude 꺼짐 → 프리뷰에서 `tests/.why-sample.mjs`로).
+
+## 문구 묶음 (2026-12-04, 브랜치 `fix/v12-copy`, 사용자 붙여넣기 「2. 문구 묶음 (한 PR) … 3. P1-4 … 4. v7-webkit …」)
+
+| ID | 무엇을 | 증거 (`V12-copy/{before,after}/`) |
+|---|---|---|
+| P1-5 | 이미 내 하루에 든 줄에 "✓ In My CHI", 검색 안내 "＋ adds a talk to a question’s My picks, or to My CHI before your first question" | `search.png` |
+| P1-6 | 질문 하나 = question, ARC = 앱: All questions / Your questions / Add to my questions / Make it yours / Pick the questions… / Bring your questions here? | `mychi-sheet.png`, `pick-sheet.png`, `received.png` |
+| P1-9 | Home "In 1h" 목록이 카드의 발표 다음부터, 미니 플레이어는 자기가 가리키는 발표 화면에서 숨김 | `home.png`, `talk-mini.png` |
+| P1-10 | 타일 제목 = 이름(Wildcard), 이름 반복 줄 삭제(주제·My picks 타일만 남김) | `home.png` |
+| P1-11 | ARCHITECTURE: "After your first question, the app, programme and engine work offline; Q&A, notes and translation need a connection." | — |
+| P2-13/14/15 | 채팅 문장 "How CHI 2026 talks relate to “…”", Welcome "Leave with the talks and people that matter to it.", Home 낭독 라벨 | `share-sheet.png`, `welcome.png` |
+| P2-18 | 삭제일 "13 June 2027" (가이드, README, PRIVACY, ARCHITECTURE) | `guide-privacy.png`, `privacy.png` |
+| P2-19 | "your network address is held in memory briefly for request limits, never written to storage" (Privacy 화면, PRIVACY.md) | `privacy.png` |
+| P2-22 | README 02·03·04를 "How do AI explanations affect user trust?"로 다시 찍음(04의 미니 플레이어 자기 가리킴도 사라짐) | `docs/readme/` |
+| v7-webkit | 중간에 멈추면 "ran to the end" 실패 줄(일부러 멈춘 사본 FAIL 1 of 1), 실제 56/56 멈춤 없음 | — |
+
+판정 표현 재검색(앱·문서·서버 공유 문장): 화면에 보이는 것 0. 남은 것은 Q&A의 "answers"("The author answers in the session", "want answered too": 저자가 답한다는 뜻), 내부 이름(AnswerBlock·AnswerBar·verdict·agree), 화면에 안 쓰이는 `sessionReason`(app/src/arc/why.js:84–91, "N talks answer your question", 테스트에서만 호출), Claude에 보내는 스키마 설명 `card: 'The number of the result card that answers the question.'`(why.js:19).
+
+P1-4 실제 출력: 미확인. #213 프리뷰는 로그인 없이 열리지만 `/api/why`가 `{"off":true}`(프리뷰 환경에 WHY_ENABLED·키 없음). 프로덕션은 쓰지 않음.
+
+검사: npm test 204/204, typecheck 통과, contracts:check 통과, v7-check 261/261, v7-webkit 56/56, qa:auto 10/10.
