@@ -183,6 +183,9 @@ try {
   // 01 → tour → 05
   check('01 Welcome', await has('Bring one question'), { hash: await route() });
   await layout('01');
+  // Privacy from the credit line (사용자 12/04): what stays, what is sent, what is public, what ARC never does
+  await press('Privacy'); check('Privacy opens from the credit line', await has('Stays on this phone', 4000) && await has('Sent, not kept') && await has('Never'));
+  await layout('privacy');
   await send('Page.navigate', { url: `${BASE}#/v7/home` });
   check('24 empty Home', await has('Start with one question'));
   await layout('24');
