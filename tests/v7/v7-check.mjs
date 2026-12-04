@@ -465,17 +465,15 @@ try {
     await press('After CHI');
     check('37 Asked at talks lists the question with its state', await has('asked at talks', 3000) && await has(QT, 2000) && /Waiting|Talk ended/.test(await text()) && !/✓ Answered/.test(await text()));
   }
-  // 13 reveal: the answer card is its final height from the first frame (it grew ~75 px at the end and pushed the tiles)
+  // 13 first Home: a skeleton until every part is in, then the whole page at once (사용자 12/04 「스켈레톤 UI 있다가 데이터 다 오면」)
   {
     const arcId = await ev(`JSON.parse(localStorage.getItem('arc.device')).v7?.current ?? null`);
     if (arcId) {
       await ev(`sessionStorage.setItem('v7.reveal', ${JSON.stringify(arcId)})`);
       await send('Page.navigate', { url: `${BASE}#/v7/home` });
-      await has('Reading CHI talks');
-      const h0 = await ev(`Math.round(document.querySelector('section[aria-label="How CHI talks relate to your question"]')?.getBoundingClientRect().height ?? 0)`);
-      await has('not a verdict', 9000); await waitFor(`!document.body.innerText.includes('Making mix')`, 9000); await settle();
-      const h1 = await ev(`Math.round(document.querySelector('section[aria-label="How CHI talks relate to your question"]')?.getBoundingClientRect().height ?? 0)`);
-      check('13 reveal: the answer card keeps its height (no jump at the end)', h0 > 0 && Math.abs(h1 - h0) <= 2, { h0, h1 });
+      const sk = await waitFor(`!!document.querySelector('main [aria-busy=true]') && !document.querySelector('section[aria-label="How CHI talks relate to your question"]')`, 5000);
+      const whole = await waitFor(`!document.querySelector('main [aria-busy=true]') && ['How CHI talks relate to your question', 'Meet and ask'].every(l => document.querySelector('section[aria-label="' + l + '"]')) && document.querySelectorAll('main button.v7-press').length >= 3`, 9000);
+      check('13 first Home: skeleton, then card, people and tiles together', sk != null && whole != null, { sk, whole });
     }
   }
   // Another question? opens 05 empty (it used to keep the last question in the box)
