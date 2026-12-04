@@ -17,8 +17,34 @@
   <meta name="theme-color" content="#f7f8fa">
 </head>
 <body>
-  <!-- the launch screen until the app draws (Figma v8 Splash 1292:3854); React replaces it, app/src/splash.tsx is the same -->
-  <div id="root"><div role="status" aria-label="ARC is loading" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#f7f8fa"><svg width="168" height="90" viewBox="0 0 168 90" aria-hidden="true"><path d="M6 84A78 78 0 0 1 162 84" fill="none" stroke="#14161b" stroke-width="4"/><text x="84" y="83" text-anchor="middle" font-family="'Google Sans Flex', Inter, system-ui, sans-serif" font-size="32" font-weight="700" letter-spacing="1" fill="#5a6070">ARC</text></svg></div></div>
+  <div id="root"></div>
+  <!-- The launch screen (Figma v8 Splash 1292:3854), one element over the app from the first byte: the arc draws, ARC comes in,
+       and when the first screen is drawn under it (window.__arcReady, from the first Page) it fades away. Never swapped for
+       another copy, so nothing blinks; system font, so the word does not change face; gone after 8 s whatever happens. -->
+  <style>
+    #arc-splash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:#f7f8fa;transition:opacity .35s ease}
+    #arc-splash.out{opacity:0;pointer-events:none}
+    #arc-splash path{stroke-dasharray:246;stroke-dashoffset:246;animation:arc-draw .6s cubic-bezier(.4,0,.2,1) .05s forwards}
+    #arc-splash text{opacity:0;animation:arc-in .35s ease .35s forwards}
+    @keyframes arc-draw{to{stroke-dashoffset:0}}
+    @keyframes arc-in{to{opacity:1}}
+    @media (prefers-reduced-motion:reduce){#arc-splash path,#arc-splash text{animation:none;stroke-dashoffset:0;opacity:1}#arc-splash{transition:none}}
+  </style>
+  <div id="arc-splash" role="status" aria-label="ARC is loading"><svg width="168" height="90" viewBox="0 0 168 90" aria-hidden="true"><path d="M6 84A78 78 0 0 1 162 84" fill="none" stroke="#14161b" stroke-width="4"/><text x="84" y="83" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, system-ui, sans-serif" font-size="32" font-weight="700" letter-spacing="1" fill="#5a6070">ARC</text></svg></div>
+  <script>
+    (function () {
+      var gone = false;
+      window.__arcReady = function () {
+        if (gone) return; gone = true;
+        var el = document.getElementById('arc-splash'); if (!el) return;
+        if (navigator.webdriver) { el.remove(); return; } // automated checks look at the screens, not the launch
+        var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // at least long enough for the arc to finish drawing, so it never flashes
+        setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, still ? 0 : 400); }, Math.max(0, 750 - performance.now()));
+      };
+      setTimeout(window.__arcReady, 8000);
+    })();
+  </script>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

@@ -4,6 +4,7 @@
 // so its sheets, popups and keyboard code (innerWidth, innerHeight, visualViewport, position: fixed) work unchanged.
 // The address follows the frame (hash kept in sync both ways); the QR is drawn here, nothing is fetched.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { markFirstDrawn } from './splash';
 import { qrPath } from './screens/arc/Share';
 
 // v7 (the default) is light: the drawn status bar and home indicator are ink; the earlier screens (?ui=v6) were dark
@@ -19,6 +20,7 @@ export const phoneUrl = (href: string) => {
 };
 
 export function Desktop() {
+  useEffect(() => { markFirstDrawn(); }, []);
   const frame = useRef<HTMLIFrameElement>(null);
   const [href, setHref] = useState(location.href);
   const [box, setBox] = useState({ w: innerWidth, h: innerHeight });

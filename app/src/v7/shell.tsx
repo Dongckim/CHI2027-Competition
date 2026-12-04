@@ -2,7 +2,7 @@
 // full-screen overlay, the toast with Undo, count-up numbers, the open question with its mixes, and the next talk in My day.
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Splash } from '../splash';
+import { Splash, firstDrawn, markFirstDrawn } from '../splash';
 import { useArcs, saveArc } from '../arc/store';
 import { engineFor, type Arc } from '../engine';
 import { useNow } from '../clock.js';
@@ -47,6 +47,7 @@ let lastTab: TabId = 'home';
 export function Page({ children, className, label, tabs, bg, bare }: { children: ReactNode; className?: string; label: string; tabs?: TabId; bg?: string; bare?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => { ref.current?.querySelectorAll<HTMLElement>('.rise').forEach((el, i) => el.style.setProperty('--i', String(Math.min(i, 8)))); });
+  useEffect(() => { markFirstDrawn(); }, []);
   const route = useV7Route(), head = route.split('/')[0];
   if (tabs) lastTab = tabs;
   const inApp = tabs ?? (IN_APP.test(route) || head === 'present' ? lastTab : null);
@@ -69,7 +70,7 @@ export function Page({ children, className, label, tabs, bg, bare }: { children:
 export function PageFallback() {
   const route = useV7Route(), head = route.split('/')[0];
   const tab = (['home', 'search', 'mychi'] as TabId[]).find(t => t === head) ?? (IN_APP.test(route) ? lastTab : null);
-  if (!tab) return <Splash />; // a first screen (Welcome, a link) waits on the launch screen, not white
+  if (!tab) return firstDrawn ? <div className="min-h-dvh" /> : <Splash />; // only the very first screen waits on the launch screen; later moves never flash it
   return <div className="flex min-h-dvh flex-col"><div className="flex-1" />{tab && <TabChrome active={tab} />}</div>;
 }
 
