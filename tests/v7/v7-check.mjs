@@ -269,6 +269,10 @@ try {
   await ev(`document.querySelector('main [aria-label^="More for "]').click()`);
   await has('My picks', 3000); await press('Add to a question’s My picks');
   check('26 ⋯ adds to My picks', await has('Added to My picks', 4000) && await has('✓ In My picks', 3000));
+  // the toast's View opens that question's My picks (사용자 12/03 「MYPicks가 어디에 추가 되는지 모르겠어」), Back returns to the results
+  await pressNow('View');
+  check('26 toast View opens My picks', await waitFor(`location.hash.includes('/mix/') && location.hash.endsWith('/P')`, 4000) != null && await waitFor(`document.querySelector('main')?.getAttribute('aria-label') === 'Yours: My picks'`, 4000) != null);
+  await ev('history.back()'); await waitFor(`!!document.querySelector('main [aria-label^="More for "]')`, 8000);
   const addLabel = await ev(`document.querySelector('main button[aria-pressed="false"] .sr-only')?.parentElement?.innerText ?? null`);
   await ev(`document.querySelector('main button[aria-pressed="false"] .sr-only')?.parentElement?.click()`);
   check('26 + Add puts a talk in your day, then reads ✓ Added', /Add/.test(addLabel ?? '')

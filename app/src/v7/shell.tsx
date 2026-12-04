@@ -15,7 +15,7 @@ import { useV7, setWild, toggleSaved, addToDay, removeFromDay, mineOf } from './
 import { clashWith } from './overlap.js';
 import { useProgramme, type Programme, type Talk } from './programme';
 import { mixesOf, modeOf, picksMix, type Mix } from './mixes';
-import { push, useV7Route } from './nav';
+import { push, tab, useV7Route } from './nav';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -167,7 +167,7 @@ export function FullOverlay({ open, onClose, label, children }: { open: boolean;
 }
 
 // ── Toast ──
-type ToastItem = { id: number; text: string; undo?: () => void; at: number };
+type ToastItem = { id: number; text: string; undo?: () => void; view?: () => void; at: number };
 let toastNow: ToastItem | null = null, toastId = 0, toastTimer = 0;
 const toastListeners = new Set<() => void>();
 const emitToast = () => toastListeners.forEach(l => l());
@@ -188,8 +188,9 @@ export function useUndoArrive<T extends HTMLElement>() {
   return ref;
 }
 /** A short note at the bottom for 4.2 s; with `undo`, an Undo button that reverses the change. */
-export function toast(text: string, undo?: () => void) {
-  toastNow = { id: ++toastId, text, undo, at: Date.now() };
+/** `view`: a View button that opens where the thing went (사용자 12/03 「MYPicks가 어디에 추가 되는지 모르겠어」). */
+export function toast(text: string, undo?: () => void, view?: () => void) {
+  toastNow = { id: ++toastId, text, undo, view, at: Date.now() };
   emitToast();
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => { toastNow = null; emitToast(); }, 4200);
@@ -213,6 +214,7 @@ export function Toaster() {
       {shown && (
         <div key={shown.id} role="status" className={cx('v7-toast t-body-small flex items-center gap-[10px] rounded-[12px] bg-v7-ink px-[14px] text-v7-app shadow-[0_12px_34px_rgba(20,25,40,.14)]', t ? 'pointer-events-auto' : 'v7-toast-out')}>
           <span className="min-w-0 flex-1 py-[11px]">{shown.text}</span>
+          {shown.view && <button type="button" className="t-label-small min-h-[44px] min-w-[44px] shrink-0 text-[#aebcff]" onClick={() => { const go = shown.view!; toastNow = null; emitToast(); go(); }}>View</button>}
           {shown.undo && <button type="button" className="t-label-small min-h-[44px] min-w-[44px] shrink-0 text-[#aebcff]" onFocus={() => clearTimeout(toastTimer)} onBlur={() => { clearTimeout(toastTimer); toastTimer = window.setTimeout(() => { toastNow = null; emitToast(); }, 4200); }} onClick={() => { undoAt = performance.now(); shown.undo!(); toastNow = null; emitToast(); }}>Undo</button>}
         </div>
       )}
@@ -335,7 +337,7 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: 
     const c = clashWith(slotOf(t), day), ct = c && p.talk(c.key);
     if (t.end != null && t.end <= now) { toast('Added to My CHI. This talk has already ended', () => removeFromDay([k])); return; }
     // says where it went: + is your day in My CHI, not My picks (사용자 12/03 「ADD하면 어디 … 추가되는지도 모르겠어서 … 어디에 저장되었다 뜨게」)
-    toast(ct ? `Added to My CHI. It overlaps ${ct.title.length > 40 ? `${ct.title.slice(0, 39)}…` : ct.title} (${ct.when?.split(' ').pop()})` : `Added to My CHI${t.when ? ` · ${t.when}` : ""}`, () => removeFromDay([k]));
+    toast(ct ? `Added to My CHI. It overlaps ${ct.title.length > 40 ? `${ct.title.slice(0, 39)}…` : ct.title} (${ct.when?.split(' ').pop()})` : `Added to My CHI${t.when ? ` · ${t.when}` : ""}`, () => removeFromDay([k]), location.hash.startsWith('#/v7/mychi') ? undefined : () => tab('mychi'));
   };
   const close = (run: () => void) => () => { setOpen(false); run(); };
   return (

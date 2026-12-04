@@ -650,7 +650,7 @@ function PickRow({ k, kind, why }: { k: string; kind?: Kind; why?: string }) {
   const inAny = mine.some(a => (v.picks[a.id] ?? []).includes(k));
   const toggleIn = (arcId: string, query: string) => {
     if ((v.picks[arcId] ?? []).includes(k)) { removePick(arcId, k); toast(`Removed from My picks in “${short(query)}”`, () => addPick(arcId, k)); }
-    else { addPick(arcId, k); toast(`Added to My picks in “${short(query)}” on Home`, () => removePick(arcId, k)); }
+    else { addPick(arcId, k); toast(`Added to My picks in “${short(query)}” on Home`, () => removePick(arcId, k), () => { setCurrent(arcId); push(`mix/${arcId}/P`); }); }
   };
   const press = () => (mine.length === 1 ? toggleIn(mine[0].id, mine[0].query) : setChoosing(true));
   if (!mine.length) return <TalkItem k={k} kind={kind} why={why} />;
