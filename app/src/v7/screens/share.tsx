@@ -57,7 +57,8 @@ export function ShareSheet({ arc, open, onClose }: { arc: Arc | null; open: bool
   };
   // a phone: the system share sheet (Messages, KakaoTalk, Slack…) is one tap to a person; a laptop: copy the link
   const canSend = typeof navigator !== 'undefined' && typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
-  const send = async () => { try { await navigator.share({ title: arc.query, text: shareLine(arc), url }); } catch { /* closed by the person */ } };
+  // the link alone: with text too, Messages sent two bubbles (a line and the card); the card already says it all (사용자 12/04)
+  const send = async () => { try { await navigator.share({ url }); } catch { /* closed by the person */ } };
   return (
     <>
       <Sheet open={open && view === 'share'} onClose={onClose} label="Share">

@@ -24,7 +24,7 @@ test('og: a 1200×630 PNG for a link, for any script, and for a broken link; cac
 test('share page points og:image at /api/og for the same link, large card', () => {
   const p = encodeLink(arc);
   const html = sharePage(p, 'https://arc.example');
-  assert.ok(html.includes(`<meta property="og:image" content="https://arc.example/api/og?d=${p}&amp;v=5">`));
+  assert.ok(html.includes(`<meta property="og:image" content="https://arc.example/api/og?d=${p}&amp;v=6">`));
   assert.match(html, /summary_large_image/);
   assert.ok(!sharePage('broken', 'https://arc.example').includes('og:image'));
 });
