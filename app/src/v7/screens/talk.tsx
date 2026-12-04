@@ -356,8 +356,8 @@ export function TalkView({ k }: { k: string }) {
           ? <PrimaryButton size="small" onClick={() => push(`${talkPath(k)}/ask`)}>Ask during the talk</PrimaryButton>
           : <>
             {inDay
-              ? <GhostButton aria-pressed className="border-v7-ink" onClick={() => { removeFromDay([k]); toast('Removed from your day', () => addToDay([k])); }}><span className="v7-pop">✓ In your day</span></GhostButton>
-              : <PrimaryButton size="small" aria-pressed={false} onClick={() => { addToDay([k]); toast('Added to your day', () => removeFromDay([k])); }}>Add to my day</PrimaryButton>}
+              ? <GhostButton aria-pressed className="border-v7-ink" onClick={() => { removeFromDay([k]); toast('Removed from My CHI', () => addToDay([k])); }}><span className="v7-pop">✓ In your day</span></GhostButton>
+              : <PrimaryButton size="small" aria-pressed={false} onClick={() => { addToDay([k]); toast(`Added to My CHI${t.when ? ` · ${t.when}` : ""}`, () => removeFromDay([k])); }}>Add to my day</PrimaryButton>}
             <GhostButton aria-pressed={saved} className={saved ? 'border-v7-ink' : undefined} onClick={() => { toggleSaved(k); toast(saved ? 'Removed from Saved' : 'Saved to My CHI', () => toggleSaved(k)); }}>
               <span key={String(saved)} className="v7-pop">{saved ? '✓ Saved' : 'Save'}</span>
             </GhostButton>
@@ -649,8 +649,8 @@ function PickRow({ k, kind, why }: { k: string; kind?: Kind; why?: string }) {
   const [choosing, setChoosing] = useState(false);
   const inAny = mine.some(a => (v.picks[a.id] ?? []).includes(k));
   const toggleIn = (arcId: string, query: string) => {
-    if ((v.picks[arcId] ?? []).includes(k)) { removePick(arcId, k); toast(`Removed from My picks · ${short(query)}`, () => addPick(arcId, k)); }
-    else { addPick(arcId, k); toast(`Added to My picks · ${short(query)}`, () => removePick(arcId, k)); }
+    if ((v.picks[arcId] ?? []).includes(k)) { removePick(arcId, k); toast(`Removed from My picks in “${short(query)}”`, () => addPick(arcId, k)); }
+    else { addPick(arcId, k); toast(`Added to My picks in “${short(query)}” on Home`, () => removePick(arcId, k)); }
   };
   const press = () => (mine.length === 1 ? toggleIn(mine[0].id, mine[0].query) : setChoosing(true));
   if (!mine.length) return <TalkItem k={k} kind={kind} why={why} />;

@@ -326,12 +326,21 @@ function TopicBlock({ q, onShare }: { q: Question; onShare: () => void }) {
   const [res, setRes] = useState<{ count: number; list: TopicQ[] } | null | 'error'>(null);
   const [own, setOwn] = useState('');
   useEffect(() => { let live = true; topicQuestions(q.arc.query).then(r => live && setRes(r), () => live && setRes('error')); return () => { live = false; }; }, [q.arc.query]);
+  // a topic question you already opened opens that ARC again, not a copy (사용자 12/03 「여러번 클릭하면 똑같은 ARC가 계속 생겨」);
+  // `busy` stops a second tap while the first is still saving
+  const arcs = useArcs(), busy = useRef(false);
   const open = async (t: TopicQ) => {
-    const arc: Arc = { ...t.arc, id: newArcId(), createdAt: Date.now(), source: 'mine', query: t.text };
-    await saveArc(arc);
-    try { sessionStorage.setItem('v7.reveal', arc.id); } catch { /* no storage */ }
-    setCurrent(arc.id);
-    toast('Now showing who says yes and where it depends');
+    const same = (arcs ?? []).find(a => a.source === 'mine' && a.query.trim().toLowerCase() === t.text.trim().toLowerCase());
+    if (same) { setCurrent(same.id); toast('Opened your ARC for this question'); return; }
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const arc: Arc = { ...t.arc, id: newArcId(), createdAt: Date.now(), source: 'mine', query: t.text };
+      await saveArc(arc);
+      try { sessionStorage.setItem('v7.reveal', arc.id); } catch { /* no storage */ }
+      setCurrent(arc.id);
+      toast('Now showing who says yes and where it depends');
+    } finally { busy.current = false; }
   };
   const askOwn = () => { const t = own.trim(); if (!t) return; update(s => setQuery(s, t)); push(makePath()); };
   const n = q.keys.length, count = res && res !== 'error' ? res.count : null;

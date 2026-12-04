@@ -272,7 +272,7 @@ try {
   const addLabel = await ev(`document.querySelector('main button[aria-pressed="false"] .sr-only')?.parentElement?.innerText ?? null`);
   await ev(`document.querySelector('main button[aria-pressed="false"] .sr-only')?.parentElement?.click()`);
   check('26 + Add puts a talk in your day, then reads ✓ Added', /Add/.test(addLabel ?? '')
-    && await waitFor(`/Added to your day|It overlaps|already ended/.test(document.body.innerText) && !!document.querySelector('main button[aria-pressed="true"] .sr-only')`, 4000) != null);
+    && await waitFor(`/Added to My CHI|It overlaps|already ended/.test(document.body.innerText) && !!document.querySelector('main button[aria-pressed="true"] .sr-only')`, 4000) != null);
   // Back to the search keeps the results and where you were (사용자 12/03 「다시 백하면 스크롤이 초기화」)
   await ev('window.scrollTo(0, 700)'); await sleep(300);
   const sy0 = await ev('scrollY');
