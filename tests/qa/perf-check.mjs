@@ -37,7 +37,7 @@ try {
   // the service worker's own fetches (precache) are another target: count them through the browser target
   const t0 = Date.now();
   await tab.send('Page.navigate', { url: `${base}#/v7/welcome` }); // v7's first screen (old v6 addresses now redirect, V12 P1-2)
-  const ms01 = await tab.waitFor(`/Bring one question/.test(document.body.innerText)`, 30000);
+  const ms01 = await tab.waitFor(`/Bring one question/i.test(document.body.innerText)`, 30000);
   const navMs = await tab.ev(`Math.round(performance.now())`); // from this page's navigation start
   const bytes01 = bytes;
   const swReady = await tab.waitFor(`navigator.serviceWorker.ready.then(async r => !!r.active && (await Promise.all((await caches.keys()).map(async k => (await (await caches.open(k)).keys()).length))).reduce((a, b) => a + b, 0) >= 100)`, 180000);
