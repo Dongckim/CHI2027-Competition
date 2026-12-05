@@ -1,15 +1,15 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="brand/app-icon-readme-dark.png">
-  <img src="brand/app-icon-readme.png" width="88" alt="ARC">
+  <source media="(prefers-color-scheme: dark)" srcset="/docs/brand/app-icon-readme-dark.png">
+  <img src="/docs/brand/app-icon-readme.png" width="88" alt="ARC">
 </picture>
 
 <h2>Accessibility</h2>
 
 <p>A conference this diverse needs a tool that works for everyone in the room.</p>
 
-<a href="#at-a-glance">At a glance</a> · <a href="#how-we-test">How we test</a> · <a href="#known-gaps">Known gaps</a> · <a href="#feedback">Feedback</a> · <a href="../README.md">README</a>
+<a href="#at-a-glance">At a glance</a> · <a href="#how-we-test">How we test</a> · <a href="#known-gaps">Known gaps</a> · <a href="#feedback">Feedback</a> · <a href="/README.md">README</a>
 
 </div>
 
@@ -51,7 +51,7 @@ We also treat access as more than the screen. CHI brings first-timers, people re
 <details>
 <summary>Why one axe rule is replaced</summary>
 <br>
-axe's <code>target-size</code> rule counts a row scrolled under the sticky tab bar as covered. We check touch targets with our own, stricter 44 px test instead. The checks live in <a href="../tests/v7/"><code>tests/v7/</code></a>; commands are in <a href="DEVELOPMENT.md">Development</a>.
+axe's <code>target-size</code> rule counts a row scrolled under the sticky tab bar as covered. We check touch targets with our own, stricter 44 px test instead. The checks live in <a href="/tests/v7/"><code>tests/v7/</code></a>; commands are in <a href="/docs/DEVELOPMENT.md">Development</a>.
 </details>
 
 ## Known gaps
@@ -70,5 +70,5 @@ Found a barrier? Please [open an issue](https://github.com/Dongckim/CHI2027-Comp
 <br>
 
 <div align="center">
-<sub>ARC is an independent entry to the CHI 2027 Digital Experience Competition. <a href="../README.md">Back to README</a></sub>
+<sub>ARC is an independent entry to the CHI 2027 Digital Experience Competition. <a href="/README.md">Back to README</a></sub>
 </div>
