@@ -14,6 +14,8 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/Dongckim/CHI2027-Competition?style=flat-square&color=57606a"></a>
 </p>
 
+<p><a href="JUDGES.md"><b>For judges: ARC in three minutes</b></a></p>
+
 <p><a href="https://arc2027.com"><b>Open arc2027.com</b></a> · <a href="https://youtu.be/yqyV2Qx1Q6I">Demo video</a> · <a href="docs/FEATURES.md">Features</a> · <a href="docs/ACCESSIBILITY.md">Accessibility</a> · <a href="docs/PRIVACY.md">Privacy</a></p>
 
 <table>
