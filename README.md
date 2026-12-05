@@ -9,6 +9,13 @@
 
 <p><b>ARC</b> · Academic Research Compass</p>
 
+<p>
+  <a href="https://arc2027.com"><img alt="Live: arc2027.com" src="https://img.shields.io/badge/live-arc2027.com-2c47c9?style=flat-square"></a>
+  <a href="docs/ACCESSIBILITY.md"><img alt="Accessibility: WCAG 2.2 AA" src="https://img.shields.io/badge/accessibility-WCAG%202.2%20AA-1a7f37?style=flat-square"></a>
+  <a href="docs/PRIVACY.md"><img alt="Privacy: no accounts, on-device" src="https://img.shields.io/badge/privacy-no%20accounts%20%C2%B7%20on--device-1a7f37?style=flat-square"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/Dongckim/CHI2027-Competition?style=flat-square&color=57606a"></a>
+</p>
+
 <p><a href="https://arc2027.com"><b>Open arc2027.com</b></a> · <a href="https://youtu.be/yqyV2Qx1Q6I">Demo video</a> · <a href="docs/FEATURES.md">Features</a> · <a href="docs/ACCESSIBILITY.md">Accessibility</a> · <a href="docs/PRIVACY.md">Privacy</a></p>
 
 <br><br>
