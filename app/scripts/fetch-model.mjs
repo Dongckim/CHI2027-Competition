@@ -4,12 +4,19 @@
 // The package must check out against MODEL_SHA256 and hold only plain relative files, or the build stops with the cause.
 // Unpacked in Node (fflate for zip and gzip, the tar headers read here), so the build needs no unzip/tar command.
 import { createHash } from 'node:crypto';
+import { brotliCompressSync, constants } from 'node:zlib';
 import { mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { unzipSync, gunzipSync } from 'fflate';
 
 export const sha256 = buf => createHash('sha256').update(buf).digest('hex');
+/** The files the engine worker reads (app/src/engine/ondevice.worker.js `read`): top-level .json/.npy, not the examples. */
+export const readByEngine = name => !name.includes('/') && /\.(json|npy)$/.test(name) && !name.startsWith('example_');
+/** About what the phone downloads: those files brotli-compressed at quality 4. On arc2027.com (12/04) that gave 26.78 MB
+ *  against 27.32 MB measured on the wire (−2%); quality 11 gave 25.34 MB. Building says "about N MB" from it. */
+export const wireBytes = files => files.filter(f => readByEngine(f.name))
+  .reduce((n, f) => n + brotliCompressSync(f.data, { params: { [constants.BROTLI_PARAM_QUALITY]: 4, [constants.BROTLI_PARAM_SIZE_HINT]: f.data.length } }).length, 0);
 /** Names that could be written outside the folder (absolute, drive letters, "..") or that are empty. */
 export const unsafeNames = names => names.filter(n => !n || n.startsWith('/') || /^[a-zA-Z]:/.test(n) || n.split(/[\\/]/).includes('..'));
 
@@ -77,8 +84,9 @@ async function main() {
   // The model's file list and version, outside /model/ (that path is cached for a year): the worker answers the engine's
   // "is this file there?" from it (a missing file under /model/ can come back as the app page) and asks each file with
   // ?v=<sha>, so a new release is new URLs.
-  writeFileSync(join(dist, 'model.json'), JSON.stringify({ sha256: got, files: Object.fromEntries(files.map(f => [f.name, f.data.length])) }));
-  console.log(`model: ${(pkg.length / 1e6).toFixed(1)} MB, ${files.length} files → dist/model/ (sha256 ${got.slice(0, 12)}…)`);
+  const wire = wireBytes(files);
+  writeFileSync(join(dist, 'model.json'), JSON.stringify({ sha256: got, wire, files: Object.fromEntries(files.map(f => [f.name, f.data.length])) }));
+  console.log(`model: ${(pkg.length / 1e6).toFixed(1)} MB, ${files.length} files → dist/model/, about ${(wire / 1048576).toFixed(1)} MB to download (sha256 ${got.slice(0, 12)}…)`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch(e => { console.error(e.message); process.exit(1); });
