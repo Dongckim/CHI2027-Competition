@@ -1,15 +1,17 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/app-icon-readme-dark.png">
-  <img src="docs/brand/app-icon-readme.png" width="168" alt="ARC">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.png">
+  <img src="docs/readme/banner-light.png" width="100%" alt="ARC. Start with your question. Find your CHI. An entry to the ACM CHI 2027 Digital Experience Competition. A phone shows the Closest to your question mix.">
 </picture>
 
-<h3>Start with your question. Find your CHI.</h3>
+<br><br>
 
-<a href="https://arc2027.com"><b>Open arc2027.com</b></a> · <a href="https://youtu.be/yqyV2Qx1Q6I">Demo video</a> · <a href="docs/PRIVACY.md">Privacy</a> · <a href="docs/ACCESSIBILITY.md">Accessibility</a>
+<p><b>ARC</b> · Academic Research Compass</p>
 
-<br>
+<p><a href="https://arc2027.com"><b>Open arc2027.com</b></a> · <a href="https://youtu.be/yqyV2Qx1Q6I">Demo video</a> · <a href="docs/FEATURES.md">Features</a> · <a href="docs/ACCESSIBILITY.md">Accessibility</a> · <a href="docs/PRIVACY.md">Privacy</a></p>
+
+<br><br>
 
 <table>
   <tr>
@@ -19,27 +21,53 @@
   </tr>
 </table>
 
-<br><br>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.png">
-  <img src="docs/readme/hero-light.png" width="860" alt="ARC on a phone: Home with your question, a talk with the reason it is here, and My CHI">
-</picture>
+<sub>An independent entry to the CHI 2027 Digital Experience Competition. Not affiliated with or endorsed by ACM or CHI.</sub>
 
 </div>
 
-ARC is a mobile web app for attendees of ACM CHI. Type the question you came to CHI with, and ARC finds the talks, the people and the questions to ask around it, then turns them into your week.
+<br>
 
-ARC is an independent entry to the CHI 2027 Digital Experience Competition. It is not affiliated with or endorsed by ACM or CHI.
+## Why ARC
+
+Most people come to CHI with a question from their own work. Then they open the programme: thousands of talks, parallel rooms, five days. The official app tells you when and where things happen, but not which talks matter to your question, or who else is asking it.
+
+ARC is built around one idea: **connecting**. It connects your question to the talks, the talks to the people behind them, all of it to your week, and your week to what you take home.
 
 ## What it does
 
-- **Four mixes for your question.** ARC reads every CHI talk and picks up to ten in four mixes, fewer when fewer talks fit: **Closest**, **In another setting**, **Another lens** and **Wildcard**. Each pick shows the sentence from its own abstract that put it there. ARC shows how talks relate to your question; it never judges the work.
-- **People and questions.** See the authors near your question, ask them during their talk, and tap **Me too** on questions others asked.
-- **Your week.** Add talks to **My CHI**. ARC shows real overlaps, walking times and what's next.
-- **For first-timers.** Two short guides: *CHI 101* and *How ARC works*.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <b>Ask one question</b><br>
+      ARC reads every talk and picks up to ten in four mixes: <i>Closest</i>, <i>In another setting</i>, <i>Another lens</i> and <i>Wildcard</i>. Each pick quotes the sentence from its own abstract that put it there. ARC shows how talks relate; it never judges the work.
+    </td>
+    <td width="50%" valign="top">
+      <b>Meet the people</b><br>
+      See the authors near your question. Ask them anonymously during a talk while others tap <i>Me too</i>, then use <i>Find each other</i> to meet afterwards. Presenting? Start from your own paper.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>Plan your week</b><br>
+      <i>My CHI</i> turns picks into a plan, flags real overlaps, shows walking times between rooms and keeps what's next one glance away. It works offline after the first visit.
+    </td>
+    <td width="50%" valign="top">
+      <b>Take it home</b><br>
+      <i>After CHI</i> keeps what you heard and saved, and the questions you asked, as a reading list with DOI links. First-timers get <i>CHI 101</i>, a short guide to how the week works.
+    </td>
+  </tr>
+</table>
 
-More: live translation, sharing by link, author mode and an *After CHI* reading list. See [Features](docs/FEATURES.md).
+More: live translation, sharing by link or QR code, and research neighbourhoods. See [Features](docs/FEATURES.md).
+
+## Built for everyone
+
+- **WCAG 2.2 AA** on the main screens, light and dark, with zero serious or critical axe issues on the main flows.
+- **Screen readers:** tested with VoiceOver on iPhone; focus follows every screen change.
+- **Text, colour and motion:** 4.5:1 contrast measured from pixels, 200% text, shapes as well as colours, reduced motion respected.
+- **Language and bandwidth:** live translation across languages; nothing heavy downloads until you start a question.
+
+What's built, what's planned and how we test: [Accessibility](docs/ACCESSIBILITY.md).
 
 ## How it works
 
@@ -55,22 +83,34 @@ flowchart LR
   style pad fill:none,stroke:none
 ```
 
-- **One source.** Only the official CHI programme feed. No scraping, no made-up papers.
-- **Matching on the phone.** An on-device engine places your question among the talks. After the first visit, your schedule works offline.
-- **Evidence, not opinions.** Every pick quotes its own abstract. The optional Claude note is labelled *Generated by AI*; if it fails, only the quote is shown.
+**We built our own dataset before writing the app,** so the phone never needs a large language model to understand the programme.
 
-Details, tech stack and model licences: [Architecture](docs/ARCHITECTURE.md).
+- **Programme.** Every paper is organised into research neighbourhoods, topic bundles and the questions those papers study, each linked to its evidence. The dataset was built offline with Claude Opus 5.5 and Qwen; the app ships only the results. When you ask, the closest papers decide where you fit: fast, offline and explainable.
+- **Venue.** The feed's floor plans have no scale, so we used the venue's own top-down plans, checked their scale against the printed room sizes, and built a walking map in metres that already includes step-free routes.
+
+Tech stack and model licences: [Architecture](docs/ARCHITECTURE.md).
 
 ## Privacy
 
-- **No accounts.** Your plans, saves and history stay on your phone.
-- **Sent, not stored:** your question and matched public abstracts go to Claude for the short "why it's here" note; your voice goes to Soniox during live translation.
-- **Public on purpose:** questions you ask authors (anonymous, deleted 13 June 2027) and links you share.
-- **Never:** analytics, trackers or ads. Details in [Privacy](docs/PRIVACY.md).
+| Where your data goes | What happens |
+| :-- | :-- |
+| **Stays on your phone** | Your questions, plans, saves and history. No accounts. |
+| **Sent, not stored** | Your question and matched public abstracts go to Claude for the short note; your voice goes to Soniox while you translate. |
+| **Public on purpose** | Questions you ask authors, anonymous and deleted on 13 June 2027; links you choose to share. |
+| **Never** | Analytics, trackers or ads. |
+
+Details: [Privacy](docs/PRIVACY.md).
+
+## Roadmap
+
+1. **Live programme sync.** Pick up new versions of the official feed, so room and time changes reach your plan.
+2. **Fully on-device explanations.** Replace the Claude API with our own engine.
+3. **Consistent results.** A structured ranking, so the same question returns the same talks.
+4. **Insightful After CHI.** A recap of how your talks connect to your question, and what to read next.
+5. **Durable plans.** A restorable backup that survives cleared browser data, with no accounts.
+6. **Step-free routes.** An elevator-only option for walking times in My CHI.
 
 ## Run it locally
-
-Requires Node 20.19 or later.
 
 ```bash
 npm ci
@@ -79,8 +119,10 @@ npm run data:build chi2026   # normalise into data/build (no network)
 npm run dev                  # http://localhost:5173
 ```
 
-Run `npm test` for unit tests and `npm run qa:auto` for the full browser checks. All commands: [Development](docs/DEVELOPMENT.md).
+Requires Node 20.19 or later. Tests: `npm test`, and `npm run qa:auto` for the full browser checks. All commands: [Development](docs/DEVELOPMENT.md).
+
+The CHI 2027 programme is not yet published, so ARC runs on CHI 2026 data with a demo clock, shown on screen.
 
 ## Licence
 
-Code: [MIT](LICENSE). Programme data © ACM CHI, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/); data derived from it under `data/` keeps that licence.
+Code under [MIT](LICENSE). Programme data © ACM CHI, licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/); data derived from it under `data/` keeps that licence.
