@@ -1,0 +1,171 @@
+# v7-check accessibility lines, 2026-12-04, commit b98bec9 (same app as main e2275e5)
+# command: npm run build && node --experimental-websocket tests/v7/v7-check.mjs   (headless Chrome, 390x844, reduced motion)
+# result: v7-check: 261/261
+
+ok   01: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   01: axe serious 0  {"axe":[]}
+ok   01: contrast in light mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   01: contrast in dark mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   01: 390×664 bars cover nothing  {"covered":[]}
+ok   privacy: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   privacy: axe serious 0  {"axe":[]}
+ok   privacy: contrast in light mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   privacy: contrast in dark mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   privacy: 390×664 bars cover nothing  {"covered":[]}
+ok   28: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   28: axe serious 0  {"axe":[]}
+ok   28: contrast in light mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   28: contrast in dark mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   28: 390×664 bars cover nothing  {"covered":[]}
+ok   06: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   06: axe serious 0  {"axe":[]}
+ok   06: contrast in light mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   06: contrast in dark mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   06: 390×664 bars cover nothing  {"covered":[]}
+ok   02: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   02: axe serious 0  {"axe":[]}
+ok   02: contrast in light mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   02: contrast in dark mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   02: 390×664 bars cover nothing  {"covered":[]}
+ok   02a: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   02a: axe serious 0  {"axe":[]}
+ok   02a: contrast in light mode (axe + 44 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   02a: contrast in dark mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   02a: 390×664 bars cover nothing  {"covered":[]}
+ok   02b: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   02b: axe serious 0  {"axe":[]}
+ok   02b: contrast in light mode (axe + 19 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   02b: contrast in dark mode (axe + 3 from pixels)  {"bad":[],"low":[],"lowest":17.03}
+ok   02b: 390×664 bars cover nothing  {"covered":[]}
+ok   05 focus is in the question field  {"on":"TEXTAREA"}
+ok   05: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   05: axe serious 0  {"axe":[]}
+ok   05: contrast in light mode (axe + 2 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   05: contrast in dark mode (axe + 2 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   05: 390×664 bars cover nothing  {"covered":[]}
+ok   09: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   09: axe serious 0  {"axe":[]}
+ok   09: contrast in light mode (axe + 5 from pixels)  {"bad":[],"low":[],"lowest":7.36}
+ok   09: contrast in dark mode (axe + 5 from pixels)  {"bad":[],"low":[],"lowest":7.36}
+ok   09: 390×664 bars cover nothing  {"covered":[]}
+ok   11: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   11: axe serious 0  {"axe":[]}
+ok   11: contrast in light mode (axe + 1 from pixels)  {"bad":[],"low":[],"lowest":7.36}
+ok   11: contrast in dark mode (axe + 1 from pixels)  {"bad":[],"low":[],"lowest":7.36}
+ok   11: 390×664 bars cover nothing  {"covered":[]}
+ok   13: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   13: axe serious 0  {"axe":[]}
+ok   13: contrast in light mode (axe + 4 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   13: contrast in dark mode (axe + 2 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   13: 390×664 bars cover nothing  {"covered":[]}
+ok   14: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   14: axe serious 0  {"axe":[]}
+ok   14: contrast in light mode (axe + 1 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   14: contrast in dark mode (axe + 1 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   14: 390×664 bars cover nothing  {"covered":[]}
+ok   15: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   15: axe serious 0  {"axe":[]}
+ok   15: contrast in light mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   15: contrast in dark mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   15: 390×664 bars cover nothing  {"covered":[]}
+ok   16 focus is on the talk title  {"on":"H1"}
+ok   16: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   16: axe serious 0  {"axe":[]}
+ok   16: contrast in light mode (axe + 4 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   16: contrast in dark mode (axe + 4 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   16: 390×664 bars cover nothing  {"covered":[]}
+ok   27: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   27: axe serious 0  {"axe":[]}
+ok   27: contrast in light mode (axe + 1 from pixels)  {"bad":[],"low":[],"lowest":18.1}
+ok   27: contrast in dark mode (axe + 1 from pixels)  {"bad":[],"low":[],"lowest":18.1}
+ok   27: 390×664 bars cover nothing  {"covered":[]}
+ok   26: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   26: axe serious 0  {"axe":[]}
+ok   26: contrast in light mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   26: contrast in dark mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   26: 390×664 bars cover nothing  {"covered":[]}
+ok   26-pick: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   26-pick: axe serious 0  {"axe":[]}
+ok   26-pick: contrast in light mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   26-pick: contrast in dark mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   26-pick: 390×664 bars cover nothing  {"covered":[]}
+ok   17: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   17: axe serious 0  {"axe":[]}
+ok   17: contrast in light mode (axe + 3 from pixels)  {"bad":[],"low":[],"lowest":5.37}
+ok   17: contrast in dark mode (axe + 3 from pixels)  {"bad":[],"low":[],"lowest":5.37}
+ok   17: 390×664 bars cover nothing  {"covered":[]}
+ok   20: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   20: axe serious 0  {"axe":[]}
+ok   20: contrast in light mode (axe + 1 from pixels)  {"bad":[],"low":[],"lowest":6.28}
+ok   20: contrast in dark mode (axe + 1 from pixels)  {"bad":[],"low":[],"lowest":6.28}
+ok   20: 390×664 bars cover nothing  {"covered":[]}
+ok   23: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   23: axe serious 0  {"axe":[]}
+ok   23: contrast in light mode (axe + 8 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   23: contrast in dark mode (axe + 6 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   23: 390×664 bars cover nothing  {"covered":[]}
+ok   23-choose: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   23-choose: axe serious 0  {"axe":[]}
+ok   23-choose: contrast in light mode (axe + 6 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   23-choose: contrast in dark mode (axe + 4 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   23-choose: 390×664 bars cover nothing  {"covered":[]}
+ok   27-week: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   27-week: axe serious 0  {"axe":[]}
+ok   27-week: contrast in light mode (axe + 3 from pixels)  {"bad":[],"low":[],"lowest":18.1}
+ok   27-week: contrast in dark mode (axe + 3 from pixels)  {"bad":[],"low":[],"lowest":18.1}
+ok   27-week: 390×664 bars cover nothing  {"covered":[]}
+ok   37: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   37: axe serious 0  {"axe":[]}
+ok   37: contrast in light mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   37: contrast in dark mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   37: 390×664 bars cover nothing  {"covered":[]}
+ok   31: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   31: axe serious 0  {"axe":[]}
+ok   31: contrast in light mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   31: contrast in dark mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   31: 390×664 bars cover nothing  {"covered":[]}
+ok   32: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   32: axe serious 0  {"axe":[]}
+ok   32: contrast in light mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   32: contrast in dark mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   32: 390×664 bars cover nothing  {"covered":[]}
+ok   34: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   34: axe serious 0  {"axe":[]}
+ok   34: contrast in light mode (axe + 1 from pixels)  {"bad":[],"low":[],"lowest":6.28}
+ok   34: contrast in dark mode (axe + 1 from pixels)  {"bad":[],"low":[],"lowest":6.28}
+ok   34: 390×664 bars cover nothing  {"covered":[]}
+ok   36: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   36: axe serious 0  {"axe":[]}
+ok   36: contrast in light mode (axe + 4 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   36: contrast in dark mode (axe + 4 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   36: 390×664 bars cover nothing  {"covered":[]}
+ok   08: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   08: axe serious 0  {"axe":[]}
+ok   08: contrast in light mode (axe + 1 from pixels)  {"bad":[],"low":[],"lowest":7.36}
+ok   08: contrast in dark mode (axe + 1 from pixels)  {"bad":[],"low":[],"lowest":7.36}
+ok   08: 390×664 bars cover nothing  {"covered":[]}
+ok   15b: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   15b: axe serious 0  {"axe":[]}
+ok   15b: contrast in light mode (axe + 1 from pixels)  {"bad":[],"low":[],"lowest":18.1}
+ok   15b: contrast in dark mode (axe + 1 from pixels)  {"bad":[],"low":[],"lowest":18.1}
+ok   15b: 390×664 bars cover nothing  {"covered":[]}
+ok   19: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   19: axe serious 0  {"axe":[]}
+ok   19: contrast in light mode (axe + 3 from pixels)  {"bad":[],"low":[],"lowest":6.28}
+ok   19: contrast in dark mode (axe + 3 from pixels)  {"bad":[],"low":[],"lowest":6.28}
+ok   19: 390×664 bars cover nothing  {"covered":[]}
+ok   13b: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   13b: axe serious 0  {"axe":[]}
+ok   13b: contrast in light mode (axe + 5 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   13b: contrast in dark mode (axe + 2 from pixels)  {"bad":[],"low":[],"lowest":5.91}
+ok   13b: 390×664 bars cover nothing  {"covered":[]}
+ok   13b-ask: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   13b-ask: axe serious 0  {"axe":[]}
+ok   13b-ask: contrast in light mode (axe + 1 from pixels)  {"bad":[],"low":[],"lowest":18.1}
+ok   13b-ask: contrast in dark mode (axe + 1 from pixels)  {"bad":[],"low":[],"lowest":18.1}
+ok   13b-ask: 390×664 bars cover nothing  {"covered":[]}
+ok   22: no sideways scroll, 44 px targets, 12 px text  {"over":0,"small":[],"tiny":[]}
+ok   22: axe serious 0  {"axe":[]}
+ok   22: contrast in light mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   22: contrast in dark mode (axe + 0 from pixels)  {"bad":[],"low":[],"lowest":null}
+ok   22: 390×664 bars cover nothing  {"covered":[]}
