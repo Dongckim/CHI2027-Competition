@@ -62,7 +62,7 @@ export function Welcome() {
       <div className="flex flex-1 flex-col items-center justify-center gap-[16px] pb-[48px] text-center">
         <Eyebrow className="rise">CHI 2027</Eyebrow>
         <div className="flex flex-col items-center gap-[12px]">
-          <h1 className="text-[36px] leading-[1.12] font-bold tracking-[-0.01em]"><span className="s7-ln">Bring one question.</span><span className="s7-ln">Leave with the talks and people that matter to it.</span></h1>
+          <h1 className="text-[36px] leading-[1.12] font-bold tracking-[-0.01em]"><span className="s7-ln">Bring one question.</span><span className="s7-ln">Find your CHI.</span></h1>
           <Lead className="rise">ARC reads every CHI talk<br />and makes mixes for your week.</Lead>
         </div>
       </div>

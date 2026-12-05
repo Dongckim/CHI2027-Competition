@@ -1,7 +1,7 @@
 {
   "name": "ARC · Academic Research Compass",
   "short_name": "ARC",
-  "description": "Bring one question. ARC makes mixes of CHI talks for it. Unofficial. Stays on your phone.",
+  "description": "Bring one question. Find your CHI. ARC makes mixes of CHI talks for it. Unofficial. Stays on your phone.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Page, Card, Shelf, Empty, Eyebrow, Lead, Fine, Sheet, toast, useQuestion, useUndoArrive, useMyDay, isLive, TalkItem, Credit, BottomAction, openSaved } from '../shell';
 import { Back, GhostButton, PrimaryButton, LiveBadge, Tag, Field, Glyph, Segments, type Kind } from '../ui';
-import { useProgramme, abstractOf, longDay, shortDay, DAYS, type Programme, type Talk } from '../programme';
+import { useProgramme, abstractOf, longDay, shortDay, DAYS, plain, type Programme, type Talk } from '../programme';
 import { kindIn, WHAT } from '../mixes';
 import { makePath, useV7, setV7, toggleSaved, addToDay, removeFromDay, addPick, removePick, setCurrent, mineOf, otherPapersOf, toggleHidden } from '../state';
 import { ChooseOne, DayGrid, slotOf, useQuestionOf } from './byday';
@@ -346,7 +346,7 @@ export function TalkView({ k }: { k: string }) {
           : abs ? <details className="group">
               <summary className="t-label-semibold relative flex min-h-[25px] cursor-pointer list-none items-center text-v7-accent before:absolute before:-inset-y-[10px] before:inset-x-0 before:content-['']">
                 <span className="group-open:hidden">Read the abstract ›</span><span className="hidden group-open:inline">Hide the abstract</span></summary>
-              <p className="t-body text-v7-muted">{abs.normalize('NFKC')}</p>
+              <p className="t-body text-v7-muted">{plain(abs)}</p>
             </details>
           : !node?.evidence && <p className="t-body text-v7-muted">{abs === null ? 'The abstract needs a connection.' : 'No abstract in the programme.'}</p>}
         {t.doi && <a href={t.doi} target="_blank" rel="noreferrer" className="t-label-semibold relative mt-[6px] inline-flex min-h-[25px] items-center self-start text-v7-accent before:absolute before:-inset-y-[10px] before:inset-x-0 before:content-['']">Read the paper (ACM DL) ›</a>}
