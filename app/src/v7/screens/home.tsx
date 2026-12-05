@@ -23,7 +23,7 @@ import { Back, Field, GhostButton, Glyph, IconButton, KIND, MixTile, PendingTile
 import { makePath, useV7, addToDay, removeFromDay, setCurrent, setWild, choose, unchoose, pairKey, setV7, addPick, removePick, addToMix, removeFromMix, setView, mineOf, type V7 } from '../state';
 import { useProgramme, chiTalks, DAYS, longDay, shortDay, dateNum, initials, type Programme, type Talk } from '../programme';
 import { WHAT, kindIn, plainOf, BAR_KINDS, mixesOf, type Mix } from '../mixes';
-import { push, tab } from '../nav';
+import { push, tab, replace } from '../nav';
 import { ShareSheet } from './share';
 import { ByDay } from './byday';
 import { PasteLink } from './talk';
@@ -81,18 +81,10 @@ export function Home() {
   const q = useQuestion(), p = useProgramme(), now = useNow(), arcs = useArcs(), v = useV7(), dev = useDevice();
   const [share, setShare] = useState(false);
   const over = p ? isOver(now, { days: DAYS, timeZone: p.tz }) : false;
-  if (q === undefined || !p) return <Page label="Home" tabs="home"><p role="status" className="t-body text-v7-muted">Loading…</p></Page>;
-  if (!q) {
-    return (
-      <Page label="Home" tabs="home">
-        <div className="flex flex-col items-center gap-[14px] pt-[60px] text-center">
-          <h1 className="rise t-title-page">Start with one question.</h1>
-          <p className="rise t-body text-v7-muted">ARC makes mixes of CHI talks for it.</p>
-          <PrimaryButton className="rise" onClick={askNew}>Ask a question</PrimaryButton>
-        </div>
-      </Page>
-    );
-  }
+  // no question yet (Browse the programme, then Home): Welcome again, not a second "Start with one question" page
+  // (사용자 12/04 「Start One Question 페이지 지우고 아직 질문이 하나도 없으면, 다시 welcome 페이지로」)
+  useEffect(() => { if (q === null) replace('welcome'); }, [q]);
+  if (q === undefined || !p || !q) return <Page label="Home" tabs="home"><p role="status" className="t-body text-v7-muted">Loading…</p></Page>;
   // the greeting follows the same clock as the rest of the page, the demo clock outside CHI, in the venue's time zone
   // (V13 fresh judge: "Good afternoon" beside "Tue 10:00"; replaces 12/03 「Good Morning 도 시간 맞춰서」, which used the phone's clock)
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: p.tz, hour: '2-digit', hourCycle: 'h23' }).format(now));

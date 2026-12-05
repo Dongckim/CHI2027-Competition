@@ -194,8 +194,7 @@ try {
   await press('Privacy'); check('Privacy opens from the credit line', await has('Stays on this phone', 4000) && await has('Sent, not kept') && await has('Never'));
   await layout('privacy');
   await send('Page.navigate', { url: `${BASE}#/v7/home` });
-  check('24 empty Home', await has('Start with one question'));
-  await layout('24');
+  check('24 Home with no question opens Welcome', await waitFor(`location.hash === '#/v7/welcome'`, 5000) != null && await has('Bring one question'));
   await send('Page.navigate', { url: `${BASE}#/v7/mychi` });
   check('28 empty My CHI', await has('Nothing in your day on'));
   await layout('28');
