@@ -4,7 +4,7 @@
 
 | Feature | What you can do |
 |---|---|
-| **Ask one question** | Type a question or just a word. ARC reads every CHI talk and picks up to a dozen for your question, in four mixes: **Closest** to your question, **In another setting**, **Another lens**, and a **Wildcard** worth a look. Every pick shows the sentence from its own abstract that put it there. |
+| **Ask one question** | Type a question or just a word. ARC reads every CHI talk and picks up to ten for your question, in four mixes: **Closest** to your question, **In another setting**, **Another lens**, and a **Wildcard** worth a look. Every pick in the first three mixes quotes the sentence from its own abstract that put it there. |
 | **Meet and ask** | *People near your question* are the first authors of the talks around it. At your next talk, ask the authors before or during it; others tap **Me too** and the most wanted rise. *Find each other* shows a shape on your phone so people with a similar question can spot you. |
 | **Plan your week** | **+** puts a talk in an ARC's My picks; a swipe right saves it. Your day lives in **My CHI** with walking times, overlaps to choose between, and a mini player for what is next. |
 | **Talk across languages** | Put the phone between you and tap to talk: live translation, never recorded. |
