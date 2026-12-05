@@ -38,6 +38,9 @@ PARSE = [
      "clinicians"),
     ("effect of haptic feedback on presence in VR", "relation", "haptic feedback", "presence", "?", "vr"),
     ("Do smart glasses help with everyday tasks?", "relation", "smart glasses", "everyday tasks", "+", ""),
+    ("What are the benefits of voice assistants for older adults?", "relation", "voice assistants", "", "+",
+     "older adults"),
+    ("What role does trust play in AI adoption?", "relation", "trust", "ai adoption", "?", ""),
     ("VR presence", "topic", "vr presence", "", "?", ""),
     ("What is accessibility research asking now?", "open", None, "", "?", ""),
 ]
@@ -412,6 +415,10 @@ def main():
         nd = next((n for n in out["nodes"] if n["id"] == 230165), None)
         if nd and not nd["reason"]["match"]:
             errs.append("its reason does not say what meets the question")
+        # (12/5, a tester) the quote under it is a result, not the gap the study starts from
+        for n in out["nodes"]:
+            if n["mix"]["tag"] == "agree" and A.BACKGROUND.search(n["reason"]["quote"]["text"]):
+                errs.append(f"{n['id']} quotes background under Agrees: {n['reason']['quote']['text'][:80]}")
         if out["answer"]["counts"]["agree"] == 0 and "split" in out["answer"]["line"]:
             errs.append("answer card says split with no talk on either side")
         empty = eng.handle({"screen": "arc", "question": "Does VR help stroke rehabilitation?", "when": "week",
