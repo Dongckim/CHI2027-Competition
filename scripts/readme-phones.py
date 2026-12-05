@@ -1,9 +1,9 @@
-"""README "What it does" phones: docs/readme/phone-{ask,people,plan,home}.png from the 390x844@2x screens, in the
+"""README "What it does" phones: docs/readme/phone-{ask,why,hood,share}.png from the 390x844@2x screens, in the
 banner's phone frame (scripts/readme-banner.py), on a transparent ground so they sit on GitHub's light and dark pages.
 Run from the repo root: python3 scripts/readme-phones.py   (needs Pillow; Inter from node_modules/@fontsource/inter)"""
 from PIL import Image, ImageDraw, ImageFont
 
-SHOTS = {'ask': 'docs/readme/02-home.png', 'people': 'docs/readme/04-talk.png', 'plan': 'docs/readme/05-mychi.png', 'home': 'docs/readme/07-after.png'}
+SHOTS = {n: f'docs/readme/screen-{n}.png' for n in ('ask', 'why', 'hood', 'share')}  # arc2027.com, 390x844 @2x, light, Tue 10:00
 PW, S = 420, 3  # screen width in px (shown at 200 px: sharp on a 2x display), supersampling for round edges
 font = lambda sz: ImageFont.truetype('node_modules/@fontsource/inter/files/inter-latin-600-normal.woff', sz)
 
