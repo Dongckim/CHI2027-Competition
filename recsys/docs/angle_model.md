@@ -677,3 +677,15 @@ What the judge still finds:
 - Generic lines remain ("Same outcome, another factor.").
 
 A rule that took a card ending in the question's head word ("assistance") as an instance changed nothing on the judged pairs and lowered holdout Support precision (0.43 → 0.40), so it was left out.
+
+## 12/5: a talk on exactly the question, when the question has no outcome
+
+The app team reported that "Do voice assistants help older adults?" gave two talks and the line "No talk here studies it head-on", while the search put *Non-Linear Journeys with Voice Assistants: … Older Adults* second. The question has a factor (voice assistants) and people (older adults) but no outcome: "help" names none. No result card can be matched to a missing outcome, so the talk was judged Same subject with confidence 0.3, and the 12/3 cut (`RING_MIN_CONF`, at most 0.3 is left out) removed it.
+
+**Fix.** For a question with no outcome, a talk whose title names both the factor and the people, and whose title or abstract contains every content word of both, is an Answer that agrees (`direct`, confidence `DIRECT_CONF` = 0.6). Its reason says "Studies your question head-on" and "It studies voice assistants and older adults, what the question asks about", quoting the abstract sentence that contains those words. A talk the cards judged as Support or Challenge keeps that verdict.
+
+The rule was first tried on every question. On the 720 gold pairs, Support precision fell from 0.62 to 0.47 (talks that study the factor and outcome without a yes result became Agrees), so it was limited to questions without an outcome. With that limit the gold scores are the same as before.
+
+The answer card also said "split between yes and it depends" when no talk was on either side. It now says "No talk here studies it head-on. Another lens comes closest.", the app's own line.
+
+The voice-assistant question is a test case (`tests/run_angle_cases.py`, 51/51) and two parity cases (306/306 identical in Python and JavaScript). Package: `model-2026-12-05`, the 12/3 release with only `angles.py` and `web/angles.mjs` changed.

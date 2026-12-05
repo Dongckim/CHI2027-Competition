@@ -22,7 +22,7 @@ The work is split into a build step, done once before the conference, and a look
 1. The question is parsed by rules into a factor, an outcome and a direction ("Does VR fidelity raise presence?" → *VR fidelity*, *presence*, up). Comparisons ("A vs B"), negations ("distrust"), statements and sentences pasted from a paper are also handled.
 2. The 20 closest talks are found by combining the on-device encoder with BM25 keyword scores.
 3. The areas of those 20 talks are counted to choose the neighbourhood, and their corners supply the themes and questions shown for a topic.
-4. Each talk is judged by matching its result cards to the question's factor and outcome. The match decides its mix, and the matching sentence is quoted as evidence. For a question taken from a shelf note, the talks listed in the note go first, in the mix the note gave them.
+4. Each talk is judged by matching its result cards to the question's factor and outcome. The match decides its mix, and the matching sentence is quoted as evidence. When the question names no outcome ("Do voice assistants help older adults?"), a talk whose title names both the factor and the people goes under *Agrees*. For a question taken from a shelf note, the talks listed in the note go first, in the mix the note gave them.
 
 The same input always gives the same output.
 
@@ -51,14 +51,14 @@ Fields the app relies on keep their names and meaning; `docs/v7_engine.md` lists
 
 | | |
 |---|---|
-| Current release | `model-2026-12-03` |
-| `MODEL_URL` | `https://github.com/Dongckim/CHI2027-Competition/releases/download/model-2026-12-03/chi2026-retriever.zip` |
-| `MODEL_SHA256` | `af5b9c7fe428e6e253fb6667a8669dbc6d550b886b5851d37a48f151bf0f49c5` |
+| Current release | `model-2026-12-05` |
+| `MODEL_URL` | `https://github.com/Dongckim/CHI2027-Competition/releases/download/model-2026-12-05/chi2026-retriever.zip` |
+| `MODEL_SHA256` | `486f0e175afc61b8d8605e67a694cbe821720ad3a3016bd6ecbf79c04757480f` |
 | Size | 29.3 MB zipped, 49 MB unpacked |
 
 To try a request outside the app, run this from the unpacked package:
 ```bash
-node web/cli.mjs arc '{"screen": "arc", "question": "Does VR fidelity really raise presence?", "view": "rings"}'
+node web/cli.mjs angles '{"screen": "arc", "question": "Does VR fidelity really raise presence?", "view": "rings"}'
 ```
 
 ## Evaluation
@@ -159,4 +159,4 @@ python tests/web_reference.py && node tests/run_web_parity.mjs
 
 LLM steps resume from their shard files, so rerunning a step skips finished items. LLM output varies slightly between runs, so use the release zip to get the exact package.
 
-Current results: angle cases 50/50, Arc cases 80/80, search cases 42/42, and identical Python/JavaScript output on 304/304 requests.
+Current results: angle cases 51/51, Arc cases 80/80, search cases 42/42, and identical Python/JavaScript output on 306/306 requests.
