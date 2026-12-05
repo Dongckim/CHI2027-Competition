@@ -689,3 +689,18 @@ The rule was first tried on every question. On the 720 gold pairs, Support preci
 The answer card also said "split between yes and it depends" when no talk was on either side. It now says "No talk here studies it head-on. Another lens comes closest.", the app's own line.
 
 The voice-assistant question is a test case (`tests/run_angle_cases.py`, 51/51) and two parity cases (306/306 identical in Python and JavaScript). Package: `model-2026-12-05`, the 12/3 release with only `angles.py` and `web/angles.mjs` changed.
+
+## 12/5 (afternoon): a tester's notes on question shapes, quotes and neighbourhoods
+
+A tester tried the app and sent five notes. Three point at the engine; each was checked before changing anything.
+
+**Quotes under a head-on Answer.** The morning's rule quoted the first abstract sentence that holds the question's words. That sentence is usually where the paper sets up its gap: for "Do voice assistants help older adults?", *Who wants to be nagged by AI?* sat under Agrees with "… how an assistant's agreeableness shapes explanation perception remains underexplored.", and its reason said "Goes the way your question expects." although no card had said so. Now (`_quote_on`) such a talk quotes its result sentence with the most question words, else the first sentence with them that states no background or gap (`BACKGROUND`: however, yet, remains, underexplored, lacks, …), else its first result; its reason says "Studies your question head-on." Over the 180 blind-check questions, the head-on talks were the only Agrees with this generic reason; talks placed by a card already quote their result.
+
+**Question shapes.** Questions that are not yes/no fell through to `open` and the search ran on the whole sentence: "What are the benefits of co-design with communities?" gave talks on empathy discourse and podcasts. Two shapes are now read as relations:
+- "What are the benefits / advantages of X (for Z)?" as "Are X useful for Z?": factor X, people or outcome Z, direction up.
+- "What role does X play in Y?" as "How does X affect Y?".
+The co-design question now gives co-design talks; "What are the benefits of voice assistants for older adults?" gives the two head-on talks. Shapes still read as `open`: "Why do people stop using X?", "What makes people trust X?", "How do older adults use X?".
+
+**Neighbourhoods.** "Human decision-making", "strategy" and "consulting" all went to AI & Agents. Opus gave AI & Agents as the second area of 634 talks (other areas 24–167), so the half votes of second areas lean that way. Four weightings were tried on the 180 blind-check items (second areas at 0.5, 0.25, 0, scaled by how often each area is a second area, and 0 for AI only): acceptable 77/80 questions in every case and 94–96/100 words, within one or two items. None moved those three words: of the first 20 talks for "Human decision-making", 19 are about human–AI decision making, so CHI 2026 itself puts the topic there. The weighting was left as it was.
+
+Gold scores are unchanged (on-map precision 0.871, holdout macroF1 0.534). Tests: angle cases 53/53, Arc 80/80, search 42/42, Python/JavaScript parity 309/309.
