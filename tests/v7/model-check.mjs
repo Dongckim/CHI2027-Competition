@@ -1,7 +1,7 @@
 // When the on-device engine is downloaded (V13 PR B: it was 27 MB on Welcome, before any tap). Needs the ondevice build:
 //   VITE_ENGINE=ondevice npm run build && MODEL_URL=… MODEL_SHA256=… node app/scripts/fetch-model.mjs
 //   node tests/v7/model-check.mjs
-// Welcome and an opened link fetch none of /model/; Ask starts it; Building says "about N MB" (model.json's wire);
+// Welcome fetches none of /model/; Ask starts it; Building says "about N MB" (model.json's wire);
 // offline: after Ask was reached once online a question still builds, after Welcome only it asks for a connection.
 import { existsSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -13,8 +13,6 @@ const mb = Math.round(JSON.parse(readFileSync(manifest, 'utf8')).wire / 1048576)
 const R = reporter('model');
 const server = await startServer(4397);
 const base = server.base.replace(/\/$/, '');
-// a v2 link with no quote places (the receiver's engine would find them)
-const LINK = '2.chi2026.ai.S4s44S4rijS4r9hS4xkkR4xm4R4sehR4rinT4rgnT4s6lW4re5W4rkeW4rnz.V2h5IGRvIHBlb3BsZSBvdmVyLXJlbHkgb24gQUkgcmVjb21tZW5kYXRpb25zPw.11p812i';
 const Q = 'How do AI explanations affect user trust?';
 let b, code = 1;
 const fresh = async () => {
@@ -41,14 +39,7 @@ try {
     R.check('Ask: the model starts downloading', seen.length > 0, { requests: seen.length, ms: Date.now() - t });
     await ctx.close();
   }
-  { // a shared link: the list and a talk, no model
-    const { ctx, p, seen } = await fresh();
-    await p.goto(`${base}/#/v7/r/${LINK}`);
-    const shown = await text(p, /shared a question/i, 30000); await sleep(5000);
-    await p.locator('main .t-title-row').first().click(); await text(p, /From the abstract|Why it.s here/, 10000); await sleep(3000);
-    R.check('a shared link opens without the model', shown && seen.length === 0, { shown, requests: seen.length });
-    await ctx.close();
-  }
+  // a shared link still downloads the engine to find each talk's quote (not deferred: saving it needs those quotes)
   { // Building while the model is slow: the size
     const { ctx, p } = await fresh();
     await ctx.route('**/model/**', async r => { await sleep(4000); await r.continue(); });
