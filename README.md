@@ -39,7 +39,7 @@ ARC is built around one idea: **connecting**. It connects your question to the t
   <tr>
     <td width="50%" valign="top">
       <b>Ask one question</b><br>
-      ARC reads every talk and picks up to ten in four mixes: <i>Closest</i>, <i>In another setting</i>, <i>Another lens</i> and <i>Wildcard</i>. Each pick quotes the sentence from its own abstract that put it there. ARC shows how talks relate; it never judges the work.
+      ARC reads every talk and picks up to ten in four mixes: <i>Closest</i>, <i>In another setting</i>, <i>Another lens</i> and <i>Wildcard</i>. Every pick in the first three mixes quotes the sentence from its own abstract that put it there. ARC shows how talks relate; it never judges the work.
     </td>
     <td width="50%" valign="top">
       <b>Meet the people</b><br>
@@ -65,7 +65,7 @@ More: live translation, sharing by link or QR code, and research neighbourhoods.
 - **WCAG 2.2 AA** on the main screens, light and dark, with zero serious or critical axe issues on the main flows.
 - **Screen readers:** tested with VoiceOver on iPhone; focus follows every screen change.
 - **Text, colour and motion:** 4.5:1 contrast measured from pixels, 200% text, shapes as well as colours, reduced motion respected.
-- **Language and bandwidth:** live translation across languages; nothing heavy downloads until you start a question.
+- **Language and bandwidth:** live translation across languages; nothing heavy downloads until you start a question or open a shared one.
 
 What's built, what's planned and how we test: [Accessibility](docs/ACCESSIBILITY.md).
 

@@ -31,7 +31,7 @@ We also treat access as more than the screen. CHI brings first-timers, people re
 | **Colour independence** | Each research area and each mix has a name and a shape, not just a colour. | Built |
 | **Reduced motion** | Follows the system setting on every screen. | Built |
 | **Language** | English interface and matching, a prompt to try English for other languages, and live translation for conversations across languages. | Built |
-| **Low bandwidth** | Nothing heavy downloads until you start a question. The one-time size (about 27 MB) is shown while it loads, and your schedule then works offline. | Built |
+| **Low bandwidth** | Nothing heavy downloads until you start a question or open a shared one. The one-time size (about 27 MB) is shown while it loads, and your schedule then works offline. | Built |
 | **Step-free routes** | Elevator-only walking routes are already computed from the venue plans; showing them in My CHI is next. | Planned |
 | **System and browser text size** | Respect both settings, not only in-app scaling. | Planned |
 | **Android** | Testing with TalkBack. | Planned |
@@ -60,7 +60,7 @@ We would rather tell you than have you find out.
 
 - Our checks run in headless browsers; real-device testing so far is a VoiceOver pass on iPhone.
 - We have not yet tested ARC with disabled attendees. Screen-reader users come first.
-- Text size follows in-app scaling, not yet the browser's own setting.
+- ARC does not yet fully follow the system's and the browser's text-size settings.
 - Questions in languages other than English return few or no results.
 
 ## Feedback
