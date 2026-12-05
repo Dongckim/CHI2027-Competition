@@ -5,9 +5,7 @@
   <img src="docs/readme/banner-light.png" width="100%" alt="ARC. Start with your question. Find your CHI. An entry to the ACM CHI 2027 Digital Experience Competition. A phone shows the Closest to your question mix.">
 </picture>
 
-<br><br>
-
-<p><b>ARC</b> · Academic Research Compass</p>
+<h1>ARC · Academic Research Compass</h1>
 
 <p>
   <a href="https://arc2027.com"><img alt="Live: arc2027.com" src="https://img.shields.io/badge/live-arc2027.com-2c47c9?style=flat-square"></a>
