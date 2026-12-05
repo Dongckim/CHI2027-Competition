@@ -352,8 +352,8 @@ function TabChrome({ active }: { active: TabId }) {
 // for lists of what is already past (Heard, Saved). `from` is the question the talk is added from (My CHI names it on the row).
 export type MoreItem = { label: string; sub?: string; danger?: boolean; run: () => void };
 const slotOf = (t: Talk) => ({ key: t.key, start: t.start, end: t.end, roomKey: t.roomKey });
-export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: string; kind?: import('./ui').Kind; why?: string | null; more?: MoreItem[];
-  check?: { on: boolean; toggle: () => void }; from?: string | null; noAdd?: boolean; note?: ReactNode }) {
+export function TalkItem({ k, kind, why, more, check, from, noAdd, note, pick }: { k: string; kind?: import('./ui').Kind; why?: string | null; more?: MoreItem[];
+  check?: { on: boolean; toggle: () => void }; from?: string | null; noAdd?: boolean; note?: ReactNode; pick?: boolean }) {
   const p = useProgramme(), v = useV7(), now = useNow();
   const [open, setOpen] = useState(false), [choosing, setChoosing] = useState(false);
   const arrive = useUndoArrive<HTMLDivElement>();
@@ -378,15 +378,17 @@ export function TalkItem({ k, kind, why, more, check, from, noAdd, note }: { k: 
   // ＋ asks which question's My picks it goes into, as All questions in My CHI (사용자 12/03 「add도 어느 arc에 들어갈꺼인지 정하는거로」);
   // with no ARC yet it is your day, as before. Your day is in the menu (and on the talk page).
   const picked = mine.some(a => (v.picks[a.id] ?? []).includes(k));
-  // your own talk is in your day already and is no pick: no ＋ on it (V12 P2-25, j4-06b)
-  const plus = own ? undefined : mine.length ? () => setChoosing(true) : noAdd ? undefined : add;
+  // ＋ is your day (My CHI) everywhere; only in Search (pick) it is a question's My picks, with its own folder icon
+  // (사용자 12/04 「+ 하면 당연히 MYCHI로 … 통합검색에서 +만 My Picks로」, (B) 폴더 아이콘). Your own talk: none (V12 P2-25)
+  const toPicks = !!pick && mine.length > 0;
+  const plus = own ? undefined : toPicks ? () => setChoosing(true) : noAdd ? undefined : add;
   const left = more?.[0] ? { label: more[0].label.replace(/ from .*$/, ''), run: more[0].run } : added && !noAdd ? { label: 'Remove', run: add } : undefined;
   return (
     <div ref={arrive} className="rise">
       {check
         ? <TalkRow kind={kind} title={t.title} meta={meta} checked={check.on} onCheck={check.toggle} />
-        : <TalkRow kind={kind} title={t.title} meta={meta} why={why ?? undefined} live={isLive(t, now)} note={note ?? (own ? 'Your talk' : mine.length && added ? '✓ In My CHI' : undefined)}
-            onOpen={() => push(`talk/${encodeURIComponent(k)}`)} added={mine.length ? picked : added} onAdd={plus} addTo={mine.length ? 'My picks' : 'My CHI'} saved={saved} onSave={save}
+        : <TalkRow kind={kind} title={t.title} meta={meta} why={why ?? undefined} live={isLive(t, now)} note={note ?? (own ? 'Your talk' : toPicks && added ? '✓ In My CHI' : undefined)}
+            onOpen={() => push(`talk/${encodeURIComponent(k)}`)} added={toPicks ? picked : added} onAdd={plus} addTo={toPicks ? 'a question’s My picks' : 'My CHI'} addIcon={toPicks ? 'pick' : 'add'} saved={saved} onSave={save}
             swipeLeft={left} onMore={() => setOpen(true)} />}
       <PickSheet k={k} open={choosing} onClose={() => setChoosing(false)} />
       <Sheet open={open} onClose={() => setOpen(false)} label="Talk options">

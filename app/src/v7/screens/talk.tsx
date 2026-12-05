@@ -668,8 +668,8 @@ export const useDirectory = (p: Programme | null) => {
   return d;
 };
 
-// a talk in Search, a person, an institution, a session: the same row as everywhere (＋ asks which ARC's My picks)
-const PickRow = ({ k, kind, why }: { k: string; kind?: Kind; why?: string }) => <TalkItem k={k} kind={kind} why={why} />;
+// a talk in Search: the folder-＋ puts it in a question's My picks (사용자 12/04 「통합검색에서 +만 My Picks로」)
+const PickRow = ({ k, kind, why }: { k: string; kind?: Kind; why?: string }) => <TalkItem k={k} kind={kind} why={why} pick />;
 
 function ResultRow({ title, sub, onOpen, lead }: { title: string; sub: string; onOpen: () => void; lead: ReactNode }) {
   return (
@@ -763,7 +763,7 @@ export function Search() {
         </>
       ) : (
         <>
-          <Empty>Search every CHI talk, person, institution and session. ＋ adds a talk to a question’s My picks, or to My CHI before your first question. Swipe right to save, hold for more.</Empty>
+          <Empty>Search every CHI talk, person, institution and session. The folder button adds a talk to a question’s My picks (＋ to My CHI before your first question). Swipe right to save, hold for more.</Empty>
           <Shelf title="Browse neighbourhoods" />
           <ul aria-label="Neighbourhoods" tabIndex={0} className="v7-rail rise -mx-[18px] flex gap-[10px] px-[18px] pb-[4px]">
             {TRIBES.map(tr => (
@@ -802,7 +802,7 @@ function ListPage({ label, eyebrow, title, sub, keys }: { label: string; eyebrow
         <h1 className="t-title-paper [text-wrap:pretty]">{title}</h1>
         <p className="t-fine text-v7-muted">{sub}</p>
       </div>
-      <div>{sorted.map(k => <PickRow key={k} k={k} kind={q ? kindIn(q.arc, q.wild, k) : undefined} />)}</div>
+      <div>{sorted.map(k => <TalkItem key={k} k={k} kind={q ? kindIn(q.arc, q.wild, k) : undefined} />)}</div>
       <Credit />
     </Page>
   );
@@ -1079,7 +1079,7 @@ export function PersonView({ id }: { id: string }) {
       <Shelf title="At CHI" />
       <div>{keys.map(k => {
         const t = p.talk(k), role = (rawOf(p, k)?.authors ?? [])[0] === id ? 'First author' : 'Co-author';
-        return <PickRow key={k} k={k} kind={q ? kindIn(q.arc, q.wild, k) : undefined} why={[role, t?.session].filter(Boolean).join(' · ')} />;
+        return <TalkItem key={k} k={k} kind={q ? kindIn(q.arc, q.wild, k) : undefined} why={[role, t?.session].filter(Boolean).join(' · ')} />;
       })}</div>
       <Credit />
     </Page>

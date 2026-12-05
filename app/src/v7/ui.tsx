@@ -229,8 +229,8 @@ export type RowAction = { label: string; run: () => void };
 /** A talk row as big apps do it (사용자 12/03 「B로 가자」, designer.md §47): tap = open, one trailing ＋/✓, swipe → = ♡ Save,
  *  swipe ← = Remove / Not relevant, hold = the menu. A visually hidden "More for …" button (shown on focus) is the same menu
  *  for a keyboard or a screen reader. Swipes that start at a screen edge are left to the phone's back gesture (nav.ts). */
-export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, added, onAdd, addTo, onMore, swipeLeft, checked, onCheck, live, note, mark }: {
-  kind?: Kind; title: string; meta: string; why?: string; onOpen?: () => void; live?: boolean; addTo?: string;
+export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, added, onAdd, addTo, addIcon, onMore, swipeLeft, checked, onCheck, live, note, mark }: {
+  kind?: Kind; title: string; meta: string; why?: string; onOpen?: () => void; live?: boolean; addTo?: string; addIcon?: 'add' | 'pick';
   saved?: boolean; onSave?: () => void; added?: boolean; onAdd?: () => void; onMore?: () => void; swipeLeft?: RowAction; checked?: boolean; onCheck?: () => void;
   note?: ReactNode; mark?: ReactNode;
 }) {
@@ -314,7 +314,7 @@ export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, added, 
         className="relative flex items-start gap-[4px] py-[12px] select-none [-webkit-touch-callout:none] [touch-action:pan-y] will-change-transform">
         {mark}
         <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col gap-[4px] text-left">{body}</button>
-        {onAdd && <AddButton added={!!added} onToggle={onAdd} title={title} to={addTo} />}
+        {onAdd && <AddButton added={!!added} onToggle={onAdd} title={title} to={addTo} icon={addIcon} />}
         {onMore && <button type="button" aria-label={`More for ${title}`} onClick={onMore} className="sr-only focus:not-sr-only focus:inline-flex focus:size-[44px] focus:shrink-0 focus:items-center focus:justify-center"><Svg svg={ICON.more} size={20} /></button>}
       </div>
     </div>
@@ -322,12 +322,14 @@ export function TalkRow({ kind, title, meta, why, onOpen, saved, onSave, added, 
 }
 
 /** + Add / ✓ Added: the one way a suggestion becomes your day (사용자 결정 4). Done reads as done: ink outline and ✓, not a fill. */
-export function AddButton({ added, onToggle, title, to = 'your day' }: { added: boolean; onToggle: () => void; title: string; to?: string }) {
+// a folder with ＋: into a question's My picks (Search only), not your day (사용자 12/04 (B))
+const FOLDER_PLUS = <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M12 10.5v5M9.5 13h5" /></svg>;
+export function AddButton({ added, onToggle, title, to = 'your day', icon = 'add' }: { added: boolean; onToggle: () => void; title: string; to?: string; icon?: 'add' | 'pick' }) {
   // one round ＋ / ✓ at the end of the row (사용자 12/03 B): 36 px drawn, 44 px to press; done reads as done (ink, ✓)
   return (
     // the button itself is 44 × 44 (a 36 px circle drawn inside; the negative margin keeps the row's layout as it was)
     <button type="button" aria-pressed={added} onClick={onToggle} className="v7-press -m-[4px] mt-[-2px] inline-grid size-[44px] shrink-0 place-items-center">
-      <span aria-hidden="true" className={`grid size-[36px] place-items-center rounded-full text-[20px] leading-none font-semibold ${added ? 'bg-v7-ink text-white' : 'border border-v7-line bg-v7-card text-v7-accent'}`}>{added ? '✓' : '+'}</span>
+      <span aria-hidden="true" className={`grid size-[36px] place-items-center rounded-full text-[20px] leading-none font-semibold ${added ? 'bg-v7-ink text-white' : 'border border-v7-line bg-v7-card text-v7-accent'}`}>{added ? '✓' : icon === 'pick' ? FOLDER_PLUS : '+'}</span>
       {/* the name says what it does and to which talk */}
       <span className="sr-only">{added ? `Added, in ${to}: ${title}` : `Add to ${to}: ${title}`}</span>
     </button>
