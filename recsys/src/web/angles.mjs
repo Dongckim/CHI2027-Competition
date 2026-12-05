@@ -86,6 +86,7 @@ const ABBR_RE = /\b(?:e\.g|i\.e|et al|vs|cf|approx|fig|eq)\.$/i;
 // v7 topic mode (12/2): a typed word opens as themes, the named sub-clusters of its first talks
 const TOPIC_POOL = 48, TOPIC_THEMES = 3, TOPIC_FEW = 5, TOPIC_MIX = 3, TOPIC_MORE = 3, TOPIC_WILD = 3, TOPIC_WILD_FROM = 120;
 // the answer card of a question's mixes (v7): a count, not a verdict
+const HEAD_ON_NONE = "No talk here studies it head-on. Another lens comes closest.";
 const ANSWER_NOTE = (n) => `A count of the ${n} talks ARC picked, not a verdict. Read them before you quote it.`;
 const CUT_END = new Set(["with", "of", "to", "for", "in", "on", "and", "or", "the", "a", "an", "by", "from", "at", "as", "than"]);
 // Python's str.isupper / str.islower on a piece of text
@@ -117,7 +118,7 @@ export const P = { JUDGE_N: 40, POOL: 200, SIZE: 7, MAX_READ: 2, GAP_MIN: 5, CAL
                    THEME_COS: 0.45, CLOSE_COS: 0.50,
                    MATCH: 0.70, STRICT: 0.80, COS_LO: 0.45, COS_HI: 0.80, CLAIM_W: 0.95, GEN_W: 0.95, ABOUT_W: 0.9, UP_W1: 0.8, UP_W2: 0.75,
                    NEAR_SCORE: 1.5, NEAR_TOP: 5, NEAR_CONF: 0.2, TOPIC_CONF: 0.1, COST: true, COST_BOTH: true, COST_TOP: 10,
-                   MINE_K: 8, MINE_Q: 3, BALANCE: true, SUGGEST_K: 3, WARN_WORDS: 3, WARN_MATCH: 5, TRIBE_NB: 0.5, TRIBE_ALSO: 0.5, TRIBE_BLEND: 0.0, LIB_SUB: 0.5, LIB_TOP: 20, LIB_CONF: 0.95, RING_MIN_CONF: 0.3, MOD_COS: 0.8, XTOP: 20, PAIR_MIN: 5, PAIR_OUT: 0.6, CARDQ_COS: 0.75, CARDQ_X: 0.40, CQ_ONE: true, CQ_ONE_WORDS: 10, NARROW: true, RING_ANSWERS: 3, RING_WILD: 2, WILD_K: 4,
+                   MINE_K: 8, MINE_Q: 3, BALANCE: true, SUGGEST_K: 3, WARN_WORDS: 3, WARN_MATCH: 5, TRIBE_NB: 0.5, TRIBE_ALSO: 0.5, TRIBE_BLEND: 0.0, LIB_SUB: 0.5, LIB_TOP: 20, LIB_CONF: 0.95, DIRECT_CONF: 0.6, RING_MIN_CONF: 0.3, MOD_COS: 0.8, XTOP: 20, PAIR_MIN: 5, PAIR_OUT: 0.6, CARDQ_COS: 0.75, CARDQ_X: 0.40, CQ_ONE: true, CQ_ONE_WORDS: 10, NARROW: true, RING_ANSWERS: 3, RING_WILD: 2, WILD_K: 4,
                    CQ_SUGGEST: true, CQ_SAME: 0.85, CQ_ONLY: 1, CQ_TOPIC: 0.40, CQ_WORDS: 12 };
 
 const set = (s) => new Set(s.split(/\s+/).filter(Boolean));
@@ -848,8 +849,31 @@ export class Angles {
     if (!((v !== null && (v.angle === "support" || v.angle === "challenge")) || q.Y === null || !this.info.get(i))) {
       v = this._judgeQuestions(i, q) || v;
     }
+    // (12/5) a talk whose title names what was asked ("Voice Assistants ... Older Adults" for "Do voice
+    // assistants help older adults?") studies it head-on: the app team's report, the talk had been a
+    // Same subject below the rings' cut
+    if ((v === null || v === undefined || (v.angle === "reframe" && !v.wild)) && this._squarely(i, q)) {
+      v = { angle: "support", subtype: "evidence", conf: Math.max((v && v.conf) || 0, P.DIRECT_CONF),
+            card: null, caveat: null, direct: [q.x, q.y, q.ctx].filter((t) => t).map(show),
+            shared: this._shared(i, [q.x, q.y, q.ctx].filter((t) => t).join(" | ")) };
+    }
     if (v !== null && v.angle === "reframe") v = { ...v, contrast: this._contrast(i, q, v) };
     return this._evidence(i, q, v);
+  }
+
+  // a question with no outcome ("Do voice assistants help older adults?"), which no card can test: the
+  // talk is on exactly what was asked when every content word of its factor and people is in the
+  // title or abstract and the title names both (with an outcome, the cards decide: 12/5, the gold
+  // pairs lost Support precision when this also ran there)
+  _squarely(i, q) {
+    if (q.kind !== "relation" || !q.x || q.y) return false;
+    const parts = [q.x, q.y || "", q.ctx || ""].map((t) => content(t.toLowerCase())[0].filter((w) => !PLAIN.has(w) && !VAGUE.has(w)));
+    if (!parts[0].length || !(parts[1].length || parts[2].length)) return false;
+    const title = new Set(findW(this.items[i].title.toLowerCase().replaceAll("’", "'")).map(lemma));
+    const absw = new Set([...title, ...findW((this.items[i].abstract || "").toLowerCase().replaceAll("’", "'")).map(lemma)]);
+    const has = (ws, where) => { for (const t of where) for (const w of ws) if (same(w, t)) return true; return false; };
+    for (const ws of parts) for (const w of ws) if (!has([w], absw)) return false;
+    return has(parts[0], title) && parts.slice(1).some((ws) => ws.length && has(ws, title));
   }
 
   // what a ring's reason needs from the question, kept on the verdict: for an Answer the question's
@@ -862,7 +886,9 @@ export class Angles {
     }
     if (v.angle === "support" || v.angle === "challenge") {
       let m = null;
-      if (v.asks !== null && v.asks !== undefined) {
+      if (v.direct) {
+        m = { direct: v.direct };
+      } else if (v.asks !== null && v.asks !== undefined) {
         m = { answers: show(this.phrases[v.asks].slice(0, 1).toUpperCase() + this.phrases[v.asks].slice(1)) };
       } else if (v.card !== null && v.card !== undefined) {
         const c = this.info.get(i).cards[v.card];
@@ -996,7 +1022,12 @@ export class Angles {
     let because = finding, match = "";
     const m = v.match;
     if (key === "answers" && m) {
-      if (m.answers) match = `Its result answers yes to “${m.answers}”.`;
+      if (m.direct) {
+        const ws = m.direct;
+        const names = ws.length > 1 ? ws.slice(0, -1).join(", ") + " and " + ws[ws.length - 1] : ws[0];
+        match = `It studies ${names}, what the question asks about.`;
+        if (v.shared && v.shared.length && quote === null) quote = this._sentenceAt(i, v.shared);
+      } else if (m.answers) match = `Its result answers yes to “${m.answers}”.`;
       // "the question": the Arc's own, which for a typed word is the sharper one it was built on
       else if (sub === "cost") match = `The question asks about ${m.yours[0]} and ${m.yours[1]}; it tested ${m.theirs[0]} and found a cost in ${m.theirs[1]}.`;
       else match = `The question asks about ${m.yours[0]} and ${m.yours[1]}; it tested ${m.theirs[0]} and ${m.theirs[1]}.`;
@@ -1060,6 +1091,7 @@ export class Angles {
       return "Yes in one result here, not in another.";
     }
     if (tag === "agrees") {
+      if (v.direct) return "Studies your question head-on.";
       if (m.answers) return "Answers your question with its own result.";
       return f && o ? `Tests ${f} on ${o}.` : "Tests your question with its own study.";
     }
@@ -2563,6 +2595,7 @@ export class Angles {
     let line;
     if (a > d) line = `By count, mostly yes. ${d} talk${d === 1 ? " shows" : "s show"} when it doesn't hold.`;
     else if (d > a) line = "By count, it depends. Many results hold only sometimes.";
+    else if (a === 0) line = HEAD_ON_NONE;
     else line = "By count, split between yes and it depends.";
     const n = Object.values(counts).reduce((x, y) => x + y, 0);
     return { counts, total: n, line, note: ANSWER_NOTE(n) };

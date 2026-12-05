@@ -400,6 +400,27 @@ def main():
         return errs, " | ".join(seen)
     case("app contract: parse, overlap, two neighbourhoods, stable fields", app_contract)
 
+    def head_on():
+        # (12/5) the app team: "older adults and voice assistants" had 2 talks and "no talk here studies
+        # it head-on", while the search found the talk on exactly that
+        errs = []
+        out = eng.handle({"screen": "arc", "question": "Do voice assistants help older adults?", "when": "week",
+                          "view": "rings"})
+        agree = next(m for m in out["mixes"] if m["tag"] == "agree")["ids"]
+        if 230165 not in agree:
+            errs.append(f"230165 (voice assistants, older adults) not under Agrees: {agree}")
+        nd = next((n for n in out["nodes"] if n["id"] == 230165), None)
+        if nd and not nd["reason"]["match"]:
+            errs.append("its reason does not say what meets the question")
+        if out["answer"]["counts"]["agree"] == 0 and "split" in out["answer"]["line"]:
+            errs.append("answer card says split with no talk on either side")
+        empty = eng.handle({"screen": "arc", "question": "Does VR help stroke rehabilitation?", "when": "week",
+                            "view": "rings"})["answer"]
+        if empty["counts"]["agree"] == 0 and empty["counts"]["depends"] == 0 and "split" in empty["line"]:
+            errs.append(f"0 and 0 read as split: {empty['line']}")
+        return errs, f"Agrees {agree}"
+    case("arc: a talk on exactly the question is an Answer (voice assistants, older adults)", head_on)
+
     def rings():
         # 11/29: "view": "rings" groups the stops by distance from the question; every stop says
         # why, and what it quotes is the abstract's own words

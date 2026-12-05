@@ -543,6 +543,8 @@ TRIBE_ALSO = 0.5      # the second tribe is named too when its probability is at
 LIB_SUB = 0.5         # the library's tribe vote: a talk's sub tribe counts this much of its main one
 LIB_TOP = 20          # ... over the first this many talks of the search
 LIB_CONF = 0.95       # a talk a corner's shelf note puts under the asked question is this sure
+HEAD_ON_NONE = "No talk here studies it head-on. Another lens comes closest."
+DIRECT_CONF = 0.6     # (12/5) a talk whose title names the question's subject and its people or outcome
 RING_MIN_CONF = 0.3   # the rings leave out talks the engine is at most this sure of (the app hides them)
 # the words before a card's outcome that deny its effect ("did not improve"), not "did not merely"
 RE_NEGATED = re.compile(r"\b(?:did not|didn't|does not|doesn't|do not|don't|was not|were not|not significantly|no significant|failed to|neither|no (?:effect|difference|improvement|change|increase|decrease))\b(?! (?:merely|only|just)\b)[^.;]{0,40}$")
@@ -984,9 +986,36 @@ class Angles:
         v = self._judge_cards(i, q)
         if not ((v is not None and v["angle"] in ("support", "challenge")) or q["Y"] is None or not self.info.get(i)):
             v = self._judge_questions(i, q) or v
+        # (12/5) a talk whose title names what was asked ("Voice Assistants ... Older Adults" for "Do voice
+        # assistants help older adults?") studies it head-on: the app team's report, the talk had been a
+        # Same subject below the rings' cut
+        if (v is None or (v["angle"] == "reframe" and not v.get("wild"))) and self._squarely(i, q):
+            v = {"angle": "support", "subtype": "evidence", "conf": max((v or {}).get("conf") or 0, DIRECT_CONF),
+                 "card": None, "caveat": None, "direct": [show(t) for t in (q["x"], q["y"], q["ctx"]) if t],
+                 "shared": self._shared(i, " | ".join(t for t in (q["x"], q["y"], q["ctx"]) if t))}
         if v is not None and v["angle"] == "reframe":
             v = dict(v, contrast=self._contrast(i, q, v))
         return self._evidence(i, q, v)
+
+    def _squarely(self, i, q):
+        """A question with no outcome ("Do voice assistants help older adults?"), which no card can test:
+        the talk is on exactly what was asked when every content word of its factor and people is in
+        the title or abstract and the title names both. With an outcome the cards decide (12/5: the
+        gold pairs lost Support precision when this also ran there)."""
+        if q["kind"] != "relation" or not q["x"] or q["y"]:
+            return False
+        parts = [[w for w in content(t.lower())[0] if w not in PLAIN and w not in VAGUE]
+                 for t in (q["x"], q["y"] or "", q["ctx"] or "")]
+        if not parts[0] or not (parts[1] or parts[2]):
+            return False
+        title = {lemma(t) for t in _W.findall(self.items[i]["title"].lower().replace("’", "'"))}
+        absw = title | {lemma(t) for t in _W.findall((self.items[i]["abstract"] or "").lower().replace("’", "'"))}
+
+        def has(ws, where):
+            return any(_same(w, t) for t in where for w in ws)
+        if not all(has([w], absw) for ws in parts for w in ws):
+            return False
+        return has(parts[0], title) and any(ws and has(ws, title) for ws in parts[1:])
 
     def _evidence(self, i, q, v):
         """What a ring's reason needs from the question, kept on the verdict: for an Answer the
@@ -998,7 +1027,9 @@ class Angles:
             # the question's own subject words (its X and Y), not its verb ("reduce", "raise")
             return dict(v, shared=self._shared(i, f"{q['x']} | {q['y'] or ''}"), asked=[show(q["x"]), show(q["y"] or "")])
         if v["angle"] in ("support", "challenge"):
-            if v.get("asks") is not None:
+            if v.get("direct"):
+                m = {"direct": v["direct"]}
+            elif v.get("asks") is not None:
                 m = {"answers": show(self.phrases[v["asks"]][:1].upper() + self.phrases[v["asks"]][1:])}
             elif v.get("card") is not None:
                 c = self.info[i]["cards"][v["card"]]
@@ -1097,6 +1128,8 @@ class Angles:
             line = f"By count, mostly yes. {d} talk{' shows' if d == 1 else 's show'} when it doesn't hold."
         elif d > a:
             line = "By count, it depends. Many results hold only sometimes."
+        elif a == 0:
+            line = HEAD_ON_NONE
         else:
             line = "By count, split between yes and it depends."
         n = sum(counts.values())
@@ -1159,7 +1192,13 @@ class Angles:
         because, match = finding, ""
         m = v.get("match")
         if key == "answers" and m:
-            if m.get("answers"):
+            if m.get("direct"):
+                ws = m["direct"]
+                names = ", ".join(ws[:-1]) + " and " + ws[-1] if len(ws) > 1 else ws[0]
+                match = f"It studies {names}, what the question asks about."
+                if v.get("shared") and quote is None:
+                    quote = self._sentence_at(i, v["shared"])
+            elif m.get("answers"):
                 match = f"Its result answers yes to \u201c{m['answers']}\u201d."
             # "the question": the Arc's own, which for a typed word is the sharper one it was built on
             elif sub == "cost":
@@ -1229,6 +1268,8 @@ class Angles:
                 return f"Yes, but not for {co}."
             return "Yes in one result here, not in another."
         if tag == "agrees":
+            if v.get("direct"):
+                return "Studies your question head-on."
             if m.get("answers"):
                 return "Answers your question with its own result."
             return f"Tests {f} on {o}." if f and o else "Tests your question with its own study."

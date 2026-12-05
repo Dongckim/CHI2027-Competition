@@ -687,7 +687,7 @@
   "id": "ask_korean",
   "input": {
    "screen": "ask",
-   "text": "VR\uc5d0\uc11c \ubab0\uc785\uac10\uc744 \ub192\uc774\ub824\uba74?"
+   "text": "VR에서 몰입감을 높이려면?"
   }
  },
  {
@@ -983,7 +983,7 @@
   "id": "mine_name_accent",
   "input": {
    "screen": "mine",
-   "name": "M\u00fcller"
+   "name": "Müller"
   }
  },
  {
@@ -1452,6 +1452,24 @@
    "mine": [
     222323
    ]
+  }
+ },
+ {
+  "id": "arc_head_on_0",
+  "input": {
+   "screen": "arc",
+   "question": "Do voice assistants help older adults?",
+   "when": "week",
+   "view": "rings"
+  }
+ },
+ {
+  "id": "arc_head_on_1",
+  "input": {
+   "screen": "arc",
+   "question": "Does explainable AI increase user trust?",
+   "when": "week",
+   "view": "rings"
   }
  }
 ]
