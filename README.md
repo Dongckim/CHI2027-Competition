@@ -37,28 +37,14 @@ ARC is built around one idea: **connecting**. It connects your question to the t
 
 <table>
   <tr>
-    <td width="50%" valign="top">
-      <b>Ask one question</b><br>
-      ARC reads every talk and picks up to ten in four mixes: <i>Closest</i>, <i>In another setting</i>, <i>Another lens</i> and <i>Wildcard</i>. Every pick in the first three mixes quotes the sentence from its own abstract that put it there. ARC shows how talks relate; it never judges the work.
-    </td>
-    <td width="50%" valign="top">
-      <b>Meet the people</b><br>
-      See the authors near your question. Ask them anonymously during a talk while others tap <i>Me too</i>, then use <i>Find each other</i> to meet afterwards. Presenting? Start from your own paper.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <b>Plan your week</b><br>
-      <i>My CHI</i> turns picks into a plan, flags real overlaps, shows walking times between rooms and keeps what's next one glance away. It works offline after the first visit.
-    </td>
-    <td width="50%" valign="top">
-      <b>Take it home</b><br>
-      <i>After CHI</i> keeps what you heard and saved, and the questions you asked, as a reading list with DOI links. First-timers get <i>CHI 101</i>, a short guide to how the week works.
-    </td>
+    <td width="210" align="center" valign="top"><img src="docs/readme/phone-ask.png" width="180" alt="Home: your question, how CHI talks relate to it, and the four mixes"><br><br><b>Ask one question</b><br><sub>Up to ten talks in four mixes, and why each is there.</sub></td>
+    <td width="210" align="center" valign="top"><img src="docs/readme/phone-people.png" width="180" alt="A talk: its authors, why it is here, quoted from its abstract, and questions for the authors"><br><br><b>Meet the people</b><br><sub>Authors near your question. Ask them anonymously; others tap <i>Me too</i>.</sub></td>
+    <td width="210" align="center" valign="top"><img src="docs/readme/phone-plan.png" width="180" alt="My CHI: today, up next and walking times"><br><br><b>Plan your week</b><br><sub>Real overlaps, walking times and what's next. Works offline.</sub></td>
+    <td width="210" align="center" valign="top"><img src="docs/readme/phone-home.png" width="180" alt="After CHI: what you explored, heard and saved"><br><br><b>Take it home</b><br><sub>What you heard and saved, as a reading list with DOI links.</sub></td>
   </tr>
 </table>
 
-More: live translation, sharing by link or QR code, and research neighbourhoods. See [Features](docs/FEATURES.md).
+More: CHI 101 for first-timers, live translation, sharing by link or QR code, and research neighbourhoods. See [Features](docs/FEATURES.md).
 
 ## Built for everyone
 
