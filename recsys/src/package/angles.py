@@ -544,6 +544,9 @@ LIB_SUB = 0.5         # the library's tribe vote: a talk's sub tribe counts this
 LIB_TOP = 20          # ... over the first this many talks of the search
 LIB_CONF = 0.95       # a talk a corner's shelf note puts under the asked question is this sure
 HEAD_ON_NONE = "No talk here studies it head-on. Another lens comes closest."
+# (12/5, a tester) a sentence of background or of a gap is never the quote under a talk on the question
+BACKGROUND = re.compile(r"\b(?:however|yet|underexplored|under-explored|understudied|little is known|remains?|"
+                        r"lacks?|lacking|few|rarely|often fail|overlooked|challenges?|limited)\b", re.I)
 DIRECT_CONF = 0.6     # (12/5) a talk whose title names the question's subject and its people or outcome
 RING_MIN_CONF = 0.3   # the rings leave out talks the engine is at most this sure of (the app hides them)
 # the words before a card's outcome that deny its effect ("did not improve"), not "did not merely"
@@ -653,6 +656,12 @@ def parse_question(text):
     low = raw.lower().replace("’", "'").strip().rstrip("?.! ")
     low = re.sub(r"^(?:i wonder |i want to know |i'm curious |i am curious )(?:if |whether |how )?", "", low)
     low = re.sub(r"^(?:whether|if)\s+", "does ", low)
+    # (12/5, a tester: question shapes other than "Does X ...?") "What are the benefits of X for Z?"
+    # asks what "Are X useful for Z?" asks; "What role does X play in Y?" what "How does X affect Y?"
+    low = re.sub(r"^(?:what (?:are|is) )?(?:the )?(?:main |key |potential )?(?:benefits?|advantages?|upsides?) of "
+                 r"(?:using )?(.+?)(?: (?:for|to|with|among|in) (.+))?$",
+                 lambda m: f"are {m.group(1)} useful" + (f" for {m.group(2)}" if m.group(2) else " for people"), low)
+    low = re.sub(r"^what role (?:does|do) (.+?) play in (.+)$", r"how does \1 affect \2", low)
     low, versus, flip = _rewrite(low, raw)
     return _finish(_parse_low(raw, low), versus, flip)
 
@@ -1196,8 +1205,9 @@ class Angles:
                 ws = m["direct"]
                 names = ", ".join(ws[:-1]) + " and " + ws[-1] if len(ws) > 1 else ws[0]
                 match = f"It studies {names}, what the question asks about."
+                because = "Studies your question head-on."
                 if v.get("shared") and quote is None:
-                    quote = self._sentence_at(i, v["shared"])
+                    quote = self._quote_on(i, v["shared"])
             elif m.get("answers"):
                 match = f"Its result answers yes to \u201c{m['answers']}\u201d."
             # "the question": the Arc's own, which for a typed word is the sharper one it was built on
@@ -1595,6 +1605,36 @@ class Angles:
         return None
 
     # -- what the screens show for a talk --------------------------------------------
+    def _quote_on(self, i, spans):
+        """The sentence quoted for a talk on the question that no card placed (12/5, a tester: a head-on
+        Answer quoted "... how ... shapes explanation perception remains underexplored"): the talk's
+        result sentence with most of the question's words, else the first sentence with them that
+        states no background or gap, else its first result."""
+        ab = self.items[i]["abstract"] or ""
+        spans = sorted(spans, key=lambda s: (s[1], s[2]))
+        words = list(dict.fromkeys(w.lower() for w, _, _ in spans))
+        best, bn, bh = None, 0, []
+        for c in (self.info.get(i) or {}).get("cards") or []:
+            if c["st"] != "result":
+                continue
+            a, b = c["s"]
+            low, hl = ab[a:b].lower(), []
+            for w in words:
+                m = re.search(r"(?<![a-z0-9])" + re.escape(w) + r"(?![a-z0-9])", low)
+                if m:
+                    hl.append([m.start(), m.end()])
+            if len(hl) > bn:
+                best, bn, bh = c, len(hl), sorted(hl)
+        if best is not None:
+            a, b = best["s"]
+            return {"text": ab[a:b], "start": a, "end": b, "highlight": bh}
+        for sp in spans:
+            s = self._sentence_at(i, [sp])
+            if not BACKGROUND.search(s["text"]):
+                return dict(s, highlight=[[x - s["start"], y - s["start"]] for _, x, y in spans
+                                          if s["start"] <= x and y <= s["end"]])
+        return self._first_result(i) or self._sentence_at(i, spans)
+
     def _first_result(self, i):
         """The abstract sentence of a talk's first result card (else of its first card), or None."""
         cards = (self.info.get(i) or {}).get("cards") or []

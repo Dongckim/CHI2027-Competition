@@ -87,6 +87,8 @@ const ABBR_RE = /\b(?:e\.g|i\.e|et al|vs|cf|approx|fig|eq)\.$/i;
 const TOPIC_POOL = 48, TOPIC_THEMES = 3, TOPIC_FEW = 5, TOPIC_MIX = 3, TOPIC_MORE = 3, TOPIC_WILD = 3, TOPIC_WILD_FROM = 120;
 // the answer card of a question's mixes (v7): a count, not a verdict
 const HEAD_ON_NONE = "No talk here studies it head-on. Another lens comes closest.";
+// (12/5, a tester) a sentence of background or of a gap is never the quote under a talk on the question
+const BACKGROUND = /\b(?:however|yet|underexplored|under-explored|understudied|little is known|remains?|lacks?|lacking|few|rarely|often fail|overlooked|challenges?|limited)\b/i;
 const ANSWER_NOTE = (n) => `A count of the ${n} talks ARC picked, not a verdict. Read them before you quote it.`;
 const CUT_END = new Set(["with", "of", "to", "for", "in", "on", "and", "or", "the", "a", "an", "by", "from", "at", "as", "than"]);
 // Python's str.isupper / str.islower on a piece of text
@@ -472,6 +474,11 @@ export function parseQuestion(text) {
   let low = pyStrip(raw.toLowerCase().replaceAll("’", "'").trim(), "?.! ");
   low = low.replace(/^(?:i wonder |i want to know |i'm curious |i am curious )(?:if |whether |how )?/, "");
   low = low.replace(/^(?:whether|if)\s+/, "does ");
+  // (12/5, a tester: question shapes other than "Does X ...?") "What are the benefits of X for Z?"
+  // asks what "Are X useful for Z?" asks; "What role does X play in Y?" what "How does X affect Y?"
+  low = low.replace(/^(?:what (?:are|is) )?(?:the )?(?:main |key |potential )?(?:benefits?|advantages?|upsides?) of (?:using )?(.+?)(?: (?:for|to|with|among|in) (.+))?$/,
+    (_, x, z) => `are ${x} useful` + (z ? ` for ${z}` : " for people"));
+  low = low.replace(/^what role (?:does|do) (.+?) play in (.+)$/, "how does $1 affect $2");
   let versus, flip;
   [low, versus, flip] = rewrite(low, raw);
   return finish(parseLow(raw, low), versus, flip);
@@ -985,6 +992,38 @@ export class Angles {
              highlight: spans.filter(([, x, y]) => a <= x && y <= b).map(([, x, y]) => [x - a, y - a]) };
   }
 
+  // the sentence quoted for a talk on the question that no card placed (12/5, a tester: a head-on
+  // Answer quoted "... how ... shapes explanation perception remains underexplored"): the talk's
+  // result sentence with most of the question's words, else the first sentence with them that
+  // states no background or gap, else its first result
+  _quoteOn(i, spans) {
+    const ab = this.items[i].abstract || "";
+    spans = [...spans].sort((p, q) => p[1] - q[1] || p[2] - q[2]);
+    const words = [...new Set(spans.map(([w]) => w.toLowerCase()))];
+    // card offsets count code points (Python's), as the highlights inside its sentence do
+    const astral = /[\uD800-\uDBFF]/.test(ab);
+    const cut = (a, b) => (astral ? Array.from(ab).slice(a, b).join("") : ab.slice(a, b));
+    const cp = (t, k) => (astral ? Array.from(t.slice(0, k)).length : k);
+    let best = null, bn = 0, bh = [];
+    for (const c of (this.info.get(i) || {}).cards || []) {
+      if (c.st !== "result") continue;
+      const text = cut(c.s[0], c.s[1]), low = text.toLowerCase(), hl = [];
+      for (const w of words) {
+        const m = new RegExp("(?<![a-z0-9])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![a-z0-9])").exec(low);
+        if (m) hl.push([cp(low, m.index), cp(low, m.index + m[0].length)]);
+      }
+      if (hl.length > bn) { best = c; bn = hl.length; bh = sortedBy(hl, (h) => h); }
+    }
+    if (best !== null) return { text: cut(best.s[0], best.s[1]), start: best.s[0], end: best.s[1], highlight: bh };
+    for (const sp of spans) {
+      const s = this._sentenceAt(i, [sp]);
+      if (!BACKGROUND.test(s.text)) {
+        return { ...s, highlight: spans.filter(([, x, y]) => s.start <= x && y <= s.end).map(([, x, y]) => [x - s.start, y - s.start]) };
+      }
+    }
+    return this._firstResult(i) || this._sentenceAt(i, spans);
+  }
+
   // the abstract sentence of a talk's first result card (else of its first card), or null
   _firstResult(i) {
     const cards = (this.info.get(i) || {}).cards || [];
@@ -1026,7 +1065,8 @@ export class Angles {
         const ws = m.direct;
         const names = ws.length > 1 ? ws.slice(0, -1).join(", ") + " and " + ws[ws.length - 1] : ws[0];
         match = `It studies ${names}, what the question asks about.`;
-        if (v.shared && v.shared.length && quote === null) quote = this._sentenceAt(i, v.shared);
+        because = "Studies your question head-on.";
+        if (v.shared && v.shared.length && quote === null) quote = this._quoteOn(i, v.shared);
       } else if (m.answers) match = `Its result answers yes to “${m.answers}”.`;
       // "the question": the Arc's own, which for a typed word is the sharper one it was built on
       else if (sub === "cost") match = `The question asks about ${m.yours[0]} and ${m.yours[1]}; it tested ${m.theirs[0]} and found a cost in ${m.theirs[1]}.`;

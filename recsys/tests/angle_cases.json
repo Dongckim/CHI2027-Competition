@@ -1471,5 +1471,28 @@
    "when": "week",
    "view": "rings"
   }
+ },
+ {
+  "id": "parse_benefit",
+  "input": {
+   "screen": "parse",
+   "text": "What are the benefits of co-design with communities?"
+  }
+ },
+ {
+  "id": "parse_role",
+  "input": {
+   "screen": "parse",
+   "text": "What role does trust play in AI adoption?"
+  }
+ },
+ {
+  "id": "arc_benefit",
+  "input": {
+   "screen": "arc",
+   "question": "What are the benefits of voice assistants for older adults?",
+   "when": "week",
+   "view": "rings"
+  }
  }
 ]
