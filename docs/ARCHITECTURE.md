@@ -6,7 +6,7 @@
 flowchart LR
   feed["Official CHI programme feed<br/>(chidigitalexperience.org)"] --> build["Build: normalise, venue map,<br/>abstracts by day"]
   build --> app["The app on your phone<br/>(offline after the first visit)"]
-  model["On-device engine<br/>(Web Worker, ~22 MB once)"] --> app
+  model["On-device engine<br/>(Web Worker, ~29 MB once)"] --> app
   app -- "your question" --> mixes["Closest · In another setting ·<br/>Another lens · Wildcard"]
   app -. "optional: question + public abstracts" .-> claude["Claude: one short note<br/>on why a talk fits"]
   app -. "while you talk" .-> soniox["Soniox: live translation"]
@@ -42,6 +42,8 @@ What ships to the phone is marked. The LLMs run at build time and are not in the
 | `BAAI/bge-small-en-v1.5` | Phone encoder's tokenizer and starting point | Yes | MIT |
 | Static encoder (Wonjune Lee: `encoder.json`, `static_*.npy`, `config.json`) | Question encoder, distilled from the fine-tuned bge-m3 | Yes | MIT |
 | Finding cards (`angles.json`, `phrase_*.npy`, `summaries.json`, `expansions.json`, `clusters.json`) | Angle data, quoted from the abstracts | Yes | CC BY-NC-SA 4.0 |
+| Library (`library.json`, `tribe_model.json`, `topic_themes.json`) | The 12 neighbourhoods, 173 corners and their questions | Yes | CC BY-NC-SA 4.0 |
 | `Qwen/Qwen3-14B` | Build time only: finding cards, plain-word names | No | Apache 2.0 |
 | `Qwen/Qwen2.5-7B-Instruct` | Build time only: synthetic queries, summaries | No | Apache 2.0 |
+| Claude Opus 5.5 (Anthropic) | Build time only: neighbourhood labels, corner names and questions, topic themes | No (outputs used as data) | Anthropic terms |
 | `@huggingface/tokenizers` | Tokenizer in the browser | Yes | Apache 2.0 |
