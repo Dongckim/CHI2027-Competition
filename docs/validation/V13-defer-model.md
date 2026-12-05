@@ -25,12 +25,12 @@ Welcome에서 모델 요청 0, Ask에서 받기 시작, Building에 크기, 오�
 | 공유 링크만 연 사람 | 모델 전부 | 모델 전부(그대로, 아래) |
 | 첫 질문, 빠른 회선: 페이지부터 믹스까지 | 18.1초 | 18.5초 |
 | 첫 질문, 빠른 회선: Make my mixes 뒤 대기 | 8.0초 | 8.0초 |
-| 첫 질문, 느린 4G(1.6 Mbps) Make my mixes 뒤 대기 | 약 131초(계산) | 약 136초(계산) |
+| 첫 질문, 느린 4G(1.6 Mbps) Make my mixes 뒤 대기 | 약 131초(계산, 26.8 MB) | 약 136초(계산, 26.8 MB) |
 | Building 문구 | "One time only." | "One time only, about 27 MB." |
 
 - 빠른 회선의 8.0초는 Building 화면의 최소 표시 시간(바닥값): 두 경우 모두 다운로드가 그 안에 끝남
-- 느린 4G는 **계산값**: 페이지 네트워크 제한도, 요청 가로채기도 Web Worker의 모델 요청에는 걸리지 않아 실측 못 함. 27.3 MB ÷ 1.6 Mbps = 약 143초, 시작 시점(before 1초, after 6초)과 Make my mixes 누른 때(약 13초)로 계산. 차이 약 5초 = Welcome에서 읽던 시간
-- 프리뷰의 모델은 프로덕션과 다름(sha 83a3dedc…, wire 21.3 MB, Vercel Preview·Production의 MODEL 값이 다름). 빠른 회선 비교에는 영향 없음(둘 다 바닥값)
+- 느린 4G는 **계산값**(12/04 사용자 「Production 모델 크기(26.8 MB) 기준으로 다시 계산」): 페이지 네트워크 제한도, 요청 가로채기도 Web Worker의 모델 요청에는 걸리지 않아 실측 못 함. 26.78 MB × 8 ÷ 1.6 Mbps = 140.4초. 시작(실측 before 1.0초, after 6.2초) + 140.4초 − Make my mixes 누른 때(실측 before 10.1초, after 10.5초 = 믹스까지 시간 − 8.0초) → before 131.3초, after 136.1초. 차이 약 5초 = Welcome에서 읽던 시간. (27.3 MB로 계산했던 처음 값도 반올림하면 같음)
+- 프리뷰의 모델은 프로덕션과 다름(sha 83a3dedc…, wire 21.3 MB, 측정 당시 Vercel Preview·Production의 MODEL 값이 다름). 빠른 회선 비교에는 영향 없음(둘 다 바닥값). 느린 4G 계산은 프로덕션 모델(26.8 MB) 하나로 함
 
 model-check 5/5: Welcome 10초 모델 요청 0, Ask에서 0.2초 만에 시작, Building "One time only, about 27 MB.", 오프라인: Welcome만 본 뒤면 "Connect to the internet to finish setting up ARC.", Ask까지 갔던 뒤면 질문 만들어짐(워커 캐시 모델 24개).
 
