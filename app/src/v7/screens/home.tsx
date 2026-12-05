@@ -2,7 +2,8 @@
 // all talks of a question, and one mix with + Add talks and ⋯ swap. Everything is counted from the Arc and the programme;
 // nothing is written per question (mix names, "why" lines and summaries wait for Claude: docs/handoff/claude-api-plan.md).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useArcs, saveArc, deleteArc } from '../../arc/store';
+import { useArcs, saveArc, deleteArc, loadArcs } from '../../arc/store';
+import { STORAGE_KEY } from '../../state/device.js';
 import { engineFor, topicHelp, type Arc, type ArcNode } from '../../engine';
 import { useNow } from '../../clock.js';
 import { heardOf, hideTalk, unhideTalk, hiddenOf, setQuery } from '../../arc/draft.js';
@@ -83,7 +84,10 @@ export function Home() {
   const over = p ? isOver(now, { days: DAYS, timeZone: p.tz }) : false;
   // no question yet (Browse the programme, then Home): Welcome again, not a second "Start with one question" page
   // (사용자 12/04 「Start One Question 페이지 지우고 아직 질문이 하나도 없으면, 다시 welcome 페이지로」)
-  useEffect(() => { if (q === null) replace('welcome'); }, [q]);
+  // only when there is truly none: while one question is deleted, the current one is empty for a moment and Undo must
+  // still land on Home (v7-check 13 Undo)
+  const none = q === null && arcs !== null && !arcs.some(a => a.source === 'mine' || v.friends.includes(a.id));
+  useEffect(() => { if (none) replace('welcome'); }, [none]);
   if (q === undefined || !p || !q) return <Page label="Home" tabs="home"><p role="status" className="t-body text-v7-muted">Loading…</p></Page>;
   // the greeting follows the same clock as the rest of the page, the demo clock outside CHI, in the venue's time zone
   // (V13 fresh judge: "Good afternoon" beside "Tue 10:00"; replaces 12/03 「Good Morning 도 시간 맞춰서」, which used the phone's clock)
@@ -239,8 +243,16 @@ function Today({ q, p, now, v, onShare }: { q: Question; p: Programme; now: numb
 
 // ⋯ on the question: edit it (a new question from these words) or delete it, with Undo as everywhere else (사용자 12/03 「질문 삭제 기능」)
 function QuestionMenu({ arc }: { arc: Arc }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), [lastAsk, setLastAsk] = useState(false);
   const arcs = useArcs();
+  // the last question: ARC starts over instead (사용자 12/04 「ARC를 모두 삭제하면 팝업으로 이게 마지막 ARC라고 지우면 기존 데이터들도 다 사라져
+  // 처음부터 시작」): every question and this phone's ARC data go, then Welcome
+  const last = !(arcs ?? []).some(a => a.source === 'mine' && a.id !== arc.id);
+  const startOver = async () => {
+    for (const a of await loadArcs()) await deleteArc(a.id);
+    try { localStorage.removeItem(STORAGE_KEY); sessionStorage.clear(); } catch { /* no storage */ }
+    location.replace(`${location.pathname}${location.search}#/v7/welcome`); location.reload();
+  };
   const remove = async () => {
     setOpen(false);
     const next = (arcs ?? []).find(a => a.source === 'mine' && a.id !== arc.id) ?? null;
@@ -255,9 +267,18 @@ function QuestionMenu({ arc }: { arc: Arc }) {
         <h2 className="text-[17px] leading-[1.25] font-extrabold break-words">{arc.query}</h2>
         <div className="flex flex-col">
           <button type="button" onClick={() => { setOpen(false); askEdit(arc.query); }} className="flex min-h-[52px] items-center border-b border-v7-line text-left t-label-semibold">Edit this question</button>
-          <button type="button" onClick={() => void remove()} className="flex min-h-[52px] items-center text-left t-label-semibold text-v7-live">Delete this question</button>
+          <button type="button" onClick={() => (last ? setLastAsk(true) : void remove())} className="flex min-h-[52px] items-center text-left t-label-semibold text-v7-live">Delete this question</button>
         </div>
-        <Fine>Deleting removes its mixes and My picks from this phone. Saved talks and your day stay.</Fine>
+        {lastAsk ? (
+          <div role="alert" className="flex flex-col gap-[10px] pt-[4px]">
+            <p className="t-body m-0 font-semibold">This is your last question.</p>
+            <p className="t-body-small m-0 text-v7-muted">Deleting it clears ARC on this phone: your day, saved and heard talks, and My picks. You start again from the beginning.</p>
+            <div className="flex flex-wrap gap-[8px]">
+              <PrimaryButton size="small" onClick={() => void startOver()}>Delete and start over</PrimaryButton>
+              <GhostButton onClick={() => { setLastAsk(false); setOpen(false); }}>Keep it</GhostButton>
+            </div>
+          </div>
+        ) : <Fine>Deleting removes its mixes and My picks from this phone. Saved talks and your day stay.</Fine>}
       </Sheet>
     </>
   );
