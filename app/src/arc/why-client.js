@@ -51,9 +51,9 @@ async function read({ body, id, token, onDelta, signal }) {
 }
 
 /** One talk of the question. */
-export async function streamWhy({ question, cand, abstract, token, onDelta, signal, wait = FIRST_WORDS_MS }) {
+export async function streamWhy({ question, cand, abstract, token, onDelta, signal, wait = FIRST_WORDS_MS, wild = false }) {
   if (!cand) return null;
-  const r = await stream({ body: { question, talks: [cand] }, id: cand.id, token, onDelta, signal, wait });
+  const r = await stream({ body: { question, talks: [cand], ...(wild ? { wild: true } : {}) }, id: cand.id, token, onDelta, signal, wait });
   if (!r || !checkWhy(r.out, cand, abstract).ok) return null;
   return { ...r.out, sentence: cand.cards.find(c => c.n === r.out.card).sentence, model: r.model };
 }
