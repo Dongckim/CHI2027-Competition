@@ -141,7 +141,7 @@ const CardTitle = ({ children }: { children: React.ReactNode }) => <h2 className
 // abstract and kept on the phone, so the next visit shows it at once and costs nothing. Off, offline, a limit or a failed
 // check: the card stays the engine's (its own sentence), as before.
 type WhyState = { text: string; out: WhyOut | null; state: 'off' | 'streaming' | 'done' | 'failed'; fresh?: boolean };
-function useWhy(arc: Arc | null | undefined, key: string, inArc: boolean, abs: string | null | undefined): WhyState {
+function useWhy(arc: Arc | null | undefined, key: string, inArc: boolean, abs: string | null | undefined, wild = false): WhyState {
   const v = useV7(), token = useQaToken(), online = useOnline();
   const saved = arc ? v.why[arc.id]?.[key] : undefined;
   const [st, setSt] = useState<Omit<WhyState, 'out' | 'fresh'>>({ text: '', state: 'off' });
@@ -153,7 +153,7 @@ function useWhy(arc: Arc | null | undefined, key: string, inArc: boolean, abs: s
     let live = true;
     setSt({ text: '', state: 'streaming' }); setFresh(true);
     engineFor(arc.engine).whyInput!(key)
-      .then(cand => streamWhy({ question: arc.query, cand, abstract: abs, token, signal: ctl.signal, onDelta: (d: string) => { if (live) setSt(s => ({ ...s, text: s.text + d })); } }))
+      .then(cand => streamWhy({ question: arc.query, cand, abstract: abs, token, wild, signal: ctl.signal, onDelta: (d: string) => { if (live) setSt(s => ({ ...s, text: s.text + d })); } }))
       .then(out => { if (!live) return; if (out) { setWhy(arc.id, key, out); setSt({ text: out.explanation, state: 'done' }); } else setSt({ text: '', state: 'failed' }); },
         () => { if (live) setSt({ text: '', state: 'failed' }); });
     return () => { live = false; ctl.abort(); };
@@ -275,7 +275,9 @@ export function TalkView({ k }: { k: string }) {
     abstractOf(p, k).then(a => live && setAbs(a), () => live && setAbs(null));
     return () => { live = false; };
   }, [p, k]);
-  const why = useWhy(q?.arc, k, !!q?.arc.nodes.some(n => n.key === k), abs);
+  // a wildcard gets a note too, one short sentence on what you could borrow (사용자 12/04 「와일드 카드도 … 짧게 생성」)
+  const isWild = !!q?.wild.includes(k) && !q?.arc.nodes.some(n => n.key === k);
+  const why = useWhy(q?.arc, k, !!q?.arc.nodes.some(n => n.key === k) || isWild, abs, isWild);
   const [posted, setPosted] = useState(false);
   if (!p) return <Loading label="Talk" />;
   const t = p.talk(k);

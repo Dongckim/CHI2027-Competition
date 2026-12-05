@@ -274,8 +274,11 @@ export function useQuestion(id?: string | null): Question | null | undefined {
   useEffect(() => {
     if (!arc || wild || arc.source !== 'mine') return;
     let live = true;
-    engineFor(arc.engine).wildcard(arc.query, arc.nodes.map(n => n.key), 3, arc.filters)
-      .then(list => { if (live) setWild(arc.id, list.map(n => n.key)); }, () => { if (live) setWild(arc.id, []); });
+    // the engine's wildcards ignore the days you picked: with days, ask for more and keep 3 on those days (or with no time yet)
+    const days = arc.filters?.days ?? [];
+    const onDay = (k: string) => { const d = p?.talk(k)?.day; return !days.length || !p || !d || days.includes(d); };
+    engineFor(arc.engine).wildcard(arc.query, arc.nodes.map(n => n.key), days.length ? 12 : 3, arc.filters)
+      .then(list => { if (live) setWild(arc.id, list.map(n => n.key).filter(onDay).slice(0, 3)); }, () => { if (live) setWild(arc.id, []); });
     return () => { live = false; };
   }, [arc?.id, !!wild]); // eslint-disable-line react-hooks/exhaustive-deps
   return useMemo(() => {

@@ -54,6 +54,15 @@ export const modeOf = (arc: Pick<Arc, 'query'>) => (isTopic(arc.query) ? 'topic'
 export const picksMix = (keys: string[] | undefined, title = 'My picks'): Mix[] => (keys?.length ? [{ id: 'P', kind: 'pick', title, sub: title === 'My picks' ? SUB.pick : 'Talks your friend added to this question', keys }] : []);
 
 export function mixesOf(arc: Arc, wild: string[], p: Programme | null, themes?: Theme[]): Mix[] {
+  // the days you picked in 09: the engine also returns talks from other days (as things to read) and its wildcards do not
+  // look at days, so a Wednesday question showed Tue, Thu and Fri talks (사용자 12/04 「수욜만 했는데 왜 화욜 목욜꺼도」).
+  // Talks on another day stay out; a talk with no time yet stays in (it may be that day)
+  const days = arc.filters?.days ?? [];
+  if (p && days.length) {
+    const onDay = (k: string) => { const d = p.talk(k)?.day; return !d || days.includes(d); };
+    arc = { ...arc, nodes: arc.nodes.filter(n => onDay(n.key)) };
+    wild = wild.filter(onDay);
+  }
   const wildMix: Mix = { id: 'W', kind: 'wild', title: TITLE.wild, sub: SUB.wild, keys: wild.filter(k => !arc.nodes.some(n => n.key === k)) };
   // a topic with the library's themes (model 12/02d): the corners its talks sit in, named and described by the library
   const have = new Set(arc.nodes.map(n => n.key));

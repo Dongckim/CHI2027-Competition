@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { checkWhy, partialField, highlightAt, sessionReason } from '../../app/src/arc/why.js';
-import { handle, userText, MODEL } from '../../functions/why.mjs';
+import { handle, userText, MODEL, WILD_NOTE } from '../../functions/why.mjs';
 import { memoryStore } from '../../functions/qa.mjs';
 
 const abstract = 'We ran a study with 240 clinicians. Results show that explanations increased trust in the AI by 12%, but only for experts. We also discuss design implications.';
@@ -138,4 +138,10 @@ test('why person: one call for all their talks, streamed, checked against their 
   assert.match(seen[0].messages[0].content, /<person>\nName: A. Person/);
   assert.equal(out.filter(l => l.id === 'person' && 'delta' in l).map(l => l.delta).join(''), ans.explanation);
   assert.equal(out.find(l => l.id === 'person' && 'ok' in l).ok, true);
+});
+
+test('why: a wildcard asks for one short sentence on what to borrow, a normal talk does not', () => {
+  const cand = { id: 1, title: 'T', abstract: 'A.', cards: [{ n: 1, status: 'result', sentence: 'A.' }] };
+  assert.ok(userText('q', cand, true).includes(WILD_NOTE));
+  assert.ok(!userText('q', cand).includes('<wildcard>'));
 });
