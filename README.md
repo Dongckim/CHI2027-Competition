@@ -15,9 +15,9 @@
 
 <table>
   <tr>
-    <td align="center" valign="top"><b>Dongchan Kim</b><br><sub>Team Lead · Engineering</sub><br><sub>University of Illinois Urbana-Champaign</sub></td>
-    <td align="center" valign="top"><b>Eunbi Cho</b><br><sub>Interaction Design Lead · UI/UX</sub><br><sub>Carnegie Mellon University</sub></td>
-    <td align="center" valign="top"><b>Wonjune Lee</b><br><sub>AI Engineering Lead · <a href="recsys/">On-device</a></sub><br><sub>POSTECH</sub></td>
+    <td width="280" align="center" valign="top"><b>Dongchan Kim</b><br><sub>Team Lead · Engineering</sub><br><sub>University of Illinois Urbana-Champaign</sub></td>
+    <td width="280" align="center" valign="top"><b>Eunbi Cho</b><br><sub>Interaction Design Lead · UI/UX</sub><br><sub>Carnegie Mellon University</sub></td>
+    <td width="280" align="center" valign="top"><b>Wonjune Lee</b><br><sub>AI Engineering Lead · <a href="recsys/">On-device</a></sub><br><sub>POSTECH</sub></td>
   </tr>
 </table>
 
