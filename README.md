@@ -18,13 +18,11 @@
 
 <p><a href="https://arc2027.com"><b>Open arc2027.com</b></a> · <a href="https://youtu.be/yqyV2Qx1Q6I">Demo video</a> · <a href="docs/FEATURES.md">Features</a> · <a href="docs/ACCESSIBILITY.md">Accessibility</a> · <a href="docs/PRIVACY.md">Privacy</a></p>
 
-<br><br>
-
 <table>
   <tr>
-    <td width="280" align="center" valign="top"><b>Dongchan Kim</b><br><sub>Team Lead · Engineering</sub><br><sub>University of Illinois Urbana-Champaign</sub></td>
-    <td width="280" align="center" valign="top"><b>Eunbi Cho</b><br><sub>Interaction Design Lead · UI/UX</sub><br><sub>Carnegie Mellon University</sub></td>
-    <td width="280" align="center" valign="top"><b>Wonjune Lee</b><br><sub>AI Engineering Lead · <a href="recsys/">On-device</a></sub><br><sub>POSTECH</sub></td>
+    <td width="280" align="center" valign="top"><sub>&nbsp;</sub><br><b>Dongchan Kim</b><br><sub>Team Lead · Engineering</sub><br><sub>University of Illinois Urbana-Champaign</sub><br><sub>&nbsp;</sub></td>
+    <td width="280" align="center" valign="top"><sub>&nbsp;</sub><br><b>Eunbi Cho</b><br><sub>Interaction Design Lead · UI/UX</sub><br><sub>Carnegie Mellon University</sub><br><sub>&nbsp;</sub></td>
+    <td width="280" align="center" valign="top"><sub>&nbsp;</sub><br><b>Wonjune Lee</b><br><sub>AI Engineering Lead · <a href="recsys/">On-device</a></sub><br><sub>POSTECH</sub><br><sub>&nbsp;</sub></td>
   </tr>
 </table>
 
@@ -44,14 +42,14 @@ ARC is built around one idea: **connecting**. It connects your question to the t
 
 <table>
   <tr>
-    <td width="210" align="center" valign="top"><img src="docs/readme/phone-ask.png" width="180" alt="Home: your question, how CHI talks relate to it, and the four mixes"><br><br><b>Ask one question</b><br><sub>Up to ten talks in four mixes, and why each is there.</sub></td>
-    <td width="210" align="center" valign="top"><img src="docs/readme/phone-people.png" width="180" alt="A talk: its authors, why it is here, quoted from its abstract, and questions for the authors"><br><br><b>Meet the people</b><br><sub>Authors near your question. Ask them anonymously; others tap <i>Me too</i>.</sub></td>
-    <td width="210" align="center" valign="top"><img src="docs/readme/phone-plan.png" width="180" alt="My CHI: today, up next and walking times"><br><br><b>Plan your week</b><br><sub>Real overlaps, walking times and what's next. Works offline.</sub></td>
-    <td width="210" align="center" valign="top"><img src="docs/readme/phone-home.png" width="180" alt="After CHI: what you explored, heard and saved"><br><br><b>Take it home</b><br><sub>What you heard and saved, as a reading list with DOI links.</sub></td>
+    <td width="210" align="center" valign="top"><img src="docs/readme/phone-ask.png" width="180" alt="Home: the four mixes made for your question, and the people near it"><br><br><b>Ask one question</b><br><sub>Up to ten talks in four mixes, and the people near your question.</sub></td>
+    <td width="210" align="center" valign="top"><img src="docs/readme/phone-why.png" width="180" alt="A talk: an AI note on why it fits, the abstract's own sentence, and a question to ask its authors"><br><br><b>See why it's there</b><br><sub>Each pick quotes its abstract; an AI note says why it fits.</sub></td>
+    <td width="210" align="center" valign="top"><img src="docs/readme/phone-hood.png" width="180" alt="Your neighbourhood: the research area of your question and its shape"><br><br><b>Find your neighbourhood</b><br><sub>Your question's research area. Others near it share the shape.</sub></td>
+    <td width="210" align="center" valign="top"><img src="docs/readme/phone-share.png" width="180" alt="Share: how your question looks as a card in a chat"><br><br><b>Share with a friend</b><br><sub>Send your question; it opens as a card in the chat.</sub></td>
   </tr>
 </table>
 
-More: CHI 101 for first-timers, live translation, sharing by link or QR code, and research neighbourhoods. See [Features](docs/FEATURES.md).
+More: anonymous Q&A at talks with <i>Me too</i>, My CHI for your week, CHI 101 for first-timers, and live translation. See [Features](docs/FEATURES.md).
 
 ## Built for everyone
 
