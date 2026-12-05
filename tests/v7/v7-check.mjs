@@ -296,7 +296,7 @@ try {
   await type('input', 'kaist'); check('26 an institution by its short name', await waitFor(`/Institutions/.test(document.querySelector('main').innerText) && /Korea Advanced Institute/i.test(document.querySelector('main').innerText)`, 8000) != null);
   await type('input', 'trust');
   // a search row: + Add = My picks, ♡ = Saved, a tap opens the talk, no ⋯ (사용자 12/03 「통합 검색에서는 ADD를 MyPicks로 … SAVE는 하트」)
-  const addSel = `[...document.querySelectorAll('main button[aria-pressed] .sr-only')].find(e => /to My picks/.test(e.innerText))?.parentElement`;
+  const addSel = `[...document.querySelectorAll('main button[aria-pressed] .sr-only')].find(e => /My picks/.test(e.innerText))?.parentElement`;
   await waitFor(`!!${addSel}`, 8000);
   check('26 search rows show one button: ＋', await ev(`(() => { const r = document.querySelector('main [class*="touch-action"]'); return !!r && [...r.querySelectorAll(':scope > button')].filter(b => getComputedStyle(b).position !== 'absolute' && b.getBoundingClientRect().width > 2).length === 2; })()`));
   // ＋ asks which ARC: a checkbox per ARC, as All ARCs in My CHI (사용자 12/03)
@@ -306,14 +306,14 @@ try {
   await ev(`document.querySelector('[role=dialog][aria-label="Add to My picks"] input[type=checkbox]').click()`);
   check('26 a ticked ARC gets it in My picks', await has('Added to My picks', 4000) && await ev(`document.querySelector('[role=dialog][aria-label="Add to My picks"] input[type=checkbox]').checked`));
   await press('Done'); await sleep(400);
-  check('26 the row reads ✓ after', await waitFor(`[...document.querySelectorAll('main button[aria-pressed=true] .sr-only')].some(e => /in My picks/.test(e.innerText))`, 3000) != null);
+  check('26 the row reads ✓ after', await waitFor(`[...document.querySelectorAll('main button[aria-pressed=true] .sr-only')].some(e => /My picks/.test(e.innerText) && /^Added/.test(e.innerText))`, 3000) != null);
   // the toast's View opens that question's My picks (사용자 12/03 「MYPicks가 어디에 추가 되는지 모르겠어」), Back returns to the results
   await pressNow('View');
   check('26 toast View opens My picks', await waitFor(`location.hash.includes('/mix/') && location.hash.endsWith('/P')`, 4000) != null && await waitFor(`document.querySelector('main')?.getAttribute('aria-label') === 'Yours: My picks'`, 4000) != null);
   await ev('history.back()'); await waitFor(`!!${addSel}`, 8000);
   // → saves (no heart button on the row any more), hold opens the menu (사용자 12/03 B)
   check('26 swipe right saves it', await swipeRow(170) && await has('Saved for later', 4000) && await has('♥ Saved', 3000));
-  check('26 hold opens the talk menu', await holdRow() && await waitFor(`!!document.querySelector('[role=dialog][aria-label="Talk options"]')`, 3000) != null && await has('Add to My picks', 2000) || await has('Remove from My picks', 1));
+  check('26 hold opens the talk menu', await holdRow() && await waitFor(`!!document.querySelector('[role=dialog][aria-label="Talk options"]')`, 3000) != null && await has('’s My picks', 2000) || await has('Remove from My picks', 1)); // "Add to a question’s My picks" (V12 P1-6)
   await ev(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`); await sleep(400);
   // Back to the search keeps the results and where you were (사용자 12/03 「다시 백하면 스크롤이 초기화」)
   await ev('window.scrollTo(0, 700)'); await sleep(300);
@@ -326,6 +326,9 @@ try {
   check('25 search → talk → Back keeps the results and the scroll', sy0 > 300 && Math.abs(sy1 - sy0) < 8 && (await text()).includes('Talks'), { sy0, sy1 });
   await press('Home'); await has('Made for your question');
   check('13 My picks folder leads the mixes', await waitFor(`[...document.querySelectorAll('main .grid-cols-2')].some(g => g.innerText.trim().toLowerCase().startsWith('yours'))`, 6000) != null);
+  // ＋ outside Search is your day, at once (사용자 12/04 「+ 하면 당연히 MYCHI로」); only Search's folder button asks for a question
+  const plusDay = await ev(`(() => { const b = [...document.querySelectorAll('main button[aria-pressed=false] .sr-only')].find(e => /^Add to My CHI/.test(e.innerText))?.parentElement; if (!b) return false; b.click(); return true; })()`);
+  check('13 ＋ on a Home row adds to My CHI', plusDay && await has('Added to My CHI', 4000) && !(await ev(`!!document.querySelector('[role=dialog][aria-label="Add to My picks"]')`)));
 
   // 17 share → 18 QR, then the link opens 20 → 21
   await press('Share'); check('17 share sheet', await has('The link shows your question and talks'));
@@ -429,9 +432,10 @@ try {
   const askedQ = await ev(`document.querySelector('section[aria-label="How CHI talks relate to your question"] .font-semibold')?.innerText`);
   await press('Question options'); await has('Delete this question', 3000);
   await press('Delete this question');
-  check('13 delete the question (toast with Undo)', await has('Question deleted', 4000));
-  await press('Undo');
-  check('13 Undo brings it back', !!askedQ && await has(askedQ, 6000), { askedQ });
+  // the last question asks first: deleting it starts ARC over (사용자 12/04); Keep it leaves everything as it was
+  check('13 the last question asks before it goes', await has('This is your last question', 4000) && await has('Delete and start over', 1000));
+  await press('Keep it');
+  check('13 Keep it keeps the question', !!askedQ && await has(askedQ, 6000), { askedQ });
   // the rest of the screens, each opened on its own (state from the run above)
   const talkKey = await ev(`JSON.parse(localStorage.getItem('arc.device')).v7.day[0] ?? null`);
   const enc = encodeURIComponent(talkKey ?? '');
