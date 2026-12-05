@@ -14,6 +14,8 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/Dongckim/CHI2027-Competition?style=flat-square&color=57606a"></a>
 </p>
 
+<p><a href="JUDGES.md"><b>For judges: ARC in three minutes</b></a></p>
+
 <p><a href="https://arc2027.com"><b>Open arc2027.com</b></a> · <a href="https://youtu.be/yqyV2Qx1Q6I">Demo video</a> · <a href="docs/FEATURES.md">Features</a> · <a href="docs/ACCESSIBILITY.md">Accessibility</a> · <a href="docs/PRIVACY.md">Privacy</a></p>
 
 <table>
@@ -43,7 +45,7 @@ ARC is built around one idea: **connecting**. It connects your question to the t
     <td width="210" align="center" valign="top"><img src="docs/readme/phone-ask.png" width="180" alt="Home: the four mixes made for your question, and the people near it"><br><br><b>Ask one question</b><br><sub>Up to ten talks in four mixes, and the people near your question.</sub></td>
     <td width="210" align="center" valign="top"><img src="docs/readme/phone-why.png" width="180" alt="A talk: an AI note on why it fits, the abstract's own sentence, and a question to ask its authors"><br><br><b>See why it's there</b><br><sub>Each pick quotes its abstract; an AI note says why it fits.</sub></td>
     <td width="210" align="center" valign="top"><img src="docs/readme/phone-hood.png" width="180" alt="Your neighbourhood: the research area of your question and its shape"><br><br><b>Find your neighbourhood</b><br><sub>Your question's research area. Others near it share the shape.</sub></td>
-    <td width="210" align="center" valign="top"><img src="docs/readme/phone-share.png" width="180" alt="Share: how your question looks as a card in a chat"><br><br><b>Share with a friend</b><br><sub>Send your question; it opens as a card in the chat.</sub></td>
+    <td width="210" align="center" valign="top"><img src="docs/readme/phone-share.png" width="180" alt="Share: a QR code of your question, ready to scan"><br><br><b>Share with a friend</b><br><sub>Show a QR code; a friend scans it and your question opens.</sub></td>
   </tr>
 </table>
 
